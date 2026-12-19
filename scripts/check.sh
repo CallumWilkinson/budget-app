@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # The single source of truth for quality gates.
 #
-# Usage: scripts/check.sh [all|backend]...
-# Needs: .NET SDK (see global.json).
+# Usage: scripts/check.sh [all|conventions|backend]...
+# Needs: .NET SDK (see global.json), Python 3.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+
+conventions() {
+  step "Test conventions (BDD names, Given/When/Then, one assertion per test)"
+  python3 scripts/check_test_conventions.py
+}
 
 backend() {
   step "Restore"
@@ -24,11 +29,11 @@ backend() {
 }
 
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(backend)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    backend) "$suite" ;;
+    conventions | backend) "$suite" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done

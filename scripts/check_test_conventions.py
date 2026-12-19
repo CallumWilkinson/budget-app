@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Fails when a test breaks the project's test conventions (see CLAUDE.md).
+
+C# tests ([Fact]/[Theory]):
+  - named Given_Context_When_Action_Then_ExpectedBehaviour
+  - contain // Given, // When and // Then comments
+  - make exactly one Awesome Assertions assertion (one .Should() call)
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CS_NAME = re.compile(r"^Given_[A-Za-z0-9]+_When_[A-Za-z0-9]+_Then_[A-Za-z0-9]+$")
+CS_TEST = re.compile(r"\[(?:Fact|Theory)\b[^\n]*\n(?:\s*\[[^\n]*\n)*\s*public\s+(?:async\s+)?[\w<>]+\s+(\w+)\s*\(")
+
+
+def body_after(text: str, index: int) -> str:
+    """Returns the brace-delimited block that starts at or after index."""
+    start = text.index("{", index)
+    depth = 0
+    for position in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[position], 0)
+        if depth == 0:
+            return text[start : position + 1]
+    raise ValueError("Unbalanced braces")
+
+
+def check_csharp(path: pathlib.Path) -> list[str]:
+    text = path.read_text(encoding="utf-8")
+    problems = []
+    for match in CS_TEST.finditer(text):
+        name = match.group(1)
+        where = f"{path.relative_to(ROOT)}: {name}"
+        body = body_after(text, match.end())
+        if not CS_NAME.match(name):
+            problems.append(f"{where}: name must be Given_Context_When_Action_Then_ExpectedBehaviour")
+        for section in ("// Given", "// When", "// Then"):
+            if section not in body:
+                problems.append(f"{where}: missing '{section}' comment")
+        assertions = body.count(".Should()")
+        if assertions != 1:
+            problems.append(f"{where}: has {assertions} .Should() assertions, expected exactly 1")
+    return problems
+
+
+def main() -> int:
+    cs_files = sorted((ROOT / "tests").rglob("*Tests.cs"))
+    problems = [p for f in cs_files for p in check_csharp(f)]
+    for problem in problems:
+        print(f"::error::{problem}")
+    print(f"Checked {len(cs_files)} C# test files: {len(problems)} problem(s).")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

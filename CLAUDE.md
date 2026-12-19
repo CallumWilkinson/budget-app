@@ -13,6 +13,12 @@ Callum runs this project from his phone and does not read code. Quality comes fr
 - Domain has no framework dependencies.
 - Write the least code that works: reuse the standard library and platform features before adding a package or an abstraction. No MediatR or AutoMapper.
 
+## C# tests
+
+- Behaviour-driven. Name tests `Given_Context_When_Action_Then_ExpectedBehaviour` (PascalCase segments).
+- Each test has `// Given`, `// When` and `// Then` comments and describes one scenario.
+- Exactly one Awesome Assertions assertion (one `.Should()` chain) per test. `scripts/check_test_conventions.py` enforces names, sections and the single assertion.
+
 ## Secrets
 
 Never commit secrets, tokens, connection strings for real environments, or `.env` files.
