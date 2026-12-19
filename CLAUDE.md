@@ -34,6 +34,10 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 - When a comparison needs it, write strongly typed custom assertions using the Awesome Assertions extensibility pattern (`Should()` returning an assertion class deriving from `ReferenceTypeAssertions<TSubject, TAssertions>`, `[CustomAssertion]`, `because`/`becauseArgs`), in an `Assertions` folder. Only add the ones tests need.
 - Integration tests use Testcontainers PostgreSQL through `PostgresApiFactory`. Use a fresh context or client when verifying persisted data.
 
+## TypeScript tests
+
+- Vitest unit test titles read `Given ..., When ..., Then ...`, with `// Given`, `// When`, `// Then` comments and one `expect()` each.
+
 ## Secrets
 
 Never commit secrets, tokens, connection strings for real environments, or `.env` files. The only credentials in the repo are the local-only Postgres ones in `src/BudgetLedger.Api/Properties/launchSettings.json`.
