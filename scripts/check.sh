@@ -28,8 +28,11 @@ backend() {
   step "Tests"
   dotnet test BudgetLedger.slnx --configuration Release --no-build
 
-  step "Coverage: 90% line and branch on Domain"
-  dotnet test tests/BudgetLedger.Domain.Tests --configuration Release --no-build -p:CollectCoverage=true
+  step "Coverage: 90% line and branch on Domain and Application"
+  # One project at a time: coverlet loses hit files when instrumented test runs overlap.
+  for project in tests/BudgetLedger.Domain.Tests tests/BudgetLedger.Application.Tests; do
+    dotnet test "$project" --configuration Release --no-build -p:CollectCoverage=true
+  done
 }
 
 mutation() {
