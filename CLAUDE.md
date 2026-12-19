@@ -35,7 +35,7 @@ The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.pr
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
 - `scripts/check_gate_wiring.sh` fails if the analyzer packages or the web gate scripts are removed from `Directory.Packages.props` or `web/package.json`.
 - Frontend layering rules live in `web/.dependency-cruiser.cjs`; Knip fails on unused files, exports and packages.
-- Write the least code that works: reuse the standard library and platform features before adding a package or an abstraction. No MediatR or AutoMapper.
+- Write the least code that works: follow the Ponytail skill (`.claude/skills/ponytail/`, copied from DietrichGebert/ponytail v5.4.0) on every coding task. No MediatR or AutoMapper. Where Ponytail differs from this file, this file wins: tests follow the test rules below (including their Given/When/Then comments), are as many as the coverage and mutation gates need, and are never replaced by runtime asserts.
 
 ## C# tests
 
