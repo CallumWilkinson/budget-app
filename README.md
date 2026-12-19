@@ -35,7 +35,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | 80% mutation score on Domain | Stryker.NET |
 | BDD test names, Given/When/Then, one assertion per test | `scripts/check_test_conventions.py` |
 | Strict TypeScript, zero-warning lint, formatting, unit tests | tsc, ESLint, Prettier, Vitest |
-| Frontend layer rules | dependency-cruiser |
+| Frontend layer rules, unused code | dependency-cruiser, Knip |
 | Extra C# analyzers | Meziantou.Analyzer, Roslynator |
 | End-to-end test at a phone viewport on the full Docker stack | Playwright |
 | No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` |
