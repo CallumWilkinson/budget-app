@@ -59,10 +59,19 @@ frontend() {
 }
 
 e2e() {
+  step "Install web dependencies and Playwright's Chromium"
+  (cd web && npm ci)
+  # Skipped when a local Chromium is supplied (see web/playwright.config.ts).
+  [[ -n ${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-} ]] || (cd web && npx playwright install --with-deps chromium)
+
   step "End-to-end: Playwright at a phone viewport against the Docker Compose stack"
-  docker compose up --detach --build --wait
-  trap 'docker compose down --volumes' RETURN
-  (cd web && npx playwright test)
+  if docker compose up --detach --build --wait && (cd web && npx playwright test); then
+    docker compose down --volumes
+  else
+    docker compose logs --no-color
+    docker compose down --volumes
+    return 1
+  fi
 }
 
 suites=("$@")
