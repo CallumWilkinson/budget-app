@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BudgetLedger.Domain/BudgetLedger.Domain.csproj" />
+  </Folder>
+</Solution>

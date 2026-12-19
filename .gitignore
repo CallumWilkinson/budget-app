@@ -1,3 +1,9 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
 # Secrets: never commit these
 .env
 .env.*
