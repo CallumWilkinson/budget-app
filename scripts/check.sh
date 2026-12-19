@@ -54,6 +54,9 @@ frontend() {
   step "Web: Prettier, ESLint (zero warnings), TypeScript strict, Vitest, build"
   (cd web && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build)
 
+  step "Web: dependency rules (dependency-cruiser)"
+  (cd web && npm run depcruise)
+
   step "Web: vulnerable npm packages"
   (cd web && npm audit)
 }

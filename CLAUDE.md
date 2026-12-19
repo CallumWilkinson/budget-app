@@ -25,13 +25,14 @@ Stop and ask Callum before any action that costs money, creates an account, or n
 
 ## Quality gates are frozen
 
-The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
+The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/.dependency-cruiser.cjs`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
 
 ## Architecture
 
 - Event-sourced with Marten on PostgreSQL; CQRS.
 - Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`. Architecture tests enforce this.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
+- Frontend layering rules live in `web/.dependency-cruiser.cjs`.
 - Write the least code that works: reuse the standard library and platform features before adding a package or an abstraction. No MediatR or AutoMapper.
 
 ## C# tests
