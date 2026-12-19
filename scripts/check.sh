@@ -45,8 +45,8 @@ frontend() {
   step "Install web dependencies"
   (cd web && npm ci)
 
-  step "Web: TypeScript strict, build"
-  (cd web && npm run typecheck && npm run build)
+  step "Web: ESLint (zero warnings), TypeScript strict, build"
+  (cd web && npm run lint && npm run typecheck && npm run build)
 
   step "Web: vulnerable npm packages"
   (cd web && npm audit)
