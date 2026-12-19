@@ -19,6 +19,10 @@ The repository is private on GitHub's free plan, so GitHub can't require checks 
 - Squash merge a PR only when the `quality-gate` check on its latest commit has passed. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
 - Never push directly to `main`.
 
+## Ask Callum first
+
+Stop and ask Callum before any action that costs money, creates an account, or needs a secret or API key. Real secrets go only into GitHub encrypted secrets, which Callum adds himself.
+
 ## Architecture
 
 - Event-sourced with Marten on PostgreSQL; CQRS.
@@ -42,7 +46,7 @@ The repository is private on GitHub's free plan, so GitHub can't require checks 
 
 ## Secrets
 
-Never commit secrets, tokens, connection strings for real environments, or `.env` files. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml` and `src/BudgetLedger.Api/Properties/launchSettings.json`. A gitleaks secret scan runs in CI.
+Never commit secrets, tokens, connection strings for real environments, or `.env` files. Real secrets live only in GitHub encrypted secrets, added by Callum. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml` and `src/BudgetLedger.Api/Properties/launchSettings.json`. A gitleaks secret scan runs in CI.
 
 ## Commands
 

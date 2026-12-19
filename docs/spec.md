@@ -50,6 +50,11 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 3. **Frontend:** sign in, accounts, quick add transaction, month budget view, move money.
 4. **Showcase and launch:** bank CSV import, "as of" date view rebuilt from events, spending report, Fly.io deploy, `docs/how-it-was-built.md`.
 
+## Standing rules
+
+- Ask Callum before any action that costs money, creates an account, or needs a secret or API key.
+- Never commit secrets. Real secrets go only into GitHub encrypted secrets, which Callum adds himself.
+
 ## Known limits
 
 - Automated checks won't catch a feature that passes every test but behaves wrongly, so from Milestone 4 Callum tests the staging app on his phone.
