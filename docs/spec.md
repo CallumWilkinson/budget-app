@@ -40,6 +40,8 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - Web: TypeScript strict, ESLint with zero warnings, Prettier, Vitest.
 - Security: Dependabot, no vulnerable packages, no committed secrets. CodeQL was planned but can't run on a private repository on GitHub's free plan; all .NET security analyzers stand in for it (ADR 0005).
 - Before each PR: run `scripts/check.sh` plus a fresh-subagent review of the diff.
+- Added before the freeze (Callum, 2026-12-19): Meziantou.Analyzer and Roslynator on all C# projects; dependency-cruiser layer rules, Knip and StrykerJS (at least 80%) on the frontend; Claude Code GitHub Action PR review with the code-review plugin on Callum's subscription token (advisory).
+- Planned for later milestones: CsCheck property tests (M1), axe accessibility checks in Playwright (M3), Trivy and OpenSSF Scorecard (M4).
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 
 ## Milestones
