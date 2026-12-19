@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The single source of truth for quality gates. CI runs exactly these steps.
 #
-# Usage: scripts/check.sh [all|conventions|backend|mutation]...
-# Needs: .NET SDK (see global.json), Python 3, Docker (integration tests).
+# Usage: scripts/check.sh [all|conventions|backend|mutation|frontend]...
+# Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration tests).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -41,12 +41,23 @@ mutation() {
   (cd tests/BudgetLedger.Domain.Tests && dotnet stryker --output "$PWD/../../artifacts/stryker")
 }
 
+frontend() {
+  step "Install web dependencies"
+  (cd web && npm ci)
+
+  step "Web: TypeScript strict, build"
+  (cd web && npm run typecheck && npm run build)
+
+  step "Web: vulnerable npm packages"
+  (cd web && npm audit)
+}
+
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend mutation)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend mutation frontend)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | backend | mutation) "$suite" ;;
+    conventions | backend | mutation | frontend) "$suite" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done

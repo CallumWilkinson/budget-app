@@ -7,6 +7,9 @@ coverage.json
 *.user
 .vs/
 
+# Node
+node_modules/
+
 # Secrets: never commit these
 .env
 .env.*

@@ -52,9 +52,20 @@ jobs:
           path: artifacts/stryker/reports/
           if-no-files-found: ignore
 
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: scripts/check.sh frontend
+
   quality-gate:
     if: always()
-    needs: [conventions, backend, mutation]
+    needs: [conventions, backend, mutation, frontend]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to pass
