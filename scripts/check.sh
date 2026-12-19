@@ -13,6 +13,7 @@ step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 conventions() {
   step "Test conventions (BDD names, Given/When/Then, one assertion per test)"
   python3 scripts/check_test_conventions.py
+  scripts/check_gate_wiring.sh
 }
 
 secrets() {
