@@ -2,6 +2,7 @@
 bin/
 obj/
 artifacts/
+StrykerOutput/
 coverage.json
 *.user
 .vs/

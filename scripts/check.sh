@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The single source of truth for quality gates. CI runs exactly these steps.
 #
-# Usage: scripts/check.sh [all|conventions|backend]...
+# Usage: scripts/check.sh [all|conventions|backend|mutation]...
 # Needs: .NET SDK (see global.json), Python 3.
 set -euo pipefail
 
@@ -17,6 +17,7 @@ conventions() {
 backend() {
   step "Restore (NuGet audit fails on any vulnerable package)"
   dotnet restore BudgetLedger.slnx
+  dotnet tool restore
 
   step "Formatting and code style"
   dotnet format BudgetLedger.slnx --verify-no-changes --no-restore
@@ -31,12 +32,18 @@ backend() {
   dotnet test tests/BudgetLedger.Domain.Tests --configuration Release --no-build -p:CollectCoverage=true
 }
 
+mutation() {
+  step "Mutation testing on Domain (Stryker.NET, break below 80%)"
+  dotnet tool restore
+  (cd tests/BudgetLedger.Domain.Tests && dotnet stryker --output "$PWD/../../artifacts/stryker")
+}
+
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend mutation)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | backend) "$suite" ;;
+    conventions | backend | mutation) "$suite" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done

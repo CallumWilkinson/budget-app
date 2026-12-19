@@ -37,9 +37,24 @@ jobs:
           global-json-file: global.json
       - run: scripts/check.sh backend
 
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: scripts/check.sh mutation
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutation-report
+          path: artifacts/stryker/reports/
+          if-no-files-found: ignore
+
   quality-gate:
     if: always()
-    needs: [conventions, backend]
+    needs: [conventions, backend, mutation]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to pass
