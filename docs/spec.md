@@ -28,6 +28,7 @@ An event-sourced envelope budgeting app ("budget-ledger"): mobile-first, Austral
 - At milestone end, Claude posts a phone-friendly summary with no code.
 - Project threads read `CLAUDE.md` but ignore `.claude/settings.json` hooks, so enforcement lives in GitHub Actions.
 - Use one workflow skill pack at a time; packs such as pstack, superpowers and gstack have conflicting instructions.
+- The one skill pack is Ponytail (Callum, 2026-12-19): its instructions file is copied into `.claude/skills/ponytail/` so every Claude Code session in the repo loads it. Only that file is copied; the Claude PR review covers review.
 
 ## Quality gates
 
