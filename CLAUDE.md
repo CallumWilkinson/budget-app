@@ -33,6 +33,7 @@ The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.pr
 - Event-sourced with Marten on PostgreSQL; CQRS.
 - Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`. Architecture tests enforce this.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
+- `scripts/check_gate_wiring.sh` fails if the analyzer packages or the web gate scripts are removed from `Directory.Packages.props` or `web/package.json`.
 - Frontend layering rules live in `web/.dependency-cruiser.cjs`; Knip fails on unused files, exports and packages.
 - Write the least code that works: reuse the standard library and platform features before adding a package or an abstraction. No MediatR or AutoMapper.
 
