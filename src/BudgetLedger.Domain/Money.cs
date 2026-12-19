@@ -19,4 +19,8 @@ public readonly record struct Money(long Cents)
             ? new Money((long)cents)
             : throw new ArgumentException("Amounts must be a whole number of cents.", nameof(dollars));
     }
+
+    public static Money operator +(Money left, Money right) => new(checked(left.Cents + right.Cents));
+
+    public static Money operator -(Money left, Money right) => new(checked(left.Cents - right.Cents));
 }

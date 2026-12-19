@@ -43,6 +43,60 @@ public sealed class MoneyTests
         create.Should().Throw<OverflowException>();
     }
 
+    [Fact]
+    public void Given_TwoAmounts_When_Added_Then_ReturnsTheirSum()
+    {
+        // Given
+        var left = new Money(1050);
+        var right = new Money(250);
+
+        // When
+        var sum = left + right;
+
+        // Then
+        sum.Should().Be(new Money(1300));
+    }
+
+    [Fact]
+    public void Given_TwoAmounts_When_Subtracted_Then_ReturnsTheirDifference()
+    {
+        // Given
+        var left = new Money(1050);
+        var right = new Money(250);
+
+        // When
+        var difference = left - right;
+
+        // Then
+        difference.Should().Be(new Money(800));
+    }
+
+    [Fact]
+    public void Given_LargestAmount_When_OneCentAdded_Then_Throws()
+    {
+        // Given
+        var largest = new Money(long.MaxValue);
+
+        // When
+        var add = () => largest + new Money(1);
+
+        // Then
+        add.Should().Throw<OverflowException>();
+    }
+
+    [Fact]
+    public void Given_SmallestAmount_When_OneCentSubtracted_Then_Throws()
+    {
+        // Given
+        var smallest = new Money(long.MinValue);
+
+        // When
+        var subtract = () => smallest - new Money(1);
+
+        // Then
+        subtract.Should().Throw<OverflowException>();
+    }
+
     [Theory]
     [InlineData(-1, true)]
     [InlineData(0, false)]
