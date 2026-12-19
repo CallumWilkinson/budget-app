@@ -1,0 +1,11 @@
+# Secrets: never commit these
+.env
+.env.*
+*.pfx
+*.key
+appsettings.*.local.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
