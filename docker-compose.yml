@@ -1,0 +1,40 @@
+# Local full stack: http://localhost:8080 (web), http://localhost:5080 (API), localhost:5432 (Postgres).
+# The credentials below are for local development only.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: budget
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: budget
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U budget -d budget"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: src/BudgetLedger.Api/Dockerfile
+    environment:
+      ConnectionStrings__Budget: Host=db;Port=5432;Database=budget;Username=budget;Password=budget
+    ports:
+      - "5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

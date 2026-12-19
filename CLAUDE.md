@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+Rules for any agent working in this repository. Read `docs/spec.md` for scope and `docs/adr/` for past decisions.
+
+## The owner
+
+Callum runs this project from his phone and does not read code. Quality comes from automated gates, not human review. Explain results in plain English, without code, when talking to him.
+
+## Before you open a PR
+
+1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs.
+2. Ask a fresh subagent to review the diff for correctness, security and simplicity. Fix what it finds.
+3. Keep PRs small: one concern each.
+
+## Merging
+
+The repository is private on GitHub's free plan, so GitHub can't require checks before merging (ADR 0005). Callum has asked Claude to merge its own PRs under this rule:
+
+- Squash merge a PR only when the `quality-gate` check on its latest commit has passed. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
+- Never push directly to `main`.
+
+## Ask Callum first
+
+Stop and ask Callum before any action that costs money, creates an account, or needs a secret or API key. Real secrets go only into GitHub encrypted secrets, which Callum adds himself.
+
+## Quality gates are frozen
+
+The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
+
+## Architecture
+
+- Event-sourced with Marten on PostgreSQL; CQRS.
+- Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`. Architecture tests enforce this.
+- Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
+- Write the least code that works: reuse the standard library and platform features before adding a package or an abstraction. No MediatR or AutoMapper.
+
+## C# tests
+
+- Behaviour-driven. Name tests `Given_Context_When_Action_Then_ExpectedBehaviour` (PascalCase segments).
+- Each test has `// Given`, `// When` and `// Then` comments and describes one scenario.
+- Exactly one Awesome Assertions assertion (one `.Should()` chain) per test. `scripts/check_test_conventions.py` enforces names, sections and the single assertion.
+- Keep behaviourally significant inputs and expected values visible in the test body. Hide infrastructure (factories, HTTP clients, database queries) behind descriptive methods on an inherited test base, such as `GetHealthStatusAsync()`. Base methods do work and fetch data; they never assert.
+- When a comparison needs it, write strongly typed custom assertions using the Awesome Assertions extensibility pattern (`Should()` returning an assertion class deriving from `ReferenceTypeAssertions<TSubject, TAssertions>`, `[CustomAssertion]`, `because`/`becauseArgs`), in an `Assertions` folder. Only add the ones tests need.
+- Integration tests use Testcontainers PostgreSQL through `PostgresApiFactory`. Use a fresh context or client when verifying persisted data.
+
+## TypeScript tests
+
+- Vitest unit tests and Playwright e2e titles read `Given ..., When ..., Then ...`, with `// Given`, `// When`, `// Then` comments and one `expect()` each.
+- e2e tests run at a phone viewport against the Docker Compose stack.
+
+## Secrets
+
+Never commit secrets, tokens, connection strings for real environments, or `.env` files. Real secrets live only in GitHub encrypted secrets, added by Callum. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml`. A gitleaks secret scan runs in CI.
+
+## Commands
+
+| What | Command |
+| --- | --- |
+| Everything CI runs | `scripts/check.sh` |
+| One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `mutation`, `frontend`, `e2e`) |
+| Run the full stack | `docker compose up --build` then open http://localhost:8080 |
+| API only (needs Postgres) | `docker compose up db -d && dotnet run --project src/BudgetLedger.Api` |
+| Web dev server | `cd web && npm run dev` |

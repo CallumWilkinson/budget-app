@@ -1,0 +1,19 @@
+# 5. Private repository on GitHub's free plan
+
+- Status: Accepted
+- Date: 2026-12-19
+
+## Context
+
+The owner keeps the repository private. On GitHub's free plan, private repositories can't use branch protection or rulesets, so GitHub itself can't require the `quality-gate` check before a merge, and auto-merge isn't available. CodeQL code scanning only runs on public repositories on the Free and Pro plans, and GitHub secret scanning push protection isn't included for private repositories on the free plan. Private repositories also get a limited monthly allowance of GitHub Actions minutes.
+
+## Decision
+
+- Claude merges a PR itself, by squash merge, only after the `quality-gate` check on its latest commit has passed. This rule lives in `CLAUDE.md`; nothing on GitHub enforces it.
+- Every .NET security analyzer rule (`AnalysisModeSecurity=All`) stands in for CodeQL on the C# code. TypeScript relies on ESLint's strict type-checked rules.
+- The gitleaks scan in `quality-gate` stands in for push protection.
+- CI jobs run only on pull requests, pushes to `main`, a weekly schedule and manual runs, to stay within the free minutes.
+
+## Consequences
+
+The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, so a merge without a green check would be easy to spot. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate` and restore CodeQL.

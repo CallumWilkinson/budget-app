@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+artifacts/
+StrykerOutput/
+coverage.json
+*.user
+.vs/
+
+# Node
+node_modules/
+
+# Secrets: never commit these
+.env
+.env.*
+*.pfx
+*.key
+appsettings.*.local.json
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
