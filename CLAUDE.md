@@ -25,7 +25,7 @@ Stop and ask Callum before any action that costs money, creates an account, or n
 
 ## Quality gates are frozen
 
-The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/.dependency-cruiser.cjs`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
+The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/stryker.config.mjs`, `web/.dependency-cruiser.cjs`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
 
 ## Architecture
 

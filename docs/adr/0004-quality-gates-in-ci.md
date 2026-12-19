@@ -17,7 +17,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Mutation: Stryker.NET on Domain, breaking below 80%.
 - Test conventions: BDD names, Given/When/Then comments, one assertion per test, no skipped or focused tests (`scripts/check_test_conventions.py`).
 - Frozen gate files: a PR changing them fails unless it has the `gates-approved` label (`scripts/check_frozen_gates.sh`).
-- Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest, dependency-cruiser layer rules, Knip (no unused files, exports or packages).
+- Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest, dependency-cruiser layer rules, Knip (no unused files, exports or packages), StrykerJS mutation score of at least 80%.
 - Extra C# analyzers: Meziantou.Analyzer and Roslynator (all Roslynator rules as warnings). `MA0004` (ConfigureAwait) is off because ASP.NET Core and xUnit have no synchronization context.
 - Security: every .NET security analyzer rule, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates.
 

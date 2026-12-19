@@ -57,6 +57,9 @@ frontend() {
   step "Web: dependency rules (dependency-cruiser) and unused files, exports and packages (Knip)"
   (cd web && npm run depcruise && npm run knip)
 
+  step "Web: mutation testing (StrykerJS, break below 80%)"
+  (cd web && npm run mutation)
+
   step "Web: vulnerable npm packages"
   (cd web && npm audit)
 }
