@@ -2,6 +2,47 @@ namespace BudgetLedger.Domain.Tests;
 
 public sealed class MoneyTests
 {
+    [Fact]
+    public void Given_WholeCentDollarAmount_When_CreatedFromDollars_Then_StoresCents()
+    {
+        // Given
+        const decimal dollars = 12.34m;
+
+        // When
+        var money = Money.FromDollars(dollars);
+
+        // Then
+        money.Should().Be(new Money(1234));
+    }
+
+    [Fact]
+    public void Given_FractionOfACent_When_CreatedFromDollars_Then_Throws()
+    {
+        // Given
+        const decimal dollars = 0.005m;
+
+        // When
+        var create = () => Money.FromDollars(dollars);
+
+        // Then
+        create.Should().Throw<ArgumentException>()
+            .WithMessage("Amounts must be a whole number of cents.*")
+            .WithParameterName("dollars");
+    }
+
+    [Fact]
+    public void Given_DollarAmountBeyondRange_When_CreatedFromDollars_Then_Throws()
+    {
+        // Given
+        var dollars = decimal.MaxValue / 100m;
+
+        // When
+        var create = () => Money.FromDollars(decimal.Truncate(dollars));
+
+        // Then
+        create.Should().Throw<OverflowException>();
+    }
+
     [Theory]
     [InlineData(-1, true)]
     [InlineData(0, false)]

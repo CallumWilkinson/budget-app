@@ -10,4 +10,13 @@ public readonly record struct Money(long Cents)
     public static Money Zero { get; } = new(0);
 
     public bool IsNegative => Cents < 0;
+
+    public static Money FromDollars(decimal dollars)
+    {
+        var cents = dollars * 100m;
+
+        return cents == decimal.Truncate(cents)
+            ? new Money((long)cents)
+            : throw new ArgumentException("Amounts must be a whole number of cents.", nameof(dollars));
+    }
 }
