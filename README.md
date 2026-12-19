@@ -23,6 +23,21 @@ flowchart LR
 
 Dependencies point inwards only; architecture tests fail the build otherwise. Decisions are recorded in [docs/adr](docs/adr).
 
+## Quality gates
+
+Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quality-gate` check passes only if all of these pass:
+
+| Gate | Tool |
+| --- | --- |
+| Build with warnings as errors, nullable, analyzers, code style | .NET SDK, `dotnet format` |
+| Unit, architecture and integration tests | xUnit, AwesomeAssertions, NetArchTest, Testcontainers |
+| 90% line and branch coverage on Domain and Application | coverlet |
+| 80% mutation score on Domain | Stryker.NET |
+| BDD test names, Given/When/Then, one assertion per test | `scripts/check_test_conventions.py` |
+| Strict TypeScript, zero-warning lint, formatting, unit tests | tsc, ESLint, Prettier, Vitest |
+| End-to-end test at a phone viewport on the full Docker stack | Playwright |
+| Security: static analysis, vulnerable packages, leaked secrets | .NET security analyzers, NuGet audit, npm audit, gitleaks, Dependabot |
+
 ## Run it
 
 You need Docker.
