@@ -18,6 +18,7 @@ The repository is private on GitHub's free plan, so GitHub can't require checks 
 
 - Squash merge a PR only when the `quality-gate` check on its latest commit has passed. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
 - Never push directly to `main`.
+- When the Claude review workflow has commented on the PR, address every finding (fix it, or reply with why it doesn't apply) before merging.
 
 ## Ask Callum first
 

@@ -19,6 +19,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Frozen gate files: a PR changing them fails unless it has the `gates-approved` label (`scripts/check_frozen_gates.sh`).
 - Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest, dependency-cruiser layer rules, Knip (no unused files, exports or packages), StrykerJS mutation score of at least 80%.
 - Extra C# analyzers: Meziantou.Analyzer and Roslynator (all Roslynator rules as warnings). `MA0004` (ConfigureAwait) is off because ASP.NET Core and xUnit have no synchronization context.
+- AI review: the Claude Code GitHub Action runs the code-review plugin on each PR, using the owner's subscription token. It is advisory, not part of `quality-gate`, because it needs a secret only the owner can add; agents must answer its findings before merging.
 - Security: every .NET security analyzer rule, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates.
 
 Test framework choice: xUnit v2 on VSTest, because Stryker.NET 5.2 could not activate mutants with xUnit v3 (it scored 0%). TypeScript is pinned to 6.0 because typescript-eslint does not yet support TypeScript 7.

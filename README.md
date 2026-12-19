@@ -37,6 +37,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | Strict TypeScript, zero-warning lint, formatting, unit tests | tsc, ESLint, Prettier, Vitest |
 | Frontend layer rules, unused code, 80% mutation score | dependency-cruiser, Knip, StrykerJS |
 | Extra C# analyzers | Meziantou.Analyzer, Roslynator |
+| AI review comments on every PR (advisory) | Claude Code GitHub Action with the code-review plugin |
 | End-to-end test at a phone viewport on the full Docker stack | Playwright |
 | No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` |
 | Security: static analysis, vulnerable packages, leaked secrets | .NET security analyzers, NuGet audit, npm audit, gitleaks, Dependabot |
