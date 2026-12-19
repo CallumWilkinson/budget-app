@@ -35,6 +35,12 @@ services:
       - "127.0.0.1:8080:80"
     depends_on:
       - api
+    # Healthy only when the whole stack answers through nginx, so `up --wait` means ready.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health | grep -q Healthy"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 volumes:
   db-data:
