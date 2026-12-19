@@ -24,7 +24,7 @@ An event-sourced envelope budgeting app ("budget-ledger"): mobile-first, Austral
 
 - A Claude Code Project with a coordinator and cloud threads; the GitHub repository has the Claude GitHub App installed and auto-merge allowed.
 - Milestone check-ins: Claude posts a plain-English plan before each milestone and waits for Callum's go-ahead.
-- Within a milestone, threads open small PRs that auto-merge only when the required `quality-gate` CI check passes; branch protection on `main` enforces it.
+- Within a milestone, threads open small PRs that merge only when the `quality-gate` CI check passes. The repository is private on the free plan, so Claude merges green PRs itself (ADR 0005).
 - At milestone end, Claude posts a phone-friendly summary with no code.
 - Project threads read `CLAUDE.md` but ignore `.claude/settings.json` hooks, so enforcement lives in GitHub Actions.
 - Use one workflow skill pack at a time; packs such as pstack, superpowers and gstack have conflicting instructions.
@@ -38,7 +38,7 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - At least 90% coverage on Domain and Application.
 - Stryker.NET mutation score at least 80% on Domain.
 - Web: TypeScript strict, ESLint with zero warnings, Prettier, Vitest.
-- Security: CodeQL, Dependabot, no vulnerable packages, no committed secrets.
+- Security: Dependabot, no vulnerable packages, no committed secrets. CodeQL was planned but can't run on a private repository on GitHub's free plan; all .NET security analyzers stand in for it (ADR 0005).
 - Before each PR: run `scripts/check.sh` plus a fresh-subagent review of the diff.
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 

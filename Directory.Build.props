@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Every security rule on, standing in for CodeQL (not licensed for private repositories). -->
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- Needed so unused-using analysis (IDE0005) runs in the build; XML docs are optional. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

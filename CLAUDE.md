@@ -14,8 +14,9 @@ Callum runs this project from his phone and does not read code. Quality comes fr
 
 ## Merging
 
-Turn on auto-merge for each PR: it merges once the required `quality-gate` check passes, which branch protection on `main` enforces.
+The repository is private on GitHub's free plan, so GitHub can't require checks before merging (ADR 0005). Callum has asked Claude to merge its own PRs under this rule:
 
+- Squash merge a PR only when the `quality-gate` check on its latest commit has passed. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
 - Never push directly to `main`.
 
 ## Architecture
