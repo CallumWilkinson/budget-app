@@ -5,7 +5,7 @@ C# tests ([Fact]/[Theory]):
   - named Given_Context_When_Action_Then_ExpectedBehaviour
   - contain // Given, // When and // Then comments
   - make exactly one Awesome Assertions assertion (one .Should() call)
-TypeScript tests (it/test in *.test.ts(x)):
+TypeScript tests (it/test in *.test.ts(x) and e2e/*.spec.ts):
   - titled "Given ..., When ..., Then ..."
   - make exactly one expect() assertion
 """
@@ -66,7 +66,9 @@ def check_typescript(path: pathlib.Path) -> list[str]:
 
 def main() -> int:
     cs_files = sorted((ROOT / "tests").rglob("*Tests.cs"))
-    ts_files = sorted((ROOT / "web" / "src").rglob("*.test.ts*"))
+    ts_files = sorted(
+        [*(ROOT / "web" / "src").rglob("*.test.ts*"), *(ROOT / "web" / "e2e").rglob("*.spec.ts")]
+    )
     problems = [p for f in cs_files for p in check_csharp(f)] + [p for f in ts_files for p in check_typescript(f)]
     for problem in problems:
         print(f"::error::{problem}")

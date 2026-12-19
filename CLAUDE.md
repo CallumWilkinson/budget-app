@@ -36,7 +36,8 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 
 ## TypeScript tests
 
-- Vitest unit test titles read `Given ..., When ..., Then ...`, with `// Given`, `// When`, `// Then` comments and one `expect()` each.
+- Vitest unit tests and Playwright e2e titles read `Given ..., When ..., Then ...`, with `// Given`, `// When`, `// Then` comments and one `expect()` each.
+- e2e tests run at a phone viewport against the Docker Compose stack.
 
 ## Secrets
 
@@ -47,7 +48,7 @@ Never commit secrets, tokens, connection strings for real environments, or `.env
 | What | Command |
 | --- | --- |
 | Everything CI runs | `scripts/check.sh` |
-| One suite | `scripts/check.sh backend` (or `conventions`, `mutation`, `frontend`) |
+| One suite | `scripts/check.sh backend` (or `conventions`, `mutation`, `frontend`, `e2e`) |
 | Run the full stack | `docker compose up --build` then open http://localhost:8080 |
 | API only (needs Postgres) | `docker compose up db -d && dotnet run --project src/BudgetLedger.Api` |
 | Web dev server | `cd web && npm run dev` |

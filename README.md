@@ -39,6 +39,16 @@ To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and 
 scripts/check.sh
 ```
 
+## Project layout
+
+```text
+src/       BudgetLedger.Domain, .Application, .Infrastructure, .Api
+tests/     unit, architecture and integration test projects
+web/       React app, Vitest unit tests, Playwright e2e tests
+scripts/   check.sh (all gates) and the test-convention checker
+docs/      spec and ADRs
+```
+
 ## Roadmap
 
 0. Foundations (this milestone)

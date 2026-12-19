@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The single source of truth for quality gates. CI runs exactly these steps.
 #
-# Usage: scripts/check.sh [all|conventions|backend|mutation|frontend]...
-# Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration tests).
+# Usage: scripts/check.sh [all|conventions|backend|mutation|frontend|e2e]...
+# Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration and e2e tests).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -52,12 +52,19 @@ frontend() {
   (cd web && npm audit)
 }
 
+e2e() {
+  step "End-to-end: Playwright at a phone viewport against the Docker Compose stack"
+  docker compose up --detach --build --wait
+  trap 'docker compose down --volumes' RETURN
+  (cd web && npx playwright test)
+}
+
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend mutation frontend)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend mutation frontend e2e)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | backend | mutation | frontend) "$suite" ;;
+    conventions | backend | mutation | frontend | e2e) "$suite" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done
