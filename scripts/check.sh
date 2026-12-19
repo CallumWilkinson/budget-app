@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # The single source of truth for quality gates. CI runs exactly these steps.
+# Quality gates are frozen after Milestone 0: never weaken them without Callum's approval.
 #
 # Usage: scripts/check.sh [all|conventions|secrets|backend|mutation|frontend|e2e]...
 # Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration and e2e tests).

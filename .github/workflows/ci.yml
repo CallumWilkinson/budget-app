@@ -1,3 +1,4 @@
+# Quality gates: frozen after Milestone 0. Do not weaken without Callum's approval.
 # Every job calls scripts/check.sh so CI and local runs are identical.
 # PRs merge only when the final "quality-gate" job passes (see CLAUDE.md).
 name: CI

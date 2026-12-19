@@ -1,4 +1,5 @@
 <Project>
+  <!-- Quality gates: frozen after Milestone 0. Do not weaken without Callum's approval. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
