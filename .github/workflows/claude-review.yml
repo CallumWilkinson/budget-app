@@ -6,7 +6,8 @@ name: Claude review
 
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
+    # The code-review plugin skips PRs it has already commented on, so it reviews the first ready version only.
+    types: [opened, ready_for_review]
 
 concurrency:
   group: claude-review-${{ github.event.pull_request.number }}
