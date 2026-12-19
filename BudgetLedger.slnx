@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/BudgetLedger.Application/BudgetLedger.Application.csproj" />
     <Project Path="src/BudgetLedger.Domain/BudgetLedger.Domain.csproj" />
+    <Project Path="src/BudgetLedger.Infrastructure/BudgetLedger.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BudgetLedger.Application.Tests/BudgetLedger.Application.Tests.csproj" />
