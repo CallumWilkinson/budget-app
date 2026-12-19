@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Mvc.Testing;
+
 namespace BudgetLedger.Api.IntegrationTests.Infrastructure;
 
-public abstract class ApiTestBase(PostgresApiFactory factory) : IClassFixture<PostgresApiFactory>
+public abstract class ApiTestBase<TFactory>(TFactory factory) : IClassFixture<TFactory>
+    where TFactory : WebApplicationFactory<Program>
 {
     protected async Task<HealthResponse> GetHealthAsync()
     {

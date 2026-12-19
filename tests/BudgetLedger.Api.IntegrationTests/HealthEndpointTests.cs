@@ -3,7 +3,7 @@ using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
 
-public sealed class HealthEndpointTests(PostgresApiFactory factory) : ApiTestBase(factory)
+public sealed class HealthEndpointTests(PostgresApiFactory factory) : ApiTestBase<PostgresApiFactory>(factory)
 {
     [Fact]
     public async Task Given_ReachableDatabase_When_HealthRequested_Then_ReportsHealthy()
