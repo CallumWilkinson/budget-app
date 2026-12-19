@@ -25,7 +25,7 @@ Stop and ask Callum before any action that costs money, creates an account, or n
 
 ## Quality gates are frozen
 
-The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
+The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
 
 ## Architecture
 
@@ -50,7 +50,7 @@ The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.pr
 
 ## Secrets
 
-Never commit secrets, tokens, connection strings for real environments, or `.env` files. Real secrets live only in GitHub encrypted secrets, added by Callum. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml`. A gitleaks secret scan runs in CI.
+Never commit secrets, tokens, connection strings for real environments, or `.env` files. Real secrets live only in GitHub encrypted secrets, added by Callum. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml` and `src/BudgetLedger.Api/Properties/launchSettings.json`. A gitleaks secret scan runs in CI.
 
 ## Commands
 

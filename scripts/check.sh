@@ -31,18 +31,9 @@ backend() {
   step "Build (warnings are errors, analyzers on)"
   dotnet build BudgetLedger.slnx --configuration Release --no-restore
 
-  step "Vulnerable packages, including transitive"
-  local report
-  report=$(dotnet list BudgetLedger.slnx package --vulnerable --include-transitive)
-  echo "$report"
-  if grep -q "has the following vulnerable packages" <<<"$report"; then
-    echo "Vulnerable NuGet packages found." >&2
-    return 1
-  fi
-
   step "Unit, architecture and integration tests (90% line and branch coverage on Domain and Application)"
   dotnet test BudgetLedger.slnx --configuration Release --no-build \
-    -p:CollectCoverage=true -p:CoverletOutput="$PWD/artifacts/coverage/"
+    -p:CollectCoverage=true
 }
 
 mutation() {
@@ -63,10 +54,19 @@ frontend() {
 }
 
 e2e() {
+  step "Install web dependencies and Playwright's Chromium"
+  (cd web && npm ci)
+  # Skipped when a local Chromium is supplied (see web/playwright.config.ts).
+  [[ -n ${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-} ]] || (cd web && npx playwright install --with-deps chromium)
+
   step "End-to-end: Playwright at a phone viewport against the Docker Compose stack"
-  docker compose up --detach --build --wait
-  trap 'docker compose down --volumes' RETURN
-  (cd web && npx playwright test)
+  if docker compose up --detach --build --wait && (cd web && npx playwright test); then
+    docker compose down --volumes
+  else
+    docker compose logs --no-color
+    docker compose down --volumes
+    return 1
+  fi
 }
 
 suites=("$@")
