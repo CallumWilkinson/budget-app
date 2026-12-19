@@ -26,6 +26,9 @@ backend() {
 
   step "Tests"
   dotnet test BudgetLedger.slnx --configuration Release --no-build
+
+  step "Coverage: 90% line and branch on Domain"
+  dotnet test tests/BudgetLedger.Domain.Tests --configuration Release --no-build -p:CollectCoverage=true
 }
 
 suites=("$@")
