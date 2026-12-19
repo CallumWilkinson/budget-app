@@ -16,4 +16,4 @@ The owner keeps the repository private. On GitHub's free plan, private repositor
 
 ## Consequences
 
-The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, so a merge without a green check would be easy to spot. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate` and restore CodeQL.
+The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, so a merge without a green check would be easy to spot. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate` and add CodeQL.

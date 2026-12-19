@@ -18,7 +18,7 @@ The repository is private on GitHub's free plan, so GitHub can't require checks 
 
 - Squash merge a PR only when the `quality-gate` check on its latest commit has passed. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
 - Never push directly to `main`.
-- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate` is green. It reviews the first ready version of a PR only.
+- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate` is green. It reviews the first ready version of a PR only. Its check also shows green when it skipped (for example on Dependabot PRs, drafts, PRs that change the review workflow, or without its token), so only its comment on the PR shows that it reviewed.
 
 ## Ask Callum first
 
@@ -26,7 +26,7 @@ Stop and ask Callum before any action that costs money, creates an account, or n
 
 ## Quality gates are frozen
 
-The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.props`, `.editorconfig`, the coverage thresholds in test projects, `stryker-config.json`, `web/stryker.config.mjs`, `web/.dependency-cruiser.cjs`, `web/eslint.config.js` and the `web/tsconfig*.json` strictness flags were frozen at the end of Milestone 0. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
+The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_gates.sh` holds the list of frozen files: everything in `scripts/` and `.github/` (including the Dependabot config and the Claude review workflow), `global.json`, `Directory.Build.props`, `tests/Directory.Build.props`, `.editorconfig`, the Domain and Application test `.csproj` files (their coverage thresholds), the Stryker configs, and the web ESLint, TypeScript, Prettier, Playwright, Vite and dependency-cruiser configs. Never weaken, skip, disable or work around them without Callum's explicit approval. Never skip or delete a failing test to get green. A PR that changes a frozen file fails CI unless it carries the `gates-approved` label, which only Callum applies or explicitly asks Claude to apply for that PR. If a gate cannot run because something is unreachable (a registry, a secret, Docker), stop and say exactly what is missing. Never mock or guess around it.
 
 ## Architecture
 
@@ -42,7 +42,7 @@ The gates in `scripts/check.sh`, `.github/workflows/ci.yml`, `Directory.Build.pr
 - Behaviour-driven. Name tests `Given_Context_When_Action_Then_ExpectedBehaviour` (PascalCase segments).
 - Each test has `// Given`, `// When` and `// Then` comments and describes one scenario.
 - Exactly one Awesome Assertions assertion (one `.Should()` chain) per test. `scripts/check_test_conventions.py` enforces names, sections and the single assertion.
-- Keep behaviourally significant inputs and expected values visible in the test body. Hide infrastructure (factories, HTTP clients, database queries) behind descriptive methods on an inherited test base, such as `GetHealthStatusAsync()`. Base methods do work and fetch data; they never assert.
+- Keep behaviourally significant inputs and expected values visible in the test body. Hide infrastructure (factories, HTTP clients, database queries) behind descriptive methods on an inherited test base, such as `GetHealthAsync()`. Base methods do work and fetch data; they never assert.
 - When a comparison needs it, write strongly typed custom assertions using the Awesome Assertions extensibility pattern (`Should()` returning an assertion class deriving from `ReferenceTypeAssertions<TSubject, TAssertions>`, `[CustomAssertion]`, `because`/`becauseArgs`), in an `Assertions` folder. Only add the ones tests need.
 - Integration tests use Testcontainers PostgreSQL through `PostgresApiFactory`. Use a fresh context or client when verifying persisted data.
 
