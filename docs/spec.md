@@ -1,0 +1,63 @@
+# budget-ledger: project spec
+
+This spec comes from Callum's planning chat on 2026-12-19. It is the source of truth for scope, stack and quality gates. Change it only with Callum's approval.
+
+## Goal
+
+A portfolio piece for junior/mid C#/.NET roles, built by AI agents as autonomously as possible. Callum runs the project from the Claude mobile app and does not read code, so quality must come from automated checks and tools, not diff review.
+
+## Product
+
+An event-sourced envelope budgeting app ("budget-ledger"): mobile-first, Australian dollars (AUD), one household.
+
+## Stack
+
+- .NET LTS (currently .NET 10), ASP.NET Core
+- Marten event store on PostgreSQL
+- CQRS layers: Domain, Application, Infrastructure, Api
+- React + TypeScript + Vite + React Query
+- ASP.NET Core Identity
+- Docker Compose, GitHub Actions
+- Fly.io from Milestone 4
+
+## How the work runs
+
+- A Claude Code Project with a coordinator and cloud threads; the GitHub repository has the Claude GitHub App installed and auto-merge allowed.
+- Milestone check-ins: Claude posts a plain-English plan before each milestone and waits for Callum's go-ahead.
+- Within a milestone, threads open small PRs that auto-merge only when the required `quality-gate` CI check passes; branch protection on `main` enforces it.
+- At milestone end, Claude posts a phone-friendly summary with no code.
+- Project threads read `CLAUDE.md` but ignore `.claude/settings.json` hooks, so enforcement lives in GitHub Actions.
+- Use one workflow skill pack at a time; packs such as pstack, superpowers and gstack have conflicting instructions.
+
+## Quality gates
+
+Frozen after Milestone 0. Never weaken without Callum's approval.
+
+- C#: warnings as errors, nullable on, .NET analyzers (recommended), `dotnet format`.
+- Tests: unit, integration (Testcontainers), architecture (NetArchTest) and Playwright end-to-end at a phone viewport.
+- At least 90% coverage on Domain and Application.
+- Stryker.NET mutation score at least 80% on Domain.
+- Web: TypeScript strict, ESLint with zero warnings, Prettier, Vitest.
+- Security: CodeQL, Dependabot, no vulnerable packages.
+- Before each PR: run `scripts/check.sh` plus a fresh-subagent review of the diff.
+- C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
+
+## Milestones
+
+0. **Foundations:** repo layout, CLAUDE.md, `scripts/check.sh`, quality-gate CI, Dependabot, Docker Compose, health endpoint, placeholder UI, one test of each kind, README with Mermaid diagram, ADRs, repository settings steps for Callum.
+1. **Domain:** accounts, categories, monthly budgets as events and aggregates, fully tested.
+2. **API and persistence:** Marten, projections, CQRS endpoints, auth, integration tests.
+3. **Frontend:** sign in, accounts, quick add transaction, month budget view, move money.
+4. **Showcase and launch:** bank CSV import, "as of" date view rebuilt from events, spending report, Fly.io deploy, `docs/how-it-was-built.md`.
+
+## Known limits
+
+- Automated checks won't catch a feature that passes every test but behaves wrongly, so from Milestone 4 Callum tests the staging app on his phone.
+- If something needed is unreachable (a registry, secret or Docker), stop and say exactly what is missing. Don't mock or guess.
+
+## Background research
+
+- Ponytail (DietrichGebert/ponytail): makes agents write minimal code by reusing existing code, the standard library and platform features first.
+- pstack (poteto; Claude port michael-denyer/pstack-claude): workflow skill stack (architect, deslop, interrogate, arena).
+- Thermo-nuclear review (Cursor "Thermos" plugin): harsh correctness/security review plus strict code-quality review run as parallel subagents.
+- Alternatives considered: Anthropic's code-review plugin, obra/superpowers, garrytan/gstack.
