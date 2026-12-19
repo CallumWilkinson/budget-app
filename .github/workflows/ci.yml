@@ -24,6 +24,7 @@ env:
 
 jobs:
   conventions-and-secrets:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,6 +33,7 @@ jobs:
       - run: scripts/check.sh conventions secrets
 
   backend:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -41,6 +43,7 @@ jobs:
       - run: scripts/check.sh backend
 
   mutation:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -56,6 +59,7 @@ jobs:
           if-no-files-found: ignore
 
   frontend:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -67,6 +71,7 @@ jobs:
       - run: scripts/check.sh frontend
 
   e2e:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -84,6 +89,7 @@ jobs:
           if-no-files-found: ignore
 
   quality-gate:
+    timeout-minutes: 5
     if: always()
     needs: [conventions-and-secrets, backend, mutation, frontend, e2e]
     runs-on: ubuntu-latest
