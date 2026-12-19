@@ -2,7 +2,7 @@
 # The single source of truth for quality gates. CI runs exactly these steps.
 #
 # Usage: scripts/check.sh [all|conventions|backend|mutation]...
-# Needs: .NET SDK (see global.json), Python 3.
+# Needs: .NET SDK (see global.json), Python 3, Docker (integration tests).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -25,7 +25,7 @@ backend() {
   step "Build (warnings are errors, analyzers on)"
   dotnet build BudgetLedger.slnx --configuration Release --no-restore
 
-  step "Tests"
+  step "Unit, architecture and integration tests"
   dotnet test BudgetLedger.slnx --configuration Release --no-build
 
   step "Coverage: 90% line and branch on Domain and Application"

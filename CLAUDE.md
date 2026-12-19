@@ -30,7 +30,9 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 - Behaviour-driven. Name tests `Given_Context_When_Action_Then_ExpectedBehaviour` (PascalCase segments).
 - Each test has `// Given`, `// When` and `// Then` comments and describes one scenario.
 - Exactly one Awesome Assertions assertion (one `.Should()` chain) per test. `scripts/check_test_conventions.py` enforces names, sections and the single assertion.
+- Keep behaviourally significant inputs and expected values visible in the test body. Hide infrastructure (factories, HTTP clients, database queries) behind descriptive methods on an inherited test base, such as `GetHealthStatusAsync()`. Base methods do work and fetch data; they never assert.
 - When a comparison needs it, write strongly typed custom assertions using the Awesome Assertions extensibility pattern (`Should()` returning an assertion class deriving from `ReferenceTypeAssertions<TSubject, TAssertions>`, `[CustomAssertion]`, `because`/`becauseArgs`), in an `Assertions` folder. Only add the ones tests need.
+- Integration tests use Testcontainers PostgreSQL through `PostgresApiFactory`. Use a fresh context or client when verifying persisted data.
 
 ## Secrets
 

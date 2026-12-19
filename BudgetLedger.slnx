@@ -6,6 +6,7 @@
     <Project Path="src/BudgetLedger.Infrastructure/BudgetLedger.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BudgetLedger.Api.IntegrationTests/BudgetLedger.Api.IntegrationTests.csproj" />
     <Project Path="tests/BudgetLedger.Application.Tests/BudgetLedger.Application.Tests.csproj" />
     <Project Path="tests/BudgetLedger.Architecture.Tests/BudgetLedger.Architecture.Tests.csproj" />
     <Project Path="tests/BudgetLedger.Domain.Tests/BudgetLedger.Domain.Tests.csproj" />
