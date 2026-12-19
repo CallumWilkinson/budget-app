@@ -19,6 +19,8 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest.
 - Security: CodeQL code scanning, NuGet audit and `npm audit` with no vulnerable packages, Dependabot updates.
 
+Test framework choice: xUnit v2 on VSTest, because Stryker.NET 5.2 could not activate mutants with xUnit v3 (it scored 0%).
+
 ## Consequences
 
 The gates are frozen after Milestone 0 and change only with the owner's approval. CI takes several minutes per PR; that is the price of not needing a reviewer. Checks still can't prove a feature behaves as intended, so from Milestone 4 the owner tests staging on a phone.

@@ -30,6 +30,7 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 - Behaviour-driven. Name tests `Given_Context_When_Action_Then_ExpectedBehaviour` (PascalCase segments).
 - Each test has `// Given`, `// When` and `// Then` comments and describes one scenario.
 - Exactly one Awesome Assertions assertion (one `.Should()` chain) per test. `scripts/check_test_conventions.py` enforces names, sections and the single assertion.
+- When a comparison needs it, write strongly typed custom assertions using the Awesome Assertions extensibility pattern (`Should()` returning an assertion class deriving from `ReferenceTypeAssertions<TSubject, TAssertions>`, `[CustomAssertion]`, `because`/`becauseArgs`), in an `Assertions` folder. Only add the ones tests need.
 
 ## Secrets
 
