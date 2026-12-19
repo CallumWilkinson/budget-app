@@ -16,6 +16,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Coverage: 90% line and branch on Domain and Application (coverlet thresholds).
 - Mutation: Stryker.NET on Domain, breaking below 80%.
 - Test conventions: BDD names, Given/When/Then comments, one assertion per test, no skipped or focused tests (`scripts/check_test_conventions.py`).
+- Frozen gate files: a PR changing them fails unless it has the `gates-approved` label (`scripts/check_frozen_gates.sh`).
 - Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest.
 - Security: every .NET security analyzer rule, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates.
 
