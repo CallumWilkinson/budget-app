@@ -1,1 +1,77 @@
-# budget-app
+# budget-ledger
+
+An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
+
+It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/spec.md](docs/spec.md) for the full brief.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    phone["Phone browser"] --> web["Web app<br/>React + TypeScript + Vite<br/>(nginx)"]
+    web -- "/api, /health" --> api["Api<br/>ASP.NET Core minimal APIs"]
+
+    subgraph backend["Backend (.NET 10)"]
+        api --> infra["Infrastructure<br/>PostgreSQL, Marten, health checks"]
+        api --> app["Application<br/>commands and queries (CQRS)"]
+        infra --> app
+        app --> domain["Domain<br/>events, aggregates, Money"]
+    end
+
+    infra --> db[("PostgreSQL<br/>event store")]
+```
+
+Dependencies point inwards only; architecture tests fail the build otherwise. Decisions are recorded in [docs/adr](docs/adr).
+
+## Quality gates
+
+Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quality-gate` check passes only if all of these pass:
+
+| Gate | Tool |
+| --- | --- |
+| Build with warnings as errors, nullable, analyzers, code style | .NET SDK, `dotnet format` |
+| Unit, architecture and integration tests | xUnit, AwesomeAssertions, NetArchTest, Testcontainers |
+| 90% line and branch coverage on Domain and Application | coverlet |
+| 80% mutation score on Domain | Stryker.NET |
+| BDD test names, Given/When/Then, one assertion per test | `scripts/check_test_conventions.py` |
+| Strict TypeScript, zero-warning lint, formatting, unit tests | tsc, ESLint, Prettier, Vitest |
+| Frontend layer rules, unused code, 80% mutation score | dependency-cruiser, Knip, StrykerJS |
+| Extra C# analyzers | Meziantou.Analyzer, Roslynator |
+| AI review comments on every PR (advisory) | Claude Code GitHub Action with the code-review plugin |
+| End-to-end test at a phone viewport on the full Docker stack | Playwright |
+| No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` |
+| Security: static analysis, vulnerable packages, leaked secrets | .NET security analyzers, NuGet audit, npm audit, gitleaks, Dependabot |
+
+## Run it
+
+You need Docker.
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:8080. The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
+
+To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
+
+```bash
+scripts/check.sh
+```
+
+## Project layout
+
+```text
+src/       BudgetLedger.Domain, .Application, .Infrastructure, .Api
+tests/     unit, architecture and integration test projects
+web/       React app, Vitest unit tests, Playwright e2e tests
+scripts/   check.sh (all gates) and the test-convention checker
+docs/      spec, ADRs and repository settings
+```
+
+## Roadmap
+
+0. Foundations (this milestone)
+1. Domain: accounts, categories and monthly budgets as events
+2. API and persistence: Marten, projections, endpoints, sign-in
+3. Frontend: accounts, quick-add transaction, month view, move money
+4. Showcase: bank CSV import, "as of" history view, spending report, Fly.io deploy

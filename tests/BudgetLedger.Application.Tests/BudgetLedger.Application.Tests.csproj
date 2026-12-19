@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Include>[BudgetLedger.Application]*</Include>
+    <Threshold>90</Threshold>
+    <ThresholdType>line,branch</ThresholdType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BudgetLedger.Application\BudgetLedger.Application.csproj" />
+  </ItemGroup>
+</Project>
