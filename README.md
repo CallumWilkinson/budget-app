@@ -1,1 +1,32 @@
-# budget-app
+# budget-ledger
+
+An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
+
+It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/spec.md](docs/spec.md) for the full brief.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    phone["Phone browser"] --> web["Web app<br/>React + TypeScript + Vite<br/>(nginx)"]
+    web -- "/api, /health" --> api["Api<br/>ASP.NET Core minimal APIs"]
+
+    subgraph backend["Backend (.NET 10)"]
+        api --> infra["Infrastructure<br/>PostgreSQL, Marten, health checks"]
+        api --> app["Application<br/>commands and queries (CQRS)"]
+        infra --> app
+        app --> domain["Domain<br/>events, aggregates, Money"]
+    end
+
+    infra --> db[("PostgreSQL<br/>event store")]
+```
+
+Dependencies point inwards only. Decisions are recorded in [docs/adr](docs/adr).
+
+## Roadmap
+
+0. Foundations (this milestone)
+1. Domain: accounts, categories and monthly budgets as events
+2. API and persistence: Marten, projections, endpoints, sign-in
+3. Frontend: accounts, quick-add transaction, month view, move money
+4. Showcase: bank CSV import, "as of" history view, spending report, Fly.io deploy
