@@ -1,4 +1,4 @@
-# Build context: repository root.
+# Build context: repository root (see docker-compose.yml).
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1

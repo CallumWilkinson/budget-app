@@ -23,6 +23,22 @@ flowchart LR
 
 Dependencies point inwards only; architecture tests fail the build otherwise. Decisions are recorded in [docs/adr](docs/adr).
 
+## Run it
+
+You need Docker.
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:8080. The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
+
+To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
+
+```bash
+scripts/check.sh
+```
+
 ## Roadmap
 
 0. Foundations (this milestone)
