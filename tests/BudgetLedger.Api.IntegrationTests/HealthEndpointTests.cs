@@ -1,19 +1,20 @@
+using System.Net;
 using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
 
-public sealed class HealthEndpointTests(PostgresApiFactory factory) : ApiTestBase(factory)
+public sealed class HealthEndpointTests(PostgresApiFactory factory) : ApiTestBase<PostgresApiFactory>(factory)
 {
     [Fact]
     public async Task Given_ReachableDatabase_When_HealthRequested_Then_ReportsHealthy()
     {
         // Given
-        const string expected = "Healthy";
+        var expected = new HealthResponse(HttpStatusCode.OK, "Healthy");
 
         // When
-        var status = await GetHealthStatusAsync();
+        var actual = await GetHealthAsync();
 
         // Then
-        status.Should().Be(expected);
+        actual.Should().Be(expected);
     }
 }
