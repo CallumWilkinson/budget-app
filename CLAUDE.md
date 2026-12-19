@@ -21,7 +21,7 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 ## Architecture
 
 - Event-sourced with Marten on PostgreSQL; CQRS.
-- Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`.
+- Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`. Architecture tests enforce this.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
 - Write the least code that works: reuse the standard library and platform features before adding a package or an abstraction. No MediatR or AutoMapper.
 

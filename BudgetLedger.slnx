@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BudgetLedger.Application.Tests/BudgetLedger.Application.Tests.csproj" />
+    <Project Path="tests/BudgetLedger.Architecture.Tests/BudgetLedger.Architecture.Tests.csproj" />
     <Project Path="tests/BudgetLedger.Domain.Tests/BudgetLedger.Domain.Tests.csproj" />
   </Folder>
 </Solution>

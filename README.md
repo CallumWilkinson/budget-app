@@ -21,7 +21,7 @@ flowchart LR
     infra --> db[("PostgreSQL<br/>event store")]
 ```
 
-Dependencies point inwards only. Decisions are recorded in [docs/adr](docs/adr).
+Dependencies point inwards only; architecture tests fail the build otherwise. Decisions are recorded in [docs/adr](docs/adr).
 
 ## Roadmap
 
