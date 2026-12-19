@@ -18,6 +18,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Test conventions: BDD names, Given/When/Then comments, one assertion per test, no skipped or focused tests (`scripts/check_test_conventions.py`).
 - Frozen gate files: a PR changing them fails unless it has the `gates-approved` label (`scripts/check_frozen_gates.sh`).
 - Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest.
+- Extra C# analyzers: Meziantou.Analyzer and Roslynator (all Roslynator rules as warnings). `MA0004` (ConfigureAwait) is off because ASP.NET Core and xUnit have no synchronization context.
 - Security: every .NET security analyzer rule, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates.
 
 Test framework choice: xUnit v2 on VSTest, because Stryker.NET 5.2 could not activate mutants with xUnit v3 (it scored 0%). TypeScript is pinned to 6.0 because typescript-eslint does not yet support TypeScript 7.
