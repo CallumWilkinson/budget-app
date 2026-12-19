@@ -2,6 +2,11 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
+  <!-- Analyzers applied to every project. -->
+  <ItemGroup>
+    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.359" />
+    <GlobalPackageReference Include="Roslynator.Analyzers" Version="5.1.0" />
+  </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="Npgsql" Version="10.0.4" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />

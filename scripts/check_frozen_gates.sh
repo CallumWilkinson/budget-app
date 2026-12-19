@@ -7,7 +7,7 @@ set -euo pipefail
 base_ref=$1
 labels=$2
 
-frozen='^(scripts/|\.github/|Directory\.Build\.props$|\.editorconfig$|global\.json$|tests/Directory\.Build\.props$|tests/BudgetLedger\.(Domain|Application)\.Tests/[^/]*\.csproj$|tests/.*/stryker-config\.json$|web/eslint\.config\.js$|web/tsconfig.*\.json$|web/\.prettierrc\.json$|web/playwright\.config\.ts$|web/vite\.config\.ts$)'
+frozen='^(scripts/|\.github/|Directory\.Build\.props$|\.editorconfig$|global\.json$|tests/Directory\.Build\.props$|tests/BudgetLedger\.(Domain|Application)\.Tests/[^/]*\.csproj$|tests/.*/stryker-config\.json$|web/eslint\.config\.js$|web/tsconfig.*\.json$|web/\.prettierrc\.json$|web/playwright\.config\.ts$|web/vite\.config\.ts$|web/stryker\.config\.mjs$|web/\.dependency-cruiser\.cjs$)'
 
 changed=$(git diff --name-only "$base_ref"...HEAD | grep -E "$frozen" || true)
 

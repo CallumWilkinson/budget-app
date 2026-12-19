@@ -34,7 +34,7 @@ public sealed class MoneyTests
     public void Given_DollarAmountBeyondRange_When_CreatedFromDollars_Then_Throws()
     {
         // Given
-        var dollars = decimal.MaxValue / 100m;
+        const decimal dollars = decimal.MaxValue / 100m;
 
         // When
         var create = () => Money.FromDollars(decimal.Truncate(dollars));

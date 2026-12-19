@@ -45,3 +45,10 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 dotnet_naming_style.underscore_camel.required_prefix = _
+
+# Roslynator: every analyzer on as a warning (so builds fail on it), unless switched off below.
+roslynator_analyzers.enabled_by_default = true
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
+# Meziantou: ASP.NET Core and xUnit have no SynchronizationContext, so ConfigureAwait(false) is noise here.
+dotnet_diagnostic.MA0004.severity = none

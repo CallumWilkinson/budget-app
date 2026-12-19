@@ -3,6 +3,7 @@ namespace BudgetLedger.Domain;
 /// <summary>
 /// An amount of Australian dollars, stored as whole cents so arithmetic never rounds.
 /// </summary>
+/// <param name="Cents">The amount in cents; negative for money owed or overspent.</param>
 public readonly record struct Money(long Cents)
 {
     public const string Currency = "AUD";

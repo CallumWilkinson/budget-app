@@ -54,4 +54,37 @@ describe('App', () => {
       await screen.findByText('Can’t reach the server.'),
     ).toBeInTheDocument();
   });
+
+  it('Given the API has not answered yet, When the page loads, Then it shows it is connecting', () => {
+    // Given
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+
+    // When
+    renderApp();
+
+    // Then
+    expect(screen.getByText('Connecting…')).toBeInTheDocument();
+  });
+
+  it('Given the API is up, When the page has loaded, Then it no longer says it is connecting', async () => {
+    // Given
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          Response.json({ name: 'budget-ledger', currency: 'AUD' }),
+        ),
+      ),
+    );
+
+    // When
+    renderApp();
+    await screen.findByText(/budgeting in/i);
+
+    // Then
+    expect(screen.queryByText('Connecting…')).not.toBeInTheDocument();
+  });
 });

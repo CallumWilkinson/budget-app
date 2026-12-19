@@ -18,3 +18,14 @@ The repository is private on GitHub's free plan, so GitHub can't lock `main` (se
 2. Name it `protect main`, set **Enforcement status** to **Active**, and under **Target branches** add the default branch.
 3. Tick **Restrict deletions**, **Require a pull request before merging** (0 approvals), **Require status checks to pass** with the `quality-gate` check, and **Block force pushes**. Leave the bypass list empty, then tap **Create**.
 4. Ask Claude to restore the CodeQL job in CI.
+
+## Turn on the Claude review (uses your Claude subscription, no API costs)
+
+Every PR gets an AI code review as comments once this secret exists. It counts against your Claude plan's usage limits, the same as chatting. You need a computer with Claude Code installed for step 1, because the token is made in a terminal.
+
+1. On a computer, open a terminal and run `claude setup-token`. Sign in when asked, then copy the long token it prints. Treat it like a password.
+2. Open https://github.com/callumwilkinson/budget-app/settings/secrets/actions on your phone or computer.
+3. Tap **New repository secret**. Name: `CLAUDE_CODE_OAUTH_TOKEN`. Secret: paste the token. Tap **Add secret**.
+4. Make sure the Claude GitHub App can see this repository: https://github.com/apps/claude → **Configure**.
+
+Until the secret exists, the review simply skips itself.

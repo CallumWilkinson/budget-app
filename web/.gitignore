@@ -27,3 +27,7 @@ dist-ssr
 coverage
 playwright-report
 test-results
+
+# Mutation testing
+reports
+.stryker-tmp
