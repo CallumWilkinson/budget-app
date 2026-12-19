@@ -1,7 +1,5 @@
 # budget-ledger
 
-[![CI](https://github.com/callumwilkinson/budget-app/actions/workflows/ci.yml/badge.svg)](https://github.com/callumwilkinson/budget-app/actions/workflows/ci.yml)
-
 An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
 
 It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/spec.md](docs/spec.md) for the full brief.
