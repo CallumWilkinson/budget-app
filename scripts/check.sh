@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The single source of truth for quality gates.
+# The single source of truth for quality gates. CI runs exactly these steps.
 #
 # Usage: scripts/check.sh [all|conventions|backend]...
 # Needs: .NET SDK (see global.json), Python 3.

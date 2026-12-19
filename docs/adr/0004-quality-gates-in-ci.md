@@ -1,0 +1,24 @@
+# 4. Quality gates enforced in CI, not by reviewers
+
+- Status: Accepted
+- Date: 2026-12-19
+
+## Context
+
+The owner does not review code. Claude Code Project threads ignore `.claude/settings.json` hooks, so local hooks can't enforce anything.
+
+## Decision
+
+`scripts/check.sh` is the single definition of the gates; CI runs it in parallel jobs and a final `quality-gate` job passes only when all of them pass. PRs merge only when `quality-gate` is green, which branch protection on `main` requires. The gates:
+
+- Build: warnings as errors, nullable, recommended .NET analyzers, code style enforced, `dotnet format`.
+- Tests: unit, architecture (NetArchTest), integration (Testcontainers PostgreSQL), Playwright e2e at a phone viewport against Docker Compose.
+- Coverage: 90% line and branch on Domain and Application (coverlet thresholds).
+- Mutation: Stryker.NET on Domain, breaking below 80%.
+- Test conventions: BDD names, Given/When/Then comments, one assertion per test (`scripts/check_test_conventions.py`).
+- Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest.
+- Security: CodeQL code scanning, NuGet audit and `npm audit` with no vulnerable packages, Dependabot updates.
+
+## Consequences
+
+The gates are frozen after Milestone 0 and change only with the owner's approval. CI takes several minutes per PR; that is the price of not needing a reviewer. Checks still can't prove a feature behaves as intended, so from Milestone 4 the owner tests staging on a phone.

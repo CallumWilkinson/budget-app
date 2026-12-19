@@ -6,6 +6,18 @@ Rules for any agent working in this repository. Read `docs/spec.md` for scope an
 
 Callum runs this project from his phone and does not read code. Quality comes from automated gates, not human review. Explain results in plain English, without code, when talking to him.
 
+## Before you open a PR
+
+1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs.
+2. Ask a fresh subagent to review the diff for correctness, security and simplicity. Fix what it finds.
+3. Keep PRs small: one concern each.
+
+## Merging
+
+Turn on auto-merge for each PR: it merges once the required `quality-gate` check passes, which branch protection on `main` enforces.
+
+- Never push directly to `main`.
+
 ## Architecture
 
 - Event-sourced with Marten on PostgreSQL; CQRS.
