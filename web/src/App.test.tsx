@@ -87,4 +87,25 @@ describe('App', () => {
     // Then
     expect(screen.queryByText('Connecting…')).not.toBeInTheDocument();
   });
+
+  it('Given the API is up, When the page has loaded, Then it shows no error', async () => {
+    // Given
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          Response.json({ name: 'budget-ledger', currency: 'AUD' }),
+        ),
+      ),
+    );
+
+    // When
+    renderApp();
+    await screen.findByText(/budgeting in/i);
+
+    // Then
+    expect(
+      screen.queryByText('Can’t reach the server.'),
+    ).not.toBeInTheDocument();
+  });
 });
