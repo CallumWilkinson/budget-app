@@ -34,4 +34,4 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 
 ## Secrets
 
-Never commit secrets, tokens, connection strings for real environments, or `.env` files.
+Never commit secrets, tokens, connection strings for real environments, or `.env` files. The only credentials in the repo are the local-only Postgres ones in `src/BudgetLedger.Api/Properties/launchSettings.json`.

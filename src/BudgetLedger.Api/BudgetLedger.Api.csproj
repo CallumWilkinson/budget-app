@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\BudgetLedger.Application\BudgetLedger.Application.csproj" />
+    <ProjectReference Include="..\BudgetLedger.Infrastructure\BudgetLedger.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
