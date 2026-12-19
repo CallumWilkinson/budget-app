@@ -17,7 +17,7 @@ The repository is private on GitHub's free plan, so GitHub can't lock `main` (se
 1. Open https://github.com/callumwilkinson/budget-app/settings/rules and tap **New ruleset**, then **New branch ruleset**.
 2. Name it `protect main`, set **Enforcement status** to **Active**, and under **Target branches** add the default branch.
 3. Tick **Restrict deletions**, **Require a pull request before merging** (0 approvals), **Require status checks to pass** with the `quality-gate` check, and **Block force pushes**. Leave the bypass list empty, then tap **Create**.
-4. Ask Claude to restore the CodeQL job in CI.
+4. Ask Claude to add a CodeQL job to CI.
 
 ## Turn on the Claude review (uses your Claude subscription, no API costs)
 
