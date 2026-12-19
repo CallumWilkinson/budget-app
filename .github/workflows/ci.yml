@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "0 17 * * 0" # Weekly re-scan for newly published vulnerabilities (Monday 4am Melbourne).
   workflow_dispatch:
 
 permissions:

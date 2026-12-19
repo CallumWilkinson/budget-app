@@ -15,7 +15,7 @@ conventions() {
 }
 
 backend() {
-  step "Restore"
+  step "Restore (NuGet audit fails on any vulnerable package)"
   dotnet restore BudgetLedger.slnx
 
   step "Formatting and code style"
