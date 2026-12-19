@@ -17,7 +17,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Mutation: Stryker.NET on Domain, breaking below 80%.
 - Test conventions: BDD names, Given/When/Then comments, one assertion per test (`scripts/check_test_conventions.py`).
 - Web: TypeScript strict, ESLint zero warnings, Prettier, Vitest.
-- Security: CodeQL code scanning, NuGet audit and `npm audit` with no vulnerable packages, Dependabot updates.
+- Security: CodeQL code scanning, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates.
 
 Test framework choice: xUnit v2 on VSTest, because Stryker.NET 5.2 could not activate mutants with xUnit v3 (it scored 0%). TypeScript is pinned to 6.0 because typescript-eslint does not yet support TypeScript 7.
 

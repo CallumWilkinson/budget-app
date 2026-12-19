@@ -41,14 +41,14 @@ Turn on auto-merge for each PR: it merges once the required `quality-gate` check
 
 ## Secrets
 
-Never commit secrets, tokens, connection strings for real environments, or `.env` files. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml` and `src/BudgetLedger.Api/Properties/launchSettings.json`.
+Never commit secrets, tokens, connection strings for real environments, or `.env` files. The only credentials in the repo are the local-only Postgres ones in `docker-compose.yml` and `src/BudgetLedger.Api/Properties/launchSettings.json`. A gitleaks secret scan runs in CI.
 
 ## Commands
 
 | What | Command |
 | --- | --- |
 | Everything CI runs | `scripts/check.sh` |
-| One suite | `scripts/check.sh backend` (or `conventions`, `mutation`, `frontend`, `e2e`) |
+| One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `mutation`, `frontend`, `e2e`) |
 | Run the full stack | `docker compose up --build` then open http://localhost:8080 |
 | API only (needs Postgres) | `docker compose up db -d && dotnet run --project src/BudgetLedger.Api` |
 | Web dev server | `cd web && npm run dev` |

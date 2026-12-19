@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The single source of truth for quality gates. CI runs exactly these steps.
 #
-# Usage: scripts/check.sh [all|conventions|backend|mutation|frontend|e2e]...
+# Usage: scripts/check.sh [all|conventions|secrets|backend|mutation|frontend|e2e]...
 # Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration and e2e tests).
 set -euo pipefail
 
@@ -12,6 +12,11 @@ step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 conventions() {
   step "Test conventions (BDD names, Given/When/Then, one assertion per test)"
   python3 scripts/check_test_conventions.py
+}
+
+secrets() {
+  step "Secret scan of every commit (gitleaks)"
+  docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --verbose
 }
 
 backend() {
@@ -60,11 +65,11 @@ e2e() {
 }
 
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions backend mutation frontend e2e)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions secrets backend mutation frontend e2e)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | backend | mutation | frontend | e2e) "$suite" ;;
+    conventions | secrets | backend | mutation | frontend | e2e) "$suite" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done

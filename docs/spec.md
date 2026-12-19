@@ -38,7 +38,7 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - At least 90% coverage on Domain and Application.
 - Stryker.NET mutation score at least 80% on Domain.
 - Web: TypeScript strict, ESLint with zero warnings, Prettier, Vitest.
-- Security: CodeQL, Dependabot, no vulnerable packages.
+- Security: CodeQL, Dependabot, no vulnerable packages, no committed secrets.
 - Before each PR: run `scripts/check.sh` plus a fresh-subagent review of the diff.
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 
