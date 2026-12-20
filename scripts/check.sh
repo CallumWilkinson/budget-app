@@ -14,6 +14,7 @@ conventions() {
   step "Test conventions (BDD names, Given/When/Then, one assertion per test)"
   python3 scripts/check_test_conventions.py
   scripts/check_gate_wiring.sh
+  python3 scripts/check_project_files.py
 }
 
 secrets() {
