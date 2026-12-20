@@ -1,9 +1,16 @@
+# Small, safe updates only: minor and patch versions, grouped into one PR per ecosystem each week.
+# Major versions are ignored (for example .NET 11, Node 25, TypeScript 7 or a new PostgreSQL major);
+# moving to one is a planned change that Callum approves. Claude may merge these PRs only under the
+# merge rule in CLAUDE.md.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
     groups:
       nuget-minor-and-patch:
         update-types: [minor, patch]
@@ -12,6 +19,12 @@ updates:
     directory: /web
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+      # typescript-eslint supports TypeScript below 6.1 only, so TypeScript stays on 6.0.x.
+      - dependency-name: typescript
+        update-types: [version-update:semver-minor]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
@@ -20,6 +33,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: docker
     directories:
@@ -27,8 +46,20 @@ updates:
       - /web
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      docker-compose-minor-and-patch:
+        update-types: [minor, patch]
