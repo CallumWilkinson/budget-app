@@ -6,6 +6,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
+  // Inline comments can't disable or reconfigure rules; each one is reported as a warning.
+  { linterOptions: { noInlineConfig: true } },
   globalIgnores([
     'dist',
     'coverage',
