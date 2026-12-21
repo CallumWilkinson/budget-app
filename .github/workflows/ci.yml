@@ -36,8 +36,8 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: origin/${{ github.base_ref }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
-        run: scripts/check_frozen_gates.sh "$BASE_REF" "$LABELS"
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'gates-approved') }}
+        run: scripts/check_frozen_gates.sh "$BASE_REF" "$APPROVED"
 
   backend:
     timeout-minutes: 20

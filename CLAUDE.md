@@ -16,9 +16,9 @@ Callum runs this project from his phone and does not read code. Quality comes fr
 
 The repository is private on GitHub's free plan, so GitHub can't require checks before merging (ADR 0005). Callum has asked Claude to merge its own PRs under this rule:
 
-- Squash merge a PR only when the `quality-gate` check on its latest commit has passed. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
+- Squash merge a PR only when the `quality-gate` and `frozen-gates` checks on its latest commit have both passed. `frozen-gates` runs main's copy of the frozen-file guard, so a PR can't switch it off by editing the guard or the workflows. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
 - Never push directly to `main`.
-- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate` is green. It reviews the first ready version of a PR only. Its check also shows green when it skipped (for example on Dependabot PRs, drafts, PRs that change the review workflow, or without its token), so only its comment on the PR shows that it reviewed.
+- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate` and `frozen-gates` are green. It reviews the first ready version of a PR only. Its check also shows green when it skipped (for example on Dependabot PRs, drafts, PRs that change the review workflow, or without its token), so only its comment on the PR shows that it reviewed.
 
 ## Ask Callum first
 
