@@ -1,0 +1,30 @@
+# Quality gate: the PR title and every commit in the PR follow Conventional Commits (see CLAUDE.md).
+# Its own workflow, so editing a PR's title reruns only this quick check, not all of CI.
+# The frozen-file guard stops a PR from changing this workflow or its script without the gates-approved label.
+name: Commit messages
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commit-messages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commit-messages:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every commit in the PR
+      - name: PR title and commit messages follow Conventional Commits
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/check_commit_messages.sh "$BASE_REF" "$HEAD_SHA"

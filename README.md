@@ -25,7 +25,7 @@ Dependencies point inwards only; architecture tests fail the build otherwise. De
 
 ## Quality gates
 
-Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quality-gate` check passes only if all of these pass:
+Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quality-gate` check passes only if all of these pass, except the two rows marked as separate checks:
 
 | Gate | Tool |
 | --- | --- |
@@ -40,6 +40,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | AI review comment on the first ready version of each PR; it skips some, such as Dependabot PRs (advisory) | Claude Code GitHub Action with the code-review plugin |
 | End-to-end test at a phone viewport on the full Docker stack | Playwright |
 | No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` (also run from main's copy as the separate `frozen-gates` check) |
+| PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), in the separate `commit-messages` check | `scripts/check_commit_messages.sh` |
 | Project files hold only references, so they can't override build settings | `scripts/check_project_files.py` |
 | No in-code opt-outs from coverage, mutation testing, analyzers, ESLint, TypeScript, Knip or the secret scan | `scripts/check_escape_hatches.py`, ESLint `noInlineConfig` |
 | Security: static analysis, vulnerable packages, leaked secrets | .NET security analyzers, NuGet audit, npm audit, gitleaks, Dependabot |

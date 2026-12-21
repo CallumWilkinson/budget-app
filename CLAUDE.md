@@ -8,18 +8,19 @@ Callum runs this project from his phone and does not read code. Quality comes fr
 
 ## Before you open a PR
 
-1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs.
+1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs, apart from the `frozen-gates` and `commit-messages` checks, which need the PR itself.
 2. Ask a fresh subagent to review the diff for correctness, security and simplicity. Fix what it finds.
 3. Keep PRs small: one concern each.
+4. Write the PR title and every commit message as a Conventional Commit: `type(scope): description`, where the lowercase scope is optional and the type is `feat` (new behaviour), `fix` (bug fix), `docs`, `refactor`, `test`, `perf`, `style` (formatting only), `build` (dependencies, project and build files), `ci` (workflows and gate scripts), `chore` (anything else) or `revert`. Put `!` before the colon for a breaking change, for example `feat(domain)!: split accounts into envelopes`. A revert is `revert: <original title>`, not git's default `Revert "..."`. The `commit-messages` check (`scripts/check_commit_messages.sh`) enforces it, because the squash merge puts the title, or a lone commit's message, on main.
 
 ## Merging
 
 The repository is private on GitHub's free plan, so GitHub can't require checks before merging (ADR 0005). Callum has asked Claude to merge its own PRs under this rule:
 
-- Squash merge a PR only when the `quality-gate` and `frozen-gates` checks on its latest commit have both passed. `frozen-gates` runs main's copy of the frozen-file guard, so a PR can't switch it off by editing the guard or the workflows. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
+- Squash merge a PR only when the `quality-gate`, `frozen-gates` and `commit-messages` checks on its latest commit have all passed. `frozen-gates` runs main's copy of the frozen-file guard, so a PR can't switch it off by editing the guard or the workflows. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
 - Never push directly to `main`.
 - Dependabot PRs: `.github/dependabot.yml` asks only for minor and patch updates, grouped by ecosystem. Claude may squash-merge one under the same rule. An update to the workflow actions changes a frozen file, so it also needs the `gates-approved` label. Never merge a major-version update without Callum's approval.
-- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate` and `frozen-gates` are green. It reviews the first ready version of a PR only. Its check also shows green when it skipped (for example on Dependabot PRs, drafts, PRs that change the review workflow, or without its token), so only its comment on the PR shows that it reviewed.
+- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate`, `frozen-gates` and `commit-messages` are green. It reviews the first ready version of a PR only. Its check also shows green when it skipped (for example on Dependabot PRs, drafts, PRs that change the review workflow, or without its token), so only its comment on the PR shows that it reviewed.
 
 ## Ask Callum first
 
