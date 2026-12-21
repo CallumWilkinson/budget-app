@@ -24,4 +24,16 @@ public readonly record struct Money(long Cents)
     public static Money operator +(Money left, Money right) => new(checked(left.Cents + right.Cents));
 
     public static Money operator -(Money left, Money right) => new(checked(left.Cents - right.Cents));
+
+    /// <summary>
+    /// Splits this amount into equal shares, for spreading one bill across several envelopes.
+    /// </summary>
+    public IReadOnlyList<Money> Split(int parts)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(parts);
+
+        var share = new Money(Cents / parts);
+
+        return Enumerable.Repeat(share, parts).ToList();
+    }
 }

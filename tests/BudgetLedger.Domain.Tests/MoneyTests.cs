@@ -125,4 +125,17 @@ public sealed class MoneyTests
         // Then
         cents.Should().Be(0);
     }
+
+    [Fact]
+    public void Given_AmountThatDividesEvenly_When_Split_Then_ReturnsEqualShares()
+    {
+        // Given
+        var bill = new Money(900);
+
+        // When
+        var shares = bill.Split(3);
+
+        // Then
+        shares.Should().Equal(new Money(300), new Money(300), new Money(300));
+    }
 }
