@@ -13,10 +13,10 @@ public static class ImportEndpoints
             query.ExecuteAsync(user.HouseholdId(), accountId, file.Csv, cancellationToken));
 
         import.MapPost("/", (Guid accountId, ChosenRows chosen, ClaimsPrincipal user, ImportCommand command, CancellationToken cancellationToken) =>
-            command.ExecuteAsync(user.HouseholdId(), accountId, chosen.Rows, cancellationToken));
+            command.ExecuteAsync(user.HouseholdId(), accountId, [.. chosen.Rows.OfType<ImportRow>()], cancellationToken));
     }
 
     internal sealed record BankCsv(string Csv);
 
-    internal sealed record ChosenRows(IReadOnlyList<ImportRow> Rows);
+    internal sealed record ChosenRows(IReadOnlyList<ImportRow?> Rows);
 }

@@ -27,7 +27,14 @@ public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
             {
                 foreach (var row in rows)
                 {
-                    Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, clock.Today());
+                    try
+                    {
+                        Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, clock.Today());
+                    }
+                    catch (RefusedException refused)
+                    {
+                        throw new RefusedException($"{row.Description} on {row.Date:d MMM}: {refused.Message}");
+                    }
                 }
             },
             cancellationToken);
@@ -53,7 +60,7 @@ public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
                 ledger.RecordRefund(id, accountId, envelope, amount, row.Date, row.Description, today);
                 break;
             case var _ when isMoneyOut:
-                throw new RefusedException($"Choose an envelope for {row.Description}.");
+                throw new RefusedException("Choose an envelope.");
             default:
                 ledger.RecordIncome(id, accountId, amount, row.Date, row.Description, today);
                 break;

@@ -165,7 +165,7 @@ public sealed class ImportTests : ApplicationTestBase
         var again = () => ImportAsync(account, row);
 
         // Then
-        await again.Should().ThrowAsync<RefusedException>().WithMessage("That was already saved.");
+        await again.Should().ThrowAsync<RefusedException>().WithMessage("Pay on 1 Feb: That was already saved.");
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class ImportTests : ApplicationTestBase
         var import = () => ImportAsync(account, NewRow(FiveDollars, "Pay"), NewRow(FiveDollarsOut, "Shop"));
 
         // Then
-        await import.Should().ThrowAsync<RefusedException>().WithMessage("Choose an envelope for Shop.");
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("Shop on 1 Feb: Choose an envelope.");
     }
 
     [Theory]
@@ -194,7 +194,7 @@ public sealed class ImportTests : ApplicationTestBase
         var import = () => ImportAsync(account, NewRow(new Money(cents), "Absurd") with { EnvelopeId = envelope });
 
         // Then
-        await import.Should().ThrowAsync<RefusedException>().WithMessage("That amount is too large.");
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("Absurd on 1 Feb: That amount is too large.");
     }
 
     [Fact]

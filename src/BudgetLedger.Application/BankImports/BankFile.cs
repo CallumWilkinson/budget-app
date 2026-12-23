@@ -12,22 +12,31 @@ public static class BankFile
 {
     public const int MostRows = 2000;
 
+    private static readonly string TooManyRows = $"That file has more than {MostRows} lines. Download a shorter period from your bank.";
+
     private static readonly string[] DateFormats = ["d/M/yyyy", "d/M/yy", "yyyy-M-d", "d-M-yyyy", "d MMM yyyy", "d MMM yy", "d-MMM-yyyy", "d-MMM-yy", "yyyyMMdd"];
 
     public static IReadOnlyList<BankRow> Read(string csv)
     {
+        // The parser takes far too long over a huge file with a missing quote, so this stops it early.
+        RefuseWhen(csv.Count(char.IsControl) > 4 * MostRows, TooManyRows);
         var lines = Split(csv);
         RefuseWhen(lines.Count == 0, "That file is empty.");
 
         var hasNames = lines[0].Cells.All(cell => ReadDate(cell) is null);
-        var columns = hasNames ? ColumnsByName(lines[0].Cells) : ColumnsByLooks(lines[0].Cells);
         var rows = lines.Skip(hasNames ? 1 : 0).ToList();
-        RefuseWhen(rows.Count > MostRows, $"That file has more than {MostRows} lines. Download a shorter period from your bank.");
+        RefuseWhen(rows.Count > MostRows, TooManyRows);
 
-        return rows
+        var columns = hasNames ? ColumnsByName(lines[0].Cells) : ColumnsByLooks(rows);
+        RefuseWhen(columns.Date < 0 || columns.Description < 0 || columns.Amount < 0, "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.");
+
+        var moved = rows
             .Select(line => ReadRow(line, columns))
             .Where(row => row.Amount != Money.Zero)
             .ToList();
+        RefuseWhen(moved.Count == 0, "That file has no transactions in it.");
+
+        return moved;
     }
 
     private static List<Line> Split(string csv)
@@ -56,29 +65,35 @@ public static class BankFile
     private static Columns ColumnsByName(string[] names)
     {
         var date = Named("date");
-        var description = Named("description", "narrative", "details");
+        var description = Named("description", "narrat", "details");
         var moneyOut = Named("debit", "withdrawal");
         var moneyIn = Named("credit", "deposit");
         var amount = Named("amount");
 
-        RefuseWhen(
-            date < 0 || description < 0 || ((moneyOut < 0 || moneyIn < 0) && amount < 0),
-            "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.");
+        if (moneyOut < 0 || moneyIn < 0)
+        {
+            return new Columns(date, description, amount, null);
+        }
 
-        return moneyOut >= 0 && moneyIn >= 0
-            ? new Columns(date, description, moneyIn, moneyOut)
-            : new Columns(date, description, amount, null);
+        // A single column called something like "Debit/Credit" holds money both ways, told apart by a minus.
+        return new Columns(date, description, moneyIn, moneyOut == moneyIn ? null : moneyOut);
 
         int Named(params string[] words) =>
             Array.FindIndex(names, name => words.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase)));
     }
 
-    private static Columns ColumnsByLooks(string[] cells)
+    private static Columns ColumnsByLooks(List<Line> rows)
     {
+        // A number before the date is an account number, not an amount.
+        var cells = rows[0].Cells;
         var date = Array.FindIndex(cells, cell => ReadDate(cell) is not null);
-        var amount = Array.FindIndex(cells, cell => ReadMoney(cell) is not null && ReadDate(cell) is null);
-        var description = Array.FindIndex(cells, cell => cell.Any(char.IsLetter) && ReadDate(cell) is null);
-        RefuseWhen(amount < 0 || description < 0, "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.");
+        var amount = Array.FindIndex(cells, date + 1, cell => ReadMoney(cell) is not null);
+        var description = Array.FindIndex(cells, date + 1, cell => cell.Any(char.IsLetter));
+
+        // With gaps but no signs, the amounts could be in separate columns for money in and out, and which is which is a guess.
+        var hasSigns = rows.Any(row => row.Cells.ElementAtOrDefault(amount) is ['-' or '+' or '(', ..]);
+        var hasGaps = rows.Any(row => row.Cells.Skip(date).Any(string.IsNullOrWhiteSpace));
+        RefuseWhen(hasGaps && !hasSigns, "It isn't clear which amounts in that file are money in or out. It needs a first line that names its columns, such as Date, Description, Debit, Credit.");
 
         return new Columns(date, description, amount, null);
     }

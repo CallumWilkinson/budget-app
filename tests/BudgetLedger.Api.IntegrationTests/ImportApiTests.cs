@@ -76,6 +76,20 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AnEmptyRow_When_Imported_Then_ItIsIgnored()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+
+        // When
+        var status = await SendForStatusAsync(browser, $"accounts/{everyday}/import", new { rows = new object?[] { null } });
+
+        // Then
+        status.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Given_AFileThatIsNotFromABank_When_Previewed_Then_TheReasonIsGiven()
     {
         // Given

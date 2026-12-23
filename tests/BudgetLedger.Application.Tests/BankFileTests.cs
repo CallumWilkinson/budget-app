@@ -47,6 +47,38 @@ public sealed class BankFileTests
     }
 
     [Fact]
+    public void Given_OneColumnForDebitsAndCredits_When_Read_Then_ItsMinusesAreMoneyOut()
+    {
+        // Given
+        const string Csv = """
+            Date,Narration,Debit/Credit
+            05/03/2026,Aldi,-12.50
+            05/03/2026,Pay,2000.00
+            """;
+
+        // When
+        var rows = BankFile.Read(Csv);
+
+        // Then
+        rows.Should().Equal(
+            new BankRow(FifthOfMarch, Money.FromDollars(-12.50m), "Aldi"),
+            new BankRow(FifthOfMarch, Money.FromDollars(2000m), "Pay"));
+    }
+
+    [Fact]
+    public void Given_AnAccountNumberBeforeTheDate_When_Read_Then_ItIsNotTakenForTheAmount()
+    {
+        // Given
+        const string Csv = "12345678,05/03/2026,Aldi,-12.50,";
+
+        // When
+        var rows = BankFile.Read(Csv);
+
+        // Then
+        rows.Should().Equal(new BankRow(FifthOfMarch, Money.FromDollars(-12.50m), "Aldi"));
+    }
+
+    [Fact]
     public void Given_NamedColumnsInAnyOrder_When_Read_Then_TheyAreFoundByName()
     {
         // Given
@@ -122,6 +154,9 @@ public sealed class BankFileTests
     [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,1000000000.01,Aldi", "Line 2 of that file can't be read. It needs a date and an amount.")]
     [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026", "Line 2 of that file can't be read. It needs a date and an amount.")]
     [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,lots,", "Line 2 of that file can't be read. It needs a date and an amount.")]
+    [InlineData("Date,Amount,Description", "That file has no transactions in it.")]
+    [InlineData("05/03/2026,Aldi,4.50,,100.00", "It isn't clear which amounts in that file are money in or out. It needs a first line that names its columns, such as Date, Description, Debit, Credit.")]
+    [InlineData("05/03/2026,Pay,,4.50,100.00\n05/03/2026,Aldi,4.50,,95.50", "It isn't clear which amounts in that file are money in or out. It needs a first line that names its columns, such as Date, Description, Debit, Credit.")]
     [InlineData("05/03/2026,-1.00,\"Al\"di", "Line 1 of that file can't be read. It needs a date and an amount.")]
     public void Given_AFileThatIsNotUsable_When_Read_Then_ItSaysWhy(string csv, string reason)
     {
@@ -146,6 +181,19 @@ public sealed class BankFileTests
 
         // Then
         rows.Should().HaveCount(2000);
+    }
+
+    [Fact]
+    public void Given_AHugeFileWithAMissingQuote_When_Read_Then_ItIsRefusedWithoutReadingItAll()
+    {
+        // Given
+        var csv = "05/03/2026,-1.00,\"Aldi\n" + string.Concat(Enumerable.Repeat("05/03/2026,-1.00,Aldi\n", 100_000));
+
+        // When
+        var read = () => BankFile.Read(csv);
+
+        // Then
+        read.Should().Throw<RefusedException>().WithMessage("That file has more than 2000 lines. Download a shorter period from your bank.");
     }
 
     [Fact]
