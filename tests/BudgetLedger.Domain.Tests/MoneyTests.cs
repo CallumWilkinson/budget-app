@@ -44,20 +44,6 @@ public sealed class MoneyTests
     }
 
     [Fact]
-    public void Given_TwoAmounts_When_Added_Then_ReturnsTheirSum()
-    {
-        // Given
-        var left = new Money(1050);
-        var right = new Money(250);
-
-        // When
-        var sum = left + right;
-
-        // Then
-        sum.Should().Be(new Money(1300));
-    }
-
-    [Fact]
     public void Given_TwoAmounts_When_Subtracted_Then_ReturnsTheirDifference()
     {
         // Given

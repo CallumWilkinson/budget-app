@@ -5,7 +5,7 @@ describe('fetchAppInfo', () => {
     vi.unstubAllGlobals();
   });
 
-  it('Given the API is up, When app info is fetched, Then it calls the info endpoint', async () => {
+  it('Given the API is up, When app info is fetched, Then it calls the endpoint', async () => {
     // Given
     const fetchMock = vi.fn(() =>
       Promise.resolve(
