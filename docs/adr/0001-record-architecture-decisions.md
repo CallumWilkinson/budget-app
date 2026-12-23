@@ -5,7 +5,7 @@
 
 ## Context
 
-AI agents build this project in short-lived threads. A later thread can't see why an earlier one chose something, and the owner doesn't read code.
+AI agents build this project in short-lived threads. A later thread can't see why an earlier one chose something, and the owner doesn't review changes line by line.
 
 ## Decision
 
