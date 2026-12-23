@@ -44,11 +44,23 @@ export function BudgetPage({ month }: { month: string }) {
 function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
   // A goal that an old month missed doesn't need money any more.
   const hasGoals = month >= thisMonth() && budget.neededForGoals > 0;
+  const overspent = budget.envelopes.reduce(
+    (total, { left }) => total - Math.min(left, 0),
+    0,
+  );
 
   return (
     <>
       <ReadyToAssign budget={budget} />
       {month === thisMonth() && <BillsDue envelopes={budget.envelopes} />}
+      {month === thisMonth() &&
+        overspent > 0 &&
+        overspent <= budget.canAssign && (
+          <ActionForm
+            button={`Cover ${formatMoney(overspent)} of overspending`}
+            action={() => send(`budget/${month}/cover-overspending`)}
+          />
+        )}
       {hasGoals && (
         <ActionForm
           button={`Assign ${formatMoney(budget.neededForGoals)} for every goal`}

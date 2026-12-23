@@ -29,6 +29,9 @@ public static class BudgetEndpoints
         budget.MapPost("/goals", (Month month, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.AssignToGoalsAsync(user.HouseholdId(), month.FirstDay, cancellationToken));
 
+        budget.MapPost("/cover-overspending", (Month month, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
+            commands.CoverOverspendingAsync(user.HouseholdId(), month.FirstDay, cancellationToken));
+
         budget.MapPost("/take-back", (Month month, EnvelopeAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.TakeBackAsync(user.HouseholdId(), money.EnvelopeId, month.FirstDay, money.Amount, cancellationToken));
 

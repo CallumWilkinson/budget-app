@@ -121,6 +121,65 @@ describe('the month’s budget', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('Given two overspent envelopes, When they are covered, Then that is sent', async () => {
+    // Given
+    const sent = serve(
+      budget({
+        canAssign: 3500,
+        envelopes: [groceries, fun, { ...fun, id: 'e4', left: -500 }],
+      }),
+    );
+    open('budget/2026-12');
+
+    // When
+    await press('Cover $35.00 of overspending');
+
+    // Then
+    expect((await saved(sent)).map(({ path }) => path)).toEqual([
+      'budget/2026-12/cover-overspending',
+    ]);
+  });
+
+  it('Given less money than was overspent, When the budget opens, Then covering it isn’t offered', async () => {
+    // Given
+    serve(budget({ canAssign: 2999 }));
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(screen.queryByText(/of overspending/)).toBeNull();
+  });
+
+  it('Given nothing overspent, When the budget opens, Then there is nothing to cover', async () => {
+    // Given
+    serve(budget({ envelopes: [groceries] }));
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(screen.queryByText(/of overspending/)).toBeNull();
+  });
+
+  it('Given an overspent envelope last month, When that month opens, Then covering it isn’t offered, because this month carries it', async () => {
+    // Given
+    const december = budget({});
+    serve({
+      ...december,
+      'GET budget/2026-11': december['GET budget/2026-12'],
+    });
+
+    // When
+    open('budget/2026-11');
+    await rows();
+
+    // Then
+    expect(screen.queryByText(/of overspending/)).toBeNull();
+  });
+
   it('Given goals not reached yet, When they are filled, Then that is sent', async () => {
     // Given
     const sent = serve(budget({ neededForGoals: 1500, sameAsLastMonth: 6000 }));
