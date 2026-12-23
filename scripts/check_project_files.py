@@ -34,7 +34,9 @@ PACKAGES_ITEMS = {"PackageVersion": {"Include", "Version"}, "GlobalPackageRefere
 
 # Other MSBuild files: Directory.Build.* and Directory.Solution.* are frozen; Directory.Packages.props is checked.
 MSBUILD_FILE = re.compile(r"\.(props|targets|rsp|user)$", re.I)
-ALLOWED_MSBUILD_FILE = re.compile(r"(^|/)(Directory\.(Build|Solution)\.(props|targets|rsp)|Directory\.Packages\.props)$")
+ALLOWED_MSBUILD_FILE = re.compile(r"(^|/)Directory\.(Build|Solution)\.(props|targets|rsp)$|^Directory\.Packages\.props$")
+# Analyzers that apply to every project.
+REQUIRED_ANALYZERS = {"Meziantou.Analyzer", "Roslynator.Analyzers"}
 
 
 def check(path: pathlib.Path, root_attributes: set[str], properties: set[str], items: dict[str, set[str]]) -> list[str]:
@@ -83,8 +85,10 @@ def main() -> int:
         path = ROOT / name
         if name.endswith(".csproj"):
             problems += check(path, {"Sdk"}, CSPROJ_PROPERTIES, CSPROJ_ITEMS)
-        elif path.name == "Directory.Packages.props":
-            problems += check(path, set(), PACKAGES_PROPERTIES, PACKAGES_ITEMS)
+    packages = ROOT / "Directory.Packages.props"
+    problems += check(packages, set(), PACKAGES_PROPERTIES, PACKAGES_ITEMS)
+    analyzers = {item.get("Include") for item in ET.parse(packages).iter("GlobalPackageReference")}
+    problems += [f"{packages.name}: the {name} analyzers are missing" for name in sorted(REQUIRED_ANALYZERS - analyzers)]
     for problem in problems:
         print(f"::error::{problem} (gate settings belong in the frozen Directory.Build.props; see CLAUDE.md)")
     print(f"Project files hold only references: {len(problems)} problem(s).")

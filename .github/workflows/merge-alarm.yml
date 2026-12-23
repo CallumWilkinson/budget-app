@@ -9,7 +9,8 @@ on:
 
 permissions:
   contents: read
-  checks: read # whether the checks had passed
+  actions: read # whether frozen-gates had passed
+  checks: read # whether the other checks had passed
   pull-requests: read # which pull request the commit came from
 
 jobs:

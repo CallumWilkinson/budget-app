@@ -17,4 +17,4 @@ The owner keeps the repository private. On GitHub's free plan, private repositor
 
 ## Consequences
 
-The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, and the alarm reports a bad merge within about a minute, but only after it has landed. Someone who pushes straight to `main` could also remove the alarm. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate`, `frozen-gates` and `commit-messages`. If it becomes public, also add CodeQL.
+The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, and the alarm reports a bad merge within about a minute, but only after it has landed. Someone who pushes straight to `main` could also remove the alarm. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate`, `frozen-gates` and `commit-messages`. Keep merging with the script even then, because a ruleset goes by a check's name and a PR can add its own check called `frozen-gates`. If it becomes public, also add CodeQL.

@@ -13,9 +13,12 @@ fail() { echo "Not merged: $1" >&2; exit 1; }
 # Prints the result of a commit's latest run of a check, or nothing when it hasn't finished or never ran.
 result() { gh api "$repo/commits/$1/check-runs?check_name=$2&filter=latest" --jq '.check_runs | max_by(.id).conclusion'; }
 
-for check in quality-gate frozen-gates commit-messages; do
+for check in quality-gate commit-messages; do
   [[ $(result "$commit" "$check") == success ]] || fail "$check hasn't passed on $commit."
 done
+# Only runs of main's copy count (pull_request_target). A PR could add its own check with the same name.
+frozen_gates=$(gh api "$repo/actions/workflows/frozen-gates.yml/runs?head_sha=$commit&event=pull_request_target&per_page=100" --jq '.workflow_runs | max_by(.id).conclusion')
+[[ $frozen_gates == success ]] || fail "frozen-gates hasn't passed on $commit."
 [[ $(gh api "$repo/compare/main...$commit" --jq .behind_by) == 0 ]] || fail "the branch is behind main. Merge main into it and wait for the checks."
 for check in quality-gate merge-alarm; do
   main_result=$(result main "$check")

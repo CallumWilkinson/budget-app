@@ -55,6 +55,8 @@ CSHARP_GOOD = {
     "paging option in a list": csharp("result.Should().BeEmpty();", before="\n        List<Query> queries =\n        [\n            new() { Skip = 20 },\n        ];"),
     "local function with a return": csharp("act.Should().Throw<Exception>();", before="\n        int Next()\n        {\n            return 1;\n        }"),
     "architecture rule": csharp("result.FailingTypeNames.Should().BeNullOrEmpty();", before="\n        var result = types.Should().BeSealed().GetResult();"),
+    "task awaited where it is checked": csharp("(await budget).Should().BeNull();", before="\n        var budget = session.LoadAsync<Budget>(id);"),
+    "variable awaited": csharp("budget.Should().BeNull();", before="\n        var budget = Parse(await session.LoadAsync<Budget>(id));"),
     "tuple return type": csharp("money.Cents.Should().Be(1);", signature="Task<(int, int)>"),
 }
 CSHARP_BAD = {
@@ -71,6 +73,9 @@ CSHARP_BAD = {
     "inside an if block": (csharp("if (money.Cents == 5)\n        {\n            money.Should().Be(2);\n        }"), "nested"),
     "null-conditional": (csharp("maybe?.Cents.Should().Be(2);"), "when a value is null"),
     "null-conditional index": (csharp("events?[0].Should().Be(money);"), "when a value is null"),
+    "variable not awaited": (csharp("budget.Should().NotBeNull();", before="\n        var budget = session.LoadAsync<Budget>(id);"), "must be awaited before"),
+    "query not awaited": (csharp("budget.Should().NotBeNull();", before="\n        var budget = Budgets().Where(b => b.Id == id).FirstOrDefaultAsync();"), "must be awaited before"),
+    "tests in an abstract class": (csharp("result.Should().Be(1);").replace("sealed class", "abstract class"), "abstract class"),
     "value not awaited": (csharp("session.LoadAsync<Budget>(id).Should().NotBeNull();"), "must be awaited before"),
     "local function never called": (csharp("static void IsFive(Money m) => m.Cents.Should().Be(5);\n        events.ForEach(IsFive);"), "plain statement"),
     "architecture rule never checked": (csharp("_ = types.Should().BeSealed().GetResult();"), "has 0"),
@@ -107,6 +112,9 @@ TYPESCRIPT_BAD = {
     "swallowed": (typescript("try {\n    expect(result).toBe(3);\n  } catch {\n    // hidden\n  }"), "try or catch"),
     "discarded promise": (typescript("void expect(load()).resolves.toBe(3);"), "plain statement"),
     "promise not awaited": (typescript("expect(load()).rejects.toThrow();"), "must be awaited"),
+    "retried until it passes": (typescript("expect(result).toBe(2);", outside="test.describe.configure({ retries: 5 });"), "retries:"),
+    "retried by a setting": (typescript("expect(result).toBe(2);", outside="vi.setConfig({ retry: 5 });"), "retry:"),
+    "not null, for a forgotten promise": (typescript("expect(load()).not.toBe(null);"), "almost any value"),
     "passes for a forgotten promise": (typescript("expect(load()).toBeTruthy();"), "almost any value"),
     "failure caught": (typescript("await expect(load()).resolves.toBe(3).catch(() => 0);"), "must not be caught"),
     "body kept elsewhere": (typescript("expect(result).toBe(2);", outside="test('Given x, When y, Then z', openHome);"), "then () => {"),
