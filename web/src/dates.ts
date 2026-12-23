@@ -12,6 +12,11 @@ const longMonth = new Intl.DateTimeFormat('en-AU', {
   year: 'numeric',
 });
 
+const shortMonth = new Intl.DateTimeFormat('en-AU', {
+  timeZone: 'UTC',
+  month: 'short',
+});
+
 const shortDay = new Intl.DateTimeFormat('en-AU', {
   timeZone: 'UTC',
   weekday: 'short',
@@ -38,6 +43,10 @@ export function addMonths(month: string, count: number): string {
 
 export function monthName(month: string): string {
   return longMonth.format(new Date(`${month}-01T00:00:00Z`));
+}
+
+export function shortMonthName(month: string): string {
+  return shortMonth.format(new Date(`${month}-01T00:00:00Z`));
 }
 
 export function dayName(date: string): string {

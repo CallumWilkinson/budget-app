@@ -10,12 +10,14 @@ import { ActivityPage } from './ActivityPage';
 import { AddPage } from './AddPage';
 import { get, Problem } from './api';
 import { BudgetPage } from './BudgetPage';
-import { thisMonth } from './dates';
+import { thisMonth, today } from './dates';
 import { EnvelopePage } from './EnvelopePage';
+import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
 import { SignIn } from './SignIn';
+import { SpendingPage } from './SpendingPage';
 
 const tabs = [
   { page: 'budget', name: 'Budget' },
@@ -130,6 +132,10 @@ function Page({
       return <AddPage />;
     case 'activity':
       return <ActivityPage month={monthOf(first)} />;
+    case 'spending':
+      return <SpendingPage month={monthOf(first)} />;
+    case 'history':
+      return <HistoryPage day={first ?? today()} />;
     case 'envelope':
       return <EnvelopePage id={String(first)} month={monthOf(second)} />;
     default:

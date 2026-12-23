@@ -44,6 +44,21 @@ export interface BankRow {
   envelopeId: string | null;
 }
 
+export interface SpendingReport {
+  months: { month: string; spent: number }[];
+  envelopes: {
+    id: string;
+    name: string;
+    spent: number;
+    spentMonthBefore: number;
+  }[];
+}
+
+export interface PastDay {
+  accounts: Account[];
+  budget: Budget;
+}
+
 /** Something the person should read, in plain English. */
 export class Problem extends Error {
   readonly status: number;

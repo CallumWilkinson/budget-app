@@ -1,4 +1,5 @@
 using BudgetLedger.Application.Ledgers;
+using BudgetLedger.Domain;
 
 namespace BudgetLedger.Application.Accounts;
 
@@ -8,13 +9,12 @@ namespace BudgetLedger.Application.Accounts;
 /// <param name="ledgers">Where ledgers are kept.</param>
 public sealed class ListAccounts(ILedgerStore ledgers)
 {
-    public async Task<IReadOnlyList<AccountSummary>> ExecuteAsync(Guid householdId, CancellationToken cancellationToken)
-    {
-        var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
+    public async Task<IReadOnlyList<AccountSummary>> ExecuteAsync(Guid householdId, CancellationToken cancellationToken) =>
+        From(await ledgers.LoadAsync(householdId, cancellationToken));
 
-        return ledger.Accounts
+    internal static IReadOnlyList<AccountSummary> From(Ledger ledger) =>
+        ledger.Accounts
             .Where(account => !account.IsClosed)
             .Select(account => new AccountSummary(account.Id, account.Name, account.OpenedOn, ledger.AccountBalance(account.Id)))
             .ToList();
-    }
 }

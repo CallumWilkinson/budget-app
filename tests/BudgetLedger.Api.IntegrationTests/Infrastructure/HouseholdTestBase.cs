@@ -15,6 +15,9 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
 
     private readonly PostgresApiFactory _factory = factory;
 
+    protected static DateOnly TodayInMelbourne() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Australia/Melbourne").DateTime);
+
     protected static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
 
     protected HttpClient NewBrowser() => _factory.CreateClient();

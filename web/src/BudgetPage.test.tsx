@@ -64,6 +64,17 @@ describe('the month’s budget', () => {
     ]);
   });
 
+  it('Given an envelope that started the month short, When the budget opens, Then it only says what was spent', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...fun, carriedOver: -9000, assigned: 0 }] }));
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(await rows()).toEqual(['Fun-$30.00$40.00 spentOverspent']);
+  });
+
   it('Given envelopes, When the budget opens, Then the bars show how much of each is spent', async () => {
     // Given
     serve(

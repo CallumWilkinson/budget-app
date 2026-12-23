@@ -3,6 +3,8 @@ using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
+using BudgetLedger.Application.LookingBack;
+using BudgetLedger.Application.Reports;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
 
@@ -33,6 +35,9 @@ public abstract class ApplicationTestBase
 
     protected IReadOnlyList<LedgerEvent> SavedEvents => _ledgers.EventsOf(Household);
 
+    /// <summary>When the ledger was last rebuilt as of, for checking which events count.</summary>
+    protected DateTimeOffset? AskedMoment => _ledgers.AskedMoment;
+
     protected AccountCommands Accounts { get; }
 
     protected EnvelopeCommands Envelopes { get; }
@@ -54,6 +59,11 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<EntrySummary>> ListEntriesAsync(params Entry[] entries) =>
         new ListEntries(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, February, CancellationToken.None);
+
+    protected Task<PastDay> LookBackAsync(DateOnly day) => new LookBack(_ledgers, Clock).ExecuteAsync(Household, day, CancellationToken.None);
+
+    protected Task<SpendingReport> GetSpendingReportAsync(DateOnly month) =>
+        new GetSpendingReport(_ledgers).ExecuteAsync(Household, month, CancellationToken.None);
 
     protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
         new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, CancellationToken.None);
