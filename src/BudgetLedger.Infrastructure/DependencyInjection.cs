@@ -52,6 +52,7 @@ public static class DependencyInjection
 
         services.AddDataProtection().SetApplicationName("budget-ledger");
         services.AddSingleton<IXmlRepository, PostgresKeyRepository>();
+        services.AddSingleton<Invites>();
         services.AddOptions<KeyManagementOptions>().Configure<IXmlRepository>((options, keys) => options.XmlRepository = keys);
 
         return services;

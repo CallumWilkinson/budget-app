@@ -7,7 +7,7 @@ public sealed class User
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
-    public Guid HouseholdId { get; init; } = Guid.CreateVersion7();
+    public required Guid HouseholdId { get; init; }
 
     /// <summary>The email address they sign in with.</summary>
     public string? UserName { get; set; }

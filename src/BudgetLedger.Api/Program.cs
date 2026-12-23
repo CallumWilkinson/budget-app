@@ -32,6 +32,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 var api = app.MapGroup("/api");
 api.MapGet("/info", GetAppInfo.Execute).AllowAnonymous();
 api.MapAuthEndpoints();
+api.MapHouseholdEndpoints();
 api.MapAccountEndpoints();
 api.MapEnvelopeEndpoints();
 api.MapEntryEndpoints();

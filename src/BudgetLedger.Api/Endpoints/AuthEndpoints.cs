@@ -28,19 +28,26 @@ public static class AuthEndpoints
         auth.MapGet("/me", (ClaimsPrincipal user) => new SignedInUser(user.Identity!.Name!));
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> RegisterAsync(Credentials credentials, UserManager<User> users, SignInManager<User> signIn)
+    private static async Task<Results<NoContent, ProblemHttpResult>> RegisterAsync(NewUser newUser, UserManager<User> users, SignInManager<User> signIn, Invites invites, CancellationToken cancellationToken)
     {
-        if (!IsEmail(credentials.Email))
+        if (!IsEmail(newUser.Email))
         {
-            return TypedResults.Problem("Enter a valid email address.", statusCode: StatusCodes.Status422UnprocessableEntity);
+            return Refuse("Enter a valid email address.");
         }
 
-        var user = new User { UserName = credentials.Email };
-        var result = await users.CreateAsync(user, credentials.Password);
+        var household = newUser.Invite is { } invite ? await invites.HouseholdForAsync(invite, cancellationToken) : Guid.CreateVersion7();
+
+        if (household is not { } householdId)
+        {
+            return Refuse("That invite doesn't work any more. Links last a week, and stop when somebody joins. Ask for a new one.");
+        }
+
+        var user = new User { UserName = newUser.Email, HouseholdId = householdId };
+        var result = await users.CreateAsync(user, newUser.Password);
 
         if (!result.Succeeded)
         {
-            return TypedResults.Problem(string.Join(' ', result.Errors.Select(error => error.Description)), statusCode: StatusCodes.Status422UnprocessableEntity);
+            return Refuse(string.Join(' ', result.Errors.Select(error => error.Description)));
         }
 
         await signIn.SignInAsync(user, isPersistent: true);
@@ -64,11 +71,15 @@ public static class AuthEndpoints
             && (await signIn.PasswordSignInAsync(credentials.Email, credentials.Password, isPersistent: true, lockoutOnFailure: true)).Succeeded;
     }
 
+    private static ProblemHttpResult Refuse(string reason) => TypedResults.Problem(reason, statusCode: StatusCodes.Status422UnprocessableEntity);
+
     private static bool IsEmail(string text) =>
         // Plain ASCII only: Identity treats some look-alike letters as the same email, which would give one email several turns.
         text.Length <= _longestEmail && text.All(letter => letter is > ' ' and <= '~') && new EmailAddressAttribute().IsValid(text);
 
     internal sealed record Credentials(string Email, string Password);
+
+    internal sealed record NewUser(string Email, string Password, string? Invite = null);
 
     internal sealed record SignedInUser(string Email);
 }

@@ -38,6 +38,9 @@ export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
           </>
         )}
       </Load>
+      <a className="button" href="#/share">
+        Share this budget
+      </a>
       <ActionForm
         button="Sign out"
         action={async () => {

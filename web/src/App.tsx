@@ -16,6 +16,7 @@ import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
+import { SharePage } from './SharePage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
 
@@ -31,6 +32,7 @@ const signedOut = new BroadcastChannel('signed-out');
 
 export function App() {
   const queries = useQueryClient();
+  const [page] = useRoute();
   const { data: person, error } = useQuery({
     queryKey: ['auth/me'],
     queryFn: getPerson,
@@ -61,7 +63,7 @@ export function App() {
   return (
     <main className="sign-in">
       {error && <p role="alert">{error.message}</p>}
-      {person === null && <SignIn />}
+      {person === null && <SignIn key={page} />}
       {person === undefined && !error && <p className="muted">Loading…</p>}
     </main>
   );
@@ -136,6 +138,17 @@ function Page({
       return <SpendingPage month={monthOf(first)} />;
     case 'history':
       return <HistoryPage day={first ?? today()} />;
+    case 'share':
+      return <SharePage />;
+    case 'join':
+      return (
+        <main>
+          <p>
+            This invite is for somebody new. To use it yourself, sign out, open
+            it again and create a new account.
+          </p>
+        </main>
+      );
     case 'envelope':
       return <EnvelopePage id={String(first)} month={monthOf(second)} />;
     default:

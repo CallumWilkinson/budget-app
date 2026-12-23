@@ -22,6 +22,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await check('Empty budget');
     await openAccount(page, 'Everyday', '1000.00');
     await check('Accounts');
+    await page.getByRole('link', { name: 'Share this budget' }).click();
+    await page.getByRole('button', { name: 'Make an invite link' }).click();
+    await page.getByLabel('Invite link').waitFor();
+    await check('Share');
+    await page.getByRole('link', { name: '‹ Accounts' }).click();
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('button', { name: 'Close account' }).waitFor();
     await check('Account');
