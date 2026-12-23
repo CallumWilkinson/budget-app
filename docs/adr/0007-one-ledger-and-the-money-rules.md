@@ -11,7 +11,7 @@ ADR 0002 names accounts, categories and monthly budgets as separate aggregates. 
 
 ## Decision
 
-**One aggregate.** `Ledger` holds the household's accounts, envelopes (the spec's categories) and monthly budgets, and has one stream of events. Saving checks that nobody else changed that stream first.
+**One aggregate.** `Ledger` holds the household's accounts, envelopes (the spec's categories) and monthly budgets, and has one stream of events. Changes to it wait for each other.
 
 **Every change is a posting.** Each event that touches money becomes one or two postings to an account or an envelope. All balances are sums of postings, so nothing is stored twice and nothing can drift apart.
 
@@ -27,7 +27,7 @@ ADR 0002 names accounts, categories and monthly budgets as separate aggregates. 
 
 ## Consequences
 
-- The main rule can't be broken by two people using the app at once: the second request is checked again against the first one's result.
+- The main rule can't be broken by two people using the app at once: the second request is checked against the result of the first.
 - Every change replays the household's whole history. That is fast for one household's few thousand entries a year; a Marten snapshot is the next step if it ever isn't.
 - A wrong opening balance can't be undone yet, only corrected with another entry.
 - Random tests compare the ledger with a separate, simpler calculator after every step.

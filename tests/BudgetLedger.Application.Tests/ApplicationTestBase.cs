@@ -1,0 +1,56 @@
+using BudgetLedger.Application.Accounts;
+using BudgetLedger.Application.Budgets;
+using BudgetLedger.Application.Entries;
+using BudgetLedger.Application.Envelopes;
+using BudgetLedger.Domain;
+using BudgetLedger.Domain.Events;
+
+namespace BudgetLedger.Application.Tests;
+
+/// <summary>
+/// Runs commands and queries for one household, with the clock stopped at 8 AM on 1 March 2026 in Melbourne,
+/// when it is still 28 February in UTC.
+/// </summary>
+public abstract class ApplicationTestBase
+{
+    protected static readonly Guid Household = Guid.NewGuid();
+    protected static readonly DateOnly FirstOfMarch = new(2026, 3, 1);
+    protected static readonly DateOnly February = new(2026, 2, 1);
+    protected static readonly DateOnly OpeningDay = new(2026, 1, 1);
+
+    private static readonly FixedClock Clock = new(new DateTimeOffset(2026, 2, 28, 21, 0, 0, TimeSpan.Zero));
+
+    private readonly InMemoryLedgerStore _ledgers = new();
+
+    protected ApplicationTestBase()
+    {
+        Accounts = new AccountCommands(_ledgers, Clock);
+        Envelopes = new EnvelopeCommands(_ledgers, Clock);
+        Entries = new EntryCommands(_ledgers, Clock);
+        Budgets = new BudgetCommands(_ledgers, Clock);
+    }
+
+    protected IReadOnlyList<LedgerEvent> SavedEvents => _ledgers.EventsOf(Household);
+
+    protected AccountCommands Accounts { get; }
+
+    protected EnvelopeCommands Envelopes { get; }
+
+    protected EntryCommands Entries { get; }
+
+    protected BudgetCommands Budgets { get; }
+
+    protected Task<Guid> OpenAccountAsync(string name, decimal balance) =>
+        Accounts.OpenAsync(Household, name, Money.FromDollars(balance), OpeningDay, CancellationToken.None);
+
+    protected Task<Guid> CreateEnvelopeAsync(string name) => Envelopes.CreateAsync(Household, name, CancellationToken.None);
+
+    protected Task<IReadOnlyList<AccountSummary>> ListAccountsAsync() =>
+        new ListAccounts(_ledgers).ExecuteAsync(Household, CancellationToken.None);
+
+    protected Task<MonthBudget> GetMonthBudgetAsync(DateOnly month) =>
+        new GetMonthBudget(_ledgers).ExecuteAsync(Household, month, CancellationToken.None);
+
+    protected Task<IReadOnlyList<EntrySummary>> ListEntriesAsync(params Entry[] entries) =>
+        new ListEntries(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, February, CancellationToken.None);
+}

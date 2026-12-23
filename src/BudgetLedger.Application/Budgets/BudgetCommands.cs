@@ -1,0 +1,16 @@
+using BudgetLedger.Application.Ledgers;
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Application.Budgets;
+
+public sealed class BudgetCommands(ILedgerStore ledgers, TimeProvider clock)
+{
+    public Task AssignAsync(Guid householdId, Guid envelopeId, DateOnly month, Money amount, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.Assign(envelopeId, month, amount, clock.Today()), cancellationToken);
+
+    public Task TakeBackAsync(Guid householdId, Guid envelopeId, DateOnly month, Money amount, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.TakeBack(envelopeId, month, amount, clock.Today()), cancellationToken);
+
+    public Task MoveAsync(Guid householdId, Guid fromEnvelopeId, Guid toEnvelopeId, DateOnly month, Money amount, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.Move(fromEnvelopeId, toEnvelopeId, month, amount, clock.Today()), cancellationToken);
+}

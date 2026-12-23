@@ -283,6 +283,19 @@ public sealed class EntryTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_ADescriptionWithALineBreak_When_Recorded_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m)]);
+
+        // When
+        var record = () => ledger.RecordIncome(Entry, Everyday, Dollars(5m), PayDay, "Pay\nday", Today);
+
+        // Then
+        record.Should().Throw<RefusedException>().WithMessage("The description can't contain line breaks or control characters.");
+    }
+
+    [Fact]
     public void Given_AnArchivedEnvelope_When_MoneyIsSpentFromIt_Then_ItIsRefused()
     {
         // Given

@@ -1,0 +1,29 @@
+using System.Security.Claims;
+using BudgetLedger.Application.Budgets;
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Api.Endpoints;
+
+public static class BudgetEndpoints
+{
+    public static void MapBudgetEndpoints(this IEndpointRouteBuilder api)
+    {
+        var budget = api.MapGroup("/budget/{month}");
+
+        budget.MapGet("/", (Month month, ClaimsPrincipal user, GetMonthBudget query, CancellationToken cancellationToken) =>
+            query.ExecuteAsync(user.HouseholdId(), month.FirstDay, cancellationToken));
+
+        budget.MapPost("/assign", (Month month, EnvelopeAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
+            commands.AssignAsync(user.HouseholdId(), money.EnvelopeId, month.FirstDay, money.Amount, cancellationToken));
+
+        budget.MapPost("/take-back", (Month month, EnvelopeAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
+            commands.TakeBackAsync(user.HouseholdId(), money.EnvelopeId, month.FirstDay, money.Amount, cancellationToken));
+
+        budget.MapPost("/move", (Month month, MoveAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
+            commands.MoveAsync(user.HouseholdId(), money.FromEnvelopeId, money.ToEnvelopeId, month.FirstDay, money.Amount, cancellationToken));
+    }
+
+    internal sealed record EnvelopeAmount(Guid EnvelopeId, Money Amount);
+
+    internal sealed record MoveAmount(Guid FromEnvelopeId, Guid ToEnvelopeId, Money Amount);
+}

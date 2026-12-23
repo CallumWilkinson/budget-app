@@ -1,0 +1,100 @@
+using BudgetLedger.Application.Entries;
+using BudgetLedger.Domain;
+using BudgetLedger.Domain.Events;
+
+namespace BudgetLedger.Application.Tests;
+
+public sealed class EntryCommandTests : ApplicationTestBase
+{
+    private static readonly Money FiveDollars = Money.FromDollars(5m);
+
+    [Fact]
+    public async Task Given_AnAccount_When_IncomeIsRecorded_Then_ItIsSaved()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+
+        // When
+        var id = await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new IncomeRecorded(id, account, FiveDollars, FirstOfMarch, "Pay"));
+    }
+
+    [Fact]
+    public async Task Given_AnEnvelope_When_SpendingIsRecorded_Then_ItIsSaved()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var envelope = await CreateEnvelopeAsync("Groceries");
+
+        // When
+        var id = await Entries.RecordSpendingAsync(Household, account, envelope, FiveDollars, FirstOfMarch, "Shop", CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new SpendingRecorded(id, account, envelope, FiveDollars, FirstOfMarch, "Shop"));
+    }
+
+    [Fact]
+    public async Task Given_AnEnvelope_When_ARefundIsRecorded_Then_ItIsSaved()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var envelope = await CreateEnvelopeAsync("Groceries");
+
+        // When
+        var id = await Entries.RecordRefundAsync(Household, account, envelope, FiveDollars, FirstOfMarch, "Milk", CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new RefundRecorded(id, account, envelope, FiveDollars, FirstOfMarch, "Milk"));
+    }
+
+    [Fact]
+    public async Task Given_TwoAccounts_When_ATransferIsRecorded_Then_ItIsSaved()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+
+        // When
+        var id = await Entries.RecordTransferAsync(Household, everyday, savings, FiveDollars, FirstOfMarch, "Save", CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new TransferRecorded(id, everyday, savings, FiveDollars, FirstOfMarch, "Save"));
+    }
+
+    [Fact]
+    public async Task Given_AnEntry_When_Undone_Then_ThatIsSaved()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var id = await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", CancellationToken.None);
+
+        // When
+        await Entries.UndoAsync(Household, id, CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new EntryUndone(id));
+    }
+
+    [Fact]
+    public async Task Given_RenamedAndClosedPlaces_When_EntriesAreListed_Then_TheyShowTodaysNames()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var envelope = await CreateEnvelopeAsync("Groceries");
+        await Envelopes.RenameAsync(Household, envelope, "Food", CancellationToken.None);
+        await Accounts.CloseAsync(Household, savings, CancellationToken.None);
+        var transfer = new Entry(Guid.NewGuid(), Household, EntryKind.Transfer, February, FiveDollars, "Save", everyday, ToAccountId: savings);
+        var spending = new Entry(Guid.NewGuid(), Household, EntryKind.Spending, February, FiveDollars, "Shop", everyday, EnvelopeId: envelope);
+
+        // When
+        var entries = await ListEntriesAsync(transfer, spending);
+
+        // Then
+        entries.Should().Equal(
+            new EntrySummary(transfer.Id, EntryKind.Transfer, February, FiveDollars, "Save", "Everyday", "Savings", null),
+            new EntrySummary(spending.Id, EntryKind.Spending, February, FiveDollars, "Shop", "Everyday", null, "Food"));
+    }
+}

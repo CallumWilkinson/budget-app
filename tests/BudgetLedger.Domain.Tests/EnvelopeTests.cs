@@ -31,6 +31,19 @@ public sealed class EnvelopeTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_ANameWithALineBreak_When_EnvelopeIsCreated_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        var create = () => ledger.CreateEnvelope(Groceries, "Food\nand drink");
+
+        // Then
+        create.Should().Throw<RefusedException>().WithMessage("The name can't contain line breaks or control characters.");
+    }
+
+    [Fact]
     public void Given_ANameAlreadyInUse_When_AnotherEnvelopeTakesIt_Then_ItIsRefused()
     {
         // Given
@@ -116,6 +129,19 @@ public sealed class EnvelopeTests : LedgerTestBase
         [
             Opened(Everyday, 100m), Created(Groceries), Assigned(Groceries, 5m, February), new MoneyTakenBack(Groceries, March, Dollars(5m)),
         ]);
+
+        // When
+        var archive = () => ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        archive.Should().Throw<RefusedException>().WithMessage("Groceries can only be archived when it holds $0.");
+    }
+
+    [Fact]
+    public void Given_AnOverspentEnvelope_When_Archived_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries), Spent(Groceries, 5m, February)]);
 
         // When
         var archive = () => ledger.ArchiveEnvelope(Groceries, Today);

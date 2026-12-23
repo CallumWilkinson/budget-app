@@ -1,3 +1,11 @@
+using BudgetLedger.Application.Entries;
+using BudgetLedger.Application.Ledgers;
+using BudgetLedger.Infrastructure.Ledgers;
+using BudgetLedger.Infrastructure.Users;
+using JasperFx.Events.Projections;
+using Marten;
+using Marten.Schema;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -9,6 +17,35 @@ public static class DependencyInjection
     {
         services.AddSingleton(NpgsqlDataSource.Create(connectionString));
         services.AddHealthChecks().AddCheck<PostgresHealthCheck>("postgres");
+
+        services
+            .AddMarten(options =>
+            {
+                options.UseSystemTextJsonForSerialization(configure: json => json.Converters.Add(new MoneyJsonConverter()));
+                options.Projections.Add(new EntryProjection(), ProjectionLifecycle.Inline);
+                options.Schema.For<Entry>().Index(entry => entry.HouseholdId);
+                options.Schema.For<User>().UniqueIndex(UniqueIndexType.Computed, user => user.NormalizedUserName!);
+            })
+            .UseNpgsqlDataSource();
+        services.AddSingleton<ILedgerStore, MartenLedgerStore>();
+        services.AddSingleton<IEntryReader, MartenEntryReader>();
+
+        services
+            .AddIdentityCore<User>(options =>
+            {
+                // Any character is fine, because sign-up already checks that it is an email address.
+                options.User.AllowedUserNameCharacters = "";
+                // Long passwords beat complicated ones (NIST SP 800-63B).
+                options.Password.RequiredLength = 12;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+            })
+            .AddErrorDescriber<EmailErrorDescriber>()
+            .AddUserStore<MartenUserStore>()
+            .AddClaimsPrincipalFactory<HouseholdClaims>()
+            .AddSignInManager();
 
         return services;
     }
