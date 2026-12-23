@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -64,6 +67,14 @@ internal static class ForbiddenUseSamples
     public static int RandomObjectHash(object value) => value.GetHashCode();
 
     public static int RandomCombinedHash(long cents) => HashCode.Combine(cents);
+
+    public static int RandomImmutableDictionaryOrder(ImmutableDictionary<string, long> balances) => balances.Count;
+
+    public static int RandomImmutableSetOrder(ImmutableHashSet<string> names) => names.Count;
+
+    public static int RandomFrozenSetOrder(FrozenSet<string> names) => names.Count;
+
+    public static int RandomConcurrentDictionaryOrder(ConcurrentDictionary<string, long> balances) => balances.Count;
 
     public static bool FileRead(string path) => File.Exists(path);
 
