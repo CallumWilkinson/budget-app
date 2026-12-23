@@ -1,4 +1,5 @@
 # Small, safe updates only: minor and patch versions, grouped into one PR per ecosystem each week.
+# Titles and commits follow Conventional Commits (see CLAUDE.md): "build(deps): ...", "ci(deps): ..." for actions.
 # Major versions are ignored (for example .NET 11, Node 25, TypeScript 7 or a new PostgreSQL major);
 # moving to one is a planned change that Callum approves. Claude may merge these PRs only under the
 # merge rule in CLAUDE.md.
@@ -6,6 +7,9 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
     ignore:
@@ -17,6 +21,9 @@ updates:
 
   - package-ecosystem: npm
     directory: /web
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
     ignore:
@@ -31,6 +38,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: ci
+      include: scope
     schedule:
       interval: weekly
     ignore:
@@ -44,6 +54,9 @@ updates:
     directories:
       - /src/BudgetLedger.Api
       - /web
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
     ignore:
@@ -55,6 +68,9 @@ updates:
 
   - package-ecosystem: docker-compose
     directory: /
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
     ignore:

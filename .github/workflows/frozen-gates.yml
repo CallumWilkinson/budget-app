@@ -3,7 +3,7 @@
 # pull_request_target runs this workflow and the guard script as they are on main. The PR's head commit
 # is fetched only so git can list the files it changes; none of the PR's code is checked out or run.
 # It always compares with main, whatever base the PR targets, and reruns when the base is changed.
-# PRs merge only when this check and quality-gate both pass (see CLAUDE.md).
+# PRs merge only when this check, quality-gate and commit-messages all pass (see CLAUDE.md).
 name: Frozen gates
 
 on:
