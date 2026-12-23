@@ -54,11 +54,12 @@ TS_SKIP = re.compile(
     r"\b(?:it|test|describe|suite)\.(?:skip|fixme|only|todo|fails?|skipIf|runIf|each|for)\b"
     r"|(?<![\w$.])skip\s*\(|\.\s*(?:skip|fixme|fail)\s*\("
 )
-TS_GROUP = re.compile(r"(?<![\w$.])(?:it|test|base|describe|suite)(?:\.\w+)*\s*\(")
-TS_SKIP_OPTION = re.compile(r"\b(?:skip|only|todo|fails|fixme)\s*:")  # test("...", { skip: true }, ...)
+TS_GROUP = re.compile(r"(?<![\w$.])(?:it|test|base|describe|suite|vi\.setConfig)(?:\.\w+)*\s*\(")
+# test("...", { skip: true }, ...). Retries would hide a test that fails some of the time.
+TS_SKIP_OPTION = re.compile(r"\b(?:skip|only|todo|fails|fixme|retry|retries|repeats)\s*:")
 TS_ASSERTION = re.compile(r"\bexpect\s*(?:\.\s*(?:soft|poll)\s*)?\(")
 # Checks that pass for a promise nobody awaited, or for any wrong value.
-TS_WEAK_CHECK = re.compile(r"\.\s*(?:toBeTruthy|toBeDefined|not\s*\.\s*(?:toBeNull|toBeUndefined|toBeFalsy))\b")
+TS_WEAK_CHECK = re.compile(r"\.\s*(?:toBeTruthy|toBeDefined|not\s*\.\s*(?:toBeNull|toBeUndefined|toBeFalsy|toBe\s*\(\s*(?:null|undefined|false)))\b")
 TS_OTHER_ASSERTION = re.compile(r"(?<![\w$.])assert\s*[.(]")
 TS_SOFT = re.compile(r"\bexpect\s*\.\s*soft\b")
 # import { it as spec }, const check = expect, { check: expect }. Playwright fixtures need "test as base".
@@ -157,8 +158,11 @@ def assertion_problems(body_text: str, body: str, assertion: re.Pattern[str], na
         problems.append("the assertion must not be skipped when a value is null (?. or ?[)")
     if re.search(r"\.\s*(?:\w+Async|resolves|rejects)\b", checks) and not re.match(r"\s*await\b", lead):
         problems.append("an asynchronous assertion must be awaited")
-    # LoadAsync(id).Should().NotBeNull() looks at the task, which is never null.
-    if re.search(r"\w+Async(?:<.*>)?\s*$", lead) and not re.match(r"\s*await\b", lead):
+    # LoadAsync(id).Should().NotBeNull() looks at the task, which is never null. So does budget.Should() after
+    # var budget = LoadAsync(id);
+    subject = re.match(r"\s*(\w+)", lead)
+    holds_task = subject and re.search(rf"\b{subject[1]}\s*=(?!>|[^;]*(?:=>|\bawait\b))[^;]*\w+Async\b", without_arguments(before))
+    if (re.search(r"\w+Async(?:<.*>)?\s*$", lead) and not re.match(r"\s*await\b", lead)) or holds_task:
         problems.append("the value must be awaited before it is checked")
     return problems
 
@@ -217,6 +221,8 @@ def check_csharp(text: str, file: str) -> list[str]:
         for m in CS_OTHER_ASSERTION.finditer(code)
     ]
     problems += [f"{file}: '#if' is not allowed in tests; it can compile code out" for _ in re.finditer(r"^\s*#\s*if\b", code, re.M)]
+    if CS_TEST.search(code) and re.search(r"\babstract\s+(?:\w+\s+)*class\b", code):
+        problems.append(f"{file}: xUnit never runs the tests in an abstract class; keep base classes in their own file")
     assertions_in_tests = 0
     for match in CS_TEST.finditer(code):
         try:

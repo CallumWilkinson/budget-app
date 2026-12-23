@@ -25,7 +25,7 @@ Callum runs this project from his phone and does not read code. Quality comes fr
 
 The repository is private on GitHub's free plan, so GitHub can't require checks before merging (ADR 0005). Callum has asked Claude to merge its own PRs under this rule:
 
-- Merge with `scripts/merge_pr.sh <PR number> <commit>`, giving the full SHA of the commit that was reviewed and tested. It squash merges only that commit, only when its `quality-gate`, `frozen-gates` and `commit-messages` checks have all passed, and only when the branch contains all of main. Never merge any other way, never on red, pending, skipped or cancelled checks, and never push directly to `main`.
+- Merge with `scripts/merge_pr.sh <PR number> <commit>`, giving the full SHA of the commit that was reviewed and tested. It squash merges only that commit, only when its `quality-gate`, `frozen-gates` (main's own run of it) and `commit-messages` checks have all passed, and only when the branch contains all of main. Never merge any other way, never on red, pending, skipped or cancelled checks, and never push directly to `main`.
 - `merge-alarm` turns main red when a commit lands without passing the checks. Then review and fix or revert that commit, and tell Callum.
 - If main turns red, fixing it comes before everything else, and nothing else merges until it is green. The script needs `--fixes-main` to merge that fix.
 - Dependabot PRs belong to the improvement thread, or to the next thread that starts when there isn't one. Claude may merge a minor or patch update under the same rule; one that changes a frozen file, such as the workflow actions, also needs the `gates-approved` label. Close an update that is a major version or isn't supported by our other tools, and say why. Never merge a major version without Callum's approval.
@@ -44,7 +44,7 @@ The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_g
 - Event-sourced with Marten on PostgreSQL; CQRS.
 - Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`. Architecture tests enforce this.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
-- `scripts/check_gate_wiring.sh` fails if the analyzer packages or the web gate scripts are removed from `Directory.Packages.props` or `web/package.json`.
+- `scripts/check_project_files.py` fails if the analyzer packages are removed from `Directory.Packages.props`, and `scripts/check_gate_wiring.sh` if the web gate scripts are removed from `web/package.json`.
 - Frontend layering rules live in `web/.dependency-cruiser.cjs`; Knip fails on unused files, exports and packages.
 - Write the least code that works: follow the Ponytail skill (`.claude/skills/ponytail/`, copied from DietrichGebert/ponytail v5.4.0) on every coding task. No MediatR or AutoMapper. Where Ponytail differs from this file, this file wins: tests follow the test rules below (including their Given/When/Then comments), are as many as the coverage and mutation gates need, and are never replaced by runtime asserts.
 
