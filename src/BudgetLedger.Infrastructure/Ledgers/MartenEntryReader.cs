@@ -11,7 +11,7 @@ internal sealed class MartenEntryReader(IDocumentStore store) : IEntryReader
 
         // IDs made later sort later, so entries from one day stay in the order they were added.
         return await session.Query<Entry>()
-            .Where(entry => entry.HouseholdId == householdId && entry.Date >= first && entry.Date <= last)
+            .Where(entry => entry.Date >= first && entry.Date <= last)
             .OrderByDescending(entry => entry.Date)
             .ThenByDescending(entry => entry.Id)
             .ToListAsync(cancellationToken);
