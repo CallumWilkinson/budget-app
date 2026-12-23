@@ -3,6 +3,7 @@ using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
+using BudgetLedger.Application.Examples;
 using BudgetLedger.Application.LookingBack;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Domain;
@@ -70,6 +71,9 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
         new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, CancellationToken.None);
+
+    protected Task AddExamplesAsync(DateOnly? today = null) =>
+        new ExampleCommand(_ledgers, today is { } day ? new FixedClock(new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)) : Clock).ExecuteAsync(Household, CancellationToken.None);
 
     protected Task ImportAsync(Guid accountId, params ImportRow[] rows) =>
         new ImportCommand(_ledgers, Clock).ExecuteAsync(Household, accountId, rows, CancellationToken.None);

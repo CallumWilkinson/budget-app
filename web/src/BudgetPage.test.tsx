@@ -37,6 +37,18 @@ function budget(changes: object) {
 }
 
 describe('the month’s budget', () => {
+  it('Given an empty budget, When example money is asked for, Then that is sent', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open();
+
+    // When
+    await press('Try it with example money');
+
+    // Then
+    expect((await saved(sent)).map(({ path }) => path)).toEqual(['examples']);
+  });
+
   it('Given no accounts, When the budget opens, Then it leads to adding one', async () => {
     // Given
     serve({ 'GET accounts': [] });

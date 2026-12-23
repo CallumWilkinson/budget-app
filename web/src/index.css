@@ -184,6 +184,7 @@ dd:last-child {
   overflow-wrap: anywhere;
 }
 
+.row strong,
 .row > small:last-child:not(:nth-child(4)) {
   text-align: right;
 }
