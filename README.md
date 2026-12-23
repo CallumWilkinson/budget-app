@@ -2,7 +2,7 @@
 
 An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
 
-It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/spec.md](docs/spec.md) for the full brief.
+It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/how-it-was-built.md](docs/how-it-was-built.md) for how that works, and [docs/spec.md](docs/spec.md) for the full brief.
 
 ## Architecture
 
@@ -80,4 +80,4 @@ docs/      spec, ADRs and repository settings
 1. Domain: accounts, categories and monthly budgets as events (done)
 2. API and persistence: Marten, projections, endpoints, sign-in (done)
 3. Frontend: accounts, quick-add transaction, month view, move money (done)
-4. Showcase: bank CSV import, "as of" history view, spending report, Fly.io deploy
+4. Showcase: bank CSV import, "as of" history view, spending report (done); Fly.io deploy (ready, see [docs/launch.md](docs/launch.md))
