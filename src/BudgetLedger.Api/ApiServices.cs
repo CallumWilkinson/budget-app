@@ -23,6 +23,7 @@ public static class ApiServices
             .AddSingleton<EnvelopeCommands>()
             .AddSingleton<EntryCommands>()
             .AddSingleton<ListEntries>()
+            .AddSingleton<ExportEntries>()
             .AddSingleton<BudgetCommands>()
             .AddSingleton<GetMonthBudget>()
             .AddSingleton<PreviewImport>()

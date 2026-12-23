@@ -58,7 +58,10 @@ public abstract class ApplicationTestBase
         new GetMonthBudget(_ledgers).ExecuteAsync(Household, month, CancellationToken.None);
 
     protected Task<IReadOnlyList<EntrySummary>> ListEntriesAsync(params Entry[] entries) =>
-        new ListEntries(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, February, CancellationToken.None);
+        new ListEntries(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, February, FirstOfMarch.AddDays(-1), CancellationToken.None);
+
+    protected Task<string> ExportAsync(params Entry[] entries) =>
+        new ExportEntries(new ListEntries(new InMemoryEntryReader(entries), _ledgers)).ExecuteAsync(Household, CancellationToken.None);
 
     protected Task<PastDay> LookBackAsync(DateOnly day) => new LookBack(_ledgers, Clock).ExecuteAsync(Household, day, CancellationToken.None);
 
