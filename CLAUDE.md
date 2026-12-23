@@ -4,7 +4,7 @@ Rules for any agent working in this repository. Read `docs/spec.md` for scope an
 
 ## The owner
 
-Callum runs this project from his phone and does not read code. Quality comes from automated gates, not human review. Explain results in plain English, without code, when talking to him.
+Callum directs this project from his phone: he sets the scope and approves the rules, and by design doesn't review changes line by line. Quality comes from automated gates, not human review. Explain results in plain English, without code, when talking to him.
 
 ## Planning work
 

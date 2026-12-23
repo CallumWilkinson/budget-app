@@ -5,7 +5,7 @@
 
 ## Context
 
-The owner does not review code. Claude Code Project threads ignore `.claude/settings.json` hooks, so local hooks can't enforce anything.
+The owner doesn't review changes line by line. Claude Code Project threads ignore `.claude/settings.json` hooks, so local hooks can't enforce anything.
 
 ## Decision
 

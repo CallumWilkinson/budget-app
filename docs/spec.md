@@ -4,7 +4,7 @@ This spec comes from Callum's planning chat on 2026-12-19. It is the source of t
 
 ## Goal
 
-A portfolio piece for junior/mid C#/.NET roles, built by AI agents as autonomously as possible. Callum runs the project from the Claude mobile app and does not read code, so quality must come from automated checks and tools, not diff review.
+A portfolio piece for junior/mid C#/.NET roles, built by AI agents as autonomously as possible. Callum directs the project from the Claude mobile app and by design doesn't review changes line by line, so quality must come from automated checks and tools, not diff review.
 
 ## Product
 

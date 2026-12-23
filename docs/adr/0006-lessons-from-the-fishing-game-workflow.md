@@ -19,7 +19,7 @@ Adopt what closes a gap found here:
 
 Leave out:
 
-- **The owner pressing the merge button.** He doesn't read the code, so it would add waiting and no safety.
+- **The owner pressing the merge button.** He doesn't review changes line by line, so it would add waiting and no safety.
 - **Three approval signals and a separate account for the agent.** One label that expires when the PR changes gives most of the protection.
 - **A progress file in the repository.** Every update would cost a PR and a full check run.
 - **A coverage target for the web app.** Mutation testing already counts untested code as a failure.
