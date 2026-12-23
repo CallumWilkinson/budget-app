@@ -86,6 +86,22 @@ public sealed class SignInTests(PostgresApiFactory factory) : HouseholdTestBase(
     }
 
     [Fact]
+    public async Task Given_WrongGuessesAtTheSameMoment_When_ThePasswordIsChanged_Then_TheNewOneWorks()
+    {
+        // Given
+        var email = NewEmail();
+        using var phone = await SignUpAsync(email);
+        using var stranger = NewBrowser();
+        var guesses = Enumerable.Range(1, 3).Select(guess => SendForStatusAsync(stranger, "auth/login", new { email, password = $"wrong password {guess}" }));
+
+        // When
+        await Task.WhenAll([ChangePasswordAsync(phone, Password, _newPassword), .. guesses]);
+
+        // Then
+        (await SendForStatusAsync(stranger, "auth/login", new { email, password = _newPassword })).Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
     public async Task Given_AChangedPassword_When_SigningInWithTheNewOne_Then_ItWorks()
     {
         // Given

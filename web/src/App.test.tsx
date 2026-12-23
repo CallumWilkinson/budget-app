@@ -153,6 +153,26 @@ describe('signing in', () => {
     ]);
   });
 
+  it('Given a new password is on its way, When somebody tries to sign out, Then they have to wait, because the answer would sign them in again', async () => {
+    // Given
+    serve({
+      'GET accounts': [],
+      'PUT auth/password': new Promise(() => undefined),
+    });
+    open('password');
+    await fill('Current password', 'correct horse battery');
+    await fill('New password (at least 12 characters)', 'battery staple too');
+    await press('Change password');
+
+    // When
+    window.location.hash = '#/accounts';
+
+    // Then
+    expect(
+      await screen.findByRole('button', { name: 'Sign out' }),
+    ).toBeDisabled();
+  });
+
   it('Given the server can’t be reached, When the app opens, Then it says so', async () => {
     // Given
     serve({ 'GET auth/me': new Error('Network down') });

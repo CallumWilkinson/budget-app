@@ -12,8 +12,8 @@ public static class AuthEndpoints
     private const int _longestEmail = 254;
 
     /// <summary>
-    /// Lets one sign-in per email be checked at a time. Otherwise many guesses sent at once would all be checked before
-    /// any of them counted towards locking the account.
+    /// Lets one password per email be checked or changed at a time. Otherwise many guesses sent at once would all be
+    /// checked before any of them counted towards locking the account.
     /// shortcut: works for one server; move the count into the database if the app ever runs on several.
     /// </summary>
     private static readonly PartitionedRateLimiter<string> SignInTurns = PartitionedRateLimiter.Create<string, string>(email =>
@@ -72,8 +72,16 @@ public static class AuthEndpoints
             && (await signIn.PasswordSignInAsync(credentials.Email, credentials.Password, isPersistent: true, lockoutOnFailure: true)).Succeeded;
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(NewPassword passwords, ClaimsPrincipal person, UserManager<User> users, SignInManager<User> signIn)
+    private static async Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(NewPassword passwords, ClaimsPrincipal person, UserManager<User> users, SignInManager<User> signIn, CancellationToken cancellationToken)
     {
+        // A wrong sign-in saves the user to count it. At the same moment as this, it would put the old password back.
+        using var turn = await SignInTurns.AcquireAsync(person.Identity!.Name!.ToUpperInvariant(), cancellationToken: cancellationToken);
+
+        if (!turn.IsAcquired)
+        {
+            return Refuse("Too many tries. Wait a minute and try again.");
+        }
+
         var user = (await users.GetUserAsync(person))!;
         var result = await users.ChangePasswordAsync(user, passwords.Current, passwords.New);
 
