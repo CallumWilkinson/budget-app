@@ -150,6 +150,7 @@ test('Given an account that doesn’t match the bank, When it is corrected, Then
   await page.getByRole('button', { name: 'Match the bank' }).click();
   await page.getByText('$85.50').waitFor();
   await page.getByRole('link', { name: 'Activity' }).click();
+  await page.getByText('Find an entry from any month').waitFor();
 
   // Then
   await expect(page.getByRole('listitem')).toContainText('Correction-$14.50');

@@ -255,6 +255,28 @@ describe('one envelope', () => {
     );
   });
 
+  it('Given spending from two envelopes, When one is opened, Then only its own shows', async () => {
+    // Given
+    serve({
+      ...budget({}),
+      'GET entries/2026-12': [
+        { id: 'x1', kind: 'Spending', description: 'Milk', envelopeId: 'e1' },
+        { id: 'x2', kind: 'Spending', description: 'Film', envelopeId: 'e2' },
+      ].map((entry) => ({ ...entry, date: '2026-12-05', amount: 100 })),
+    });
+
+    // When
+    open('envelope/e1/2026-12');
+    await rows();
+
+    // Then
+    expect(
+      [...document.querySelectorAll('li summary')].map(
+        (row) => row.firstChild?.textContent,
+      ),
+    ).toEqual(['Milk']);
+  });
+
   it('Given unassigned money, When some is put in, Then the amount is sent for that month', async () => {
     // Given
     const sent = serve(budget({}));

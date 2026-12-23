@@ -1,7 +1,30 @@
 import { ActionForm } from './ActionForm';
 import { send, type Entry } from './api';
 import { dayName } from './dates';
+import { Load } from './Load';
 import { formatMoney } from './money';
+
+interface Props {
+  month: string;
+  /** Which entries to show, when not all of them. */
+  only?: (entry: Entry) => boolean;
+}
+
+export function MonthEntries({ month, only = () => true }: Props) {
+  return (
+    <Load<Entry[]> path={`entries/${month}`}>
+      {(all) => {
+        const entries = all.filter(only);
+
+        return entries.length === 0 ? (
+          <p>Nothing recorded this month.</p>
+        ) : (
+          <EntryList entries={entries} />
+        );
+      }}
+    </Load>
+  );
+}
 
 /** Entries that open to show more, with a way to fix or undo each. */
 export function EntryList({ entries }: { entries: Entry[] }) {
