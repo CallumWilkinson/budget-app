@@ -17,10 +17,7 @@ public sealed class GetSpendingReport(IEntryReader entries, ILedgerStore ledgers
     {
         var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
 
-        var months = Enumerable.Range(0, _months)
-            .Select(number => month.AddMonths(number - _months + 1))
-            .Select(each => new MonthSpending(each, ledger.Envelopes.Aggregate(Money.Zero, (total, envelope) => total + ledger.Spent(envelope.Id, each))))
-            .ToList();
+        var months = LastMonths(month, each => ledger.Envelopes.Aggregate(Money.Zero, (total, envelope) => total + ledger.Spent(envelope.Id, each)));
 
         var envelopes = ledger.Envelopes
             .Select(envelope => new EnvelopeSpending(envelope.Id, envelope.Name, ledger.Spent(envelope.Id, month), ledger.Spent(envelope.Id, month.AddMonths(-1))))
@@ -35,4 +32,22 @@ public sealed class GetSpendingReport(IEntryReader entries, ILedgerStore ledgers
 
         return new SpendingReport(income, months[^1].Spent, months, envelopes);
     }
+
+    /// <summary>What was spent from one envelope, less refunds, in a month and the five before it.</summary>
+    /// <param name="householdId">Whose envelope it is.</param>
+    /// <param name="envelopeId">The envelope to look at.</param>
+    /// <param name="month">The first day of the last month to show.</param>
+    /// <param name="cancellationToken">Stops the query.</param>
+    public async Task<IReadOnlyList<MonthSpending>> ForEnvelopeAsync(Guid householdId, Guid envelopeId, DateOnly month, CancellationToken cancellationToken)
+    {
+        var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
+
+        return LastMonths(month, each => ledger.Spent(envelopeId, each));
+    }
+
+    private static List<MonthSpending> LastMonths(DateOnly month, Func<DateOnly, Money> spentIn) =>
+        Enumerable.Range(1 - _months, _months)
+            .Select(offset => month.AddMonths(offset))
+            .Select(each => new MonthSpending(each, spentIn(each)))
+            .ToList();
 }

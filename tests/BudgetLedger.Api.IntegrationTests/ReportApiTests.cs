@@ -38,6 +38,22 @@ public sealed class ReportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         (report.Income, report.Spent).Should().Be((50_00, 20_00));
     }
 
+    [Fact]
+    public async Task Given_AnEnvelope_When_ItsSpendingIsReported_Then_ItsLastMonthIsTheOneAskedFor()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 20_00, date = "2026-01-10", description = "Shop" });
+
+        // When
+        var months = await GetAsync<MonthSpendingRow[]>(browser, $"spending/2026-01/{groceries}");
+
+        // Then
+        months[^1].Should().Be(new MonthSpendingRow(OpeningDay, 20_00));
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(-1, 0)]

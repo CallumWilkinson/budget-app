@@ -73,10 +73,15 @@ export interface BankRow {
   envelopeId: string | null;
 }
 
+export interface MonthSpending {
+  month: string;
+  spent: number;
+}
+
 export interface SpendingReport {
   income: number;
   spent: number;
-  months: { month: string; spent: number }[];
+  months: MonthSpending[];
   envelopes: {
     id: string;
     name: string;

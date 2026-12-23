@@ -1,11 +1,12 @@
 import { ActionForm } from './ActionForm';
-import { send, type Budget, type Envelope } from './api';
+import { send, type Budget, type Envelope, type MonthSpending } from './api';
 import { Choice } from './Choice';
 import { monthName } from './dates';
 import { MonthEntries } from './EntryList';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseCents } from './money';
+import { MonthBars } from './MonthBars';
 import { goTo } from './route';
 
 interface Props {
@@ -24,7 +25,12 @@ export function EnvelopePage({ id, month }: Props) {
           const envelope = budget.envelopes.find((each) => each.id === id);
 
           return envelope ? (
-            <Details month={month} budget={budget} envelope={envelope} />
+            <Details
+              key={`${id} ${month}`}
+              month={month}
+              budget={budget}
+              envelope={envelope}
+            />
           ) : (
             <p>This envelope isn’t in use this month.</p>
           );
@@ -167,6 +173,13 @@ function Details({
           </details>
         </>
       )}
+      <Load<MonthSpending[]> path={`spending/${month}/${envelope.id}`}>
+        {(months) =>
+          months.some(({ spent }) => spent !== 0) && (
+            <MonthBars page={`envelope/${envelope.id}`} months={months} />
+          )
+        }
+      </Load>
       <h2>In {monthName(month)}</h2>
       <MonthEntries
         month={month}
