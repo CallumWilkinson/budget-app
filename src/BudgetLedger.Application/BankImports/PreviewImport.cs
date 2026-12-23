@@ -21,8 +21,11 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
 
         // shortcut: reads every entry; limit it to recent years if a household ever has too many.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
-        var alreadyThere = recorded
-            .Where(entry => entry.AccountId == accountId || entry.ToAccountId == accountId)
+        var inAccount = recorded.Where(entry => entry.AccountId == accountId || entry.ToAccountId == accountId).ToList();
+        var lastCorrection = inAccount.Where(entry => entry.Kind is EntryKind.Correction).Max(entry => (DateOnly?)entry.Date);
+        // A correction stands for any number of the bank's lines, so it can't be matched with one.
+        var alreadyThere = inAccount
+            .Where(entry => entry.Kind is not EntryKind.Correction)
             .GroupBy(entry => (entry.Date, Amount: ChangeTo(accountId, entry)))
             .ToDictionary(same => same.Key, same => same.Count());
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
@@ -53,7 +56,12 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             var left = alreadyThere.GetValueOrDefault(key);
             alreadyThere[key] = left - 1;
 
-            return left > 0 ? ImportStatus.AlreadyThere : ImportStatus.New;
+            if (left > 0)
+            {
+                return ImportStatus.AlreadyThere;
+            }
+
+            return row.Date <= lastCorrection ? ImportStatus.BeforeCorrection : ImportStatus.New;
         }
     }
 

@@ -77,7 +77,7 @@ public sealed class Ledger
 
     public void OpenAccount(Guid id, string name, Money openingBalance, DateOnly openedOn, DateOnly today)
     {
-        RefuseWhen(openingBalance.Cents > LargestAmount.Cents || openingBalance.Cents < -LargestAmount.Cents, "That amount is too large.");
+        CheckBalance(openingBalance);
         RefuseWhen(openedOn > today, "The date can't be in the future.");
 
         Record(new AccountOpened(id, NewAccountName(id, name), openingBalance, openedOn));
@@ -148,7 +148,23 @@ public sealed class Ledger
         Record(new TransferRecorded(entryId, fromAccountId, toAccountId, amount, date, Description(description)));
     }
 
-    /// <summary>Takes back an income, spending, refund or transfer that was a mistake.</summary>
+    /// <summary>Makes an account's balance match the bank's, by recording the difference today.</summary>
+    /// <param name="entryId">Identifies the correction.</param>
+    /// <param name="accountId">The account to correct.</param>
+    /// <param name="actualBalance">What the bank says.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void CorrectBalance(Guid entryId, Guid accountId, Money actualBalance, DateOnly today)
+    {
+        var account = OpenAccountWith(accountId);
+        CheckNewEntry(entryId);
+        CheckBalance(actualBalance);
+        var change = actualBalance - AccountBalance(accountId);
+        RefuseWhen(change == Money.Zero, $"{account.Name} already has that balance.");
+
+        Record(new BalanceCorrected(entryId, accountId, change, today));
+    }
+
+    /// <summary>Takes back an income, spending, refund, transfer or correction that was a mistake.</summary>
     /// <param name="entryId">The entry to take back.</param>
     public void UndoEntry(Guid entryId)
     {
@@ -218,6 +234,9 @@ public sealed class Ledger
         RefuseWhen(amount.Cents > LargestAmount.Cents, "That amount is too large.");
     }
 
+    private static void CheckBalance(Money balance) =>
+        RefuseWhen(balance.Cents > LargestAmount.Cents || balance.Cents < -LargestAmount.Cents, "That amount is too large.");
+
     private static string Description(string description)
     {
         var trimmed = description.Trim();
@@ -262,7 +281,7 @@ public sealed class Ledger
 
     private void CheckEntry(Guid entryId, Money amount, DateOnly date, DateOnly today, params ReadOnlySpan<Guid> accountIds)
     {
-        RefuseWhen(_postings.Any(posting => posting.EntryId == entryId), "That was already saved.");
+        CheckNewEntry(entryId);
         CheckAmount(amount);
         RefuseWhen(date > today, "The date can't be in the future.");
 
@@ -273,6 +292,9 @@ public sealed class Ledger
             RefuseWhen(date < account.OpenedOn, $"The date can't be before {account.Name} was opened.");
         }
     }
+
+    private void CheckNewEntry(Guid entryId) =>
+        RefuseWhen(_postings.Any(posting => posting.EntryId == entryId), "That was already saved.");
 
     private void CheckEnvelopeHolds(Guid envelopeId, DateOnly month, Money amount)
     {
@@ -341,6 +363,9 @@ public sealed class Ledger
             case TransferRecorded e:
                 PostToAccount(e.EntryId, e.FromAccountId, e.Date, Money.Zero - e.Amount);
                 PostToAccount(e.EntryId, e.ToAccountId, e.Date, e.Amount);
+                break;
+            case BalanceCorrected e:
+                PostToAccount(e.EntryId, e.AccountId, e.Date, e.Change);
                 break;
             case EntryUndone e:
                 _postings.RemoveAll(posting => posting.EntryId == e.EntryId);

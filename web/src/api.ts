@@ -22,7 +22,8 @@ export interface Budget {
   envelopes: Envelope[];
 }
 
-export type EntryKind = 'Spending' | 'Income' | 'Refund' | 'Transfer';
+export type EntryKind =
+  'Spending' | 'Income' | 'Refund' | 'Transfer' | 'Correction';
 
 export interface Entry {
   id: string;
@@ -40,7 +41,7 @@ export interface BankRow {
   date: string;
   amount: number;
   description: string;
-  status: 'New' | 'AlreadyThere' | 'BeforeOpening';
+  status: 'New' | 'AlreadyThere' | 'BeforeOpening' | 'BeforeCorrection';
   envelopeId: string | null;
 }
 

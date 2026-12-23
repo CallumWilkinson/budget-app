@@ -19,9 +19,14 @@ public static class AccountEndpoints
         accounts.MapPut("/{id:guid}/name", (Guid id, Named renamed, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
             commands.RenameAsync(user.HouseholdId(), id, renamed.Name, cancellationToken));
 
+        accounts.MapPut("/{id:guid}/balance", (Guid id, ActualBalance actual, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
+            commands.CorrectBalanceAsync(user.HouseholdId(), id, actual.Balance, cancellationToken));
+
         accounts.MapPost("/{id:guid}/close", (Guid id, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
             commands.CloseAsync(user.HouseholdId(), id, cancellationToken));
     }
 
     internal sealed record NewAccount(string Name, Money OpeningBalance, DateOnly OpenedOn);
+
+    internal sealed record ActualBalance(Money Balance);
 }

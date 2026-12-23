@@ -6,4 +6,5 @@ public enum EntryKind
     Spending = 1,
     Refund = 2,
     Transfer = 3,
+    Correction = 4,
 }

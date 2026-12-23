@@ -20,6 +20,7 @@ const warnings = {
   New: '',
   AlreadyThere: ' · Looks like it’s already there',
   BeforeOpening: ' · From before this account was opened',
+  BeforeCorrection: ' · May be part of when you matched the bank',
 };
 
 export function ImportPage({ accountId }: { accountId: string }) {

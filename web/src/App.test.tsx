@@ -140,9 +140,7 @@ describe('signing in', () => {
     open();
 
     // Then
-    expect(
-      await screen.findByRole('alert', {}, { timeout: 2000 }),
-    ).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Can’t reach the server. Check your connection and try again.',
     );
   });
@@ -501,7 +499,7 @@ describe('getting around', () => {
     // Given
     serve({ 'GET accounts': new Error('Network down') });
     open('accounts');
-    await screen.findByRole('alert', {}, { timeout: 2000 });
+    await screen.findByRole('alert');
     serve({ 'GET accounts': [everyday] });
 
     // When
@@ -675,6 +673,51 @@ describe('accounts', () => {
       'Enter an amount such as 12.50.',
       [],
     ]);
+  });
+
+  it('Given an account that doesn’t match the bank, When the bank’s balance is typed, Then it is sent', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [everyday] });
+    open('account/a1');
+
+    // When
+    await fill('How much', '985.20');
+    await press('Match the bank');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'accounts/a1/balance', body: { balance: 98520 } },
+    ]);
+  });
+
+  it('Given a credit card that owes money, When the bank’s balance is typed, Then it is still owed', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [{ ...everyday, balance: -5000 }] });
+    open('account/a1');
+
+    // When
+    await fill('How much', '62');
+    await press('Match the bank');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toEqual({ balance: -6200 });
+  });
+
+  it('Given a card that owed money, When it holds money after a correction, Then the next one starts from that', async () => {
+    // Given
+    const card = { ...everyday, balance: -5000 };
+    serve({ 'GET accounts': [card] });
+    open('account/a1');
+    await fill('This account', 'no');
+    await fill('How much', '20');
+    serve({ 'GET accounts': [{ ...card, balance: 2000 }] });
+
+    // When
+    await press('Match the bank');
+    await screen.findByText('$20.00');
+
+    // Then
+    expect(screen.getByLabelText('This account')).toHaveValue('no');
   });
 
   it('Given an account, When renamed, Then the new name is sent', async () => {

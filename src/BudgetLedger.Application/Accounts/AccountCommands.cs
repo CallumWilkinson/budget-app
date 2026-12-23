@@ -16,6 +16,9 @@ public sealed class AccountCommands(ILedgerStore ledgers, TimeProvider clock)
     public Task RenameAsync(Guid householdId, Guid accountId, string name, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.RenameAccount(accountId, name), cancellationToken);
 
+    public Task CorrectBalanceAsync(Guid householdId, Guid accountId, Money actualBalance, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.CorrectBalance(clock.NewId(), accountId, actualBalance, clock.Today()), cancellationToken);
+
     public Task CloseAsync(Guid householdId, Guid accountId, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.CloseAccount(accountId), cancellationToken);
 }
