@@ -29,6 +29,13 @@ export function parseCents(text: string): number {
   return Math.round(Number(digits) * 100);
 }
 
+/** Reads what was typed in BalanceFields. */
+export function parseBalance(amount: string, owes: string): number {
+  const cents = parseCents(amount);
+
+  return owes === 'yes' ? -Math.abs(cents) : cents;
+}
+
 function write(cents: number, style?: Intl.NumberFormatOptions): string {
   return (cents / 100).toLocaleString('en-AU', {
     style: 'currency',

@@ -16,6 +16,7 @@ internal sealed class SimpleCalculator(IReadOnlyList<LedgerEvent> events)
         IncomeRecorded e when e.AccountId == id && Counts(e.EntryId) => e.Amount.Cents,
         SpendingRecorded e when e.AccountId == id && Counts(e.EntryId) => -e.Amount.Cents,
         RefundRecorded e when e.AccountId == id && Counts(e.EntryId) => e.Amount.Cents,
+        BalanceCorrected e when e.AccountId == id && Counts(e.EntryId) => e.Change.Cents,
         TransferRecorded e when e.FromAccountId == id && Counts(e.EntryId) => -e.Amount.Cents,
         TransferRecorded e when e.ToAccountId == id && Counts(e.EntryId) => e.Amount.Cents,
         _ => 0,
@@ -36,6 +37,7 @@ internal sealed class SimpleCalculator(IReadOnlyList<LedgerEvent> events)
     {
         AccountOpened e when e.OpenedOn <= monthEnd => e.OpeningBalance.Cents,
         IncomeRecorded e when e.Date <= monthEnd && Counts(e.EntryId) => e.Amount.Cents,
+        BalanceCorrected e when e.Date <= monthEnd && Counts(e.EntryId) => e.Change.Cents,
         MoneyAssigned e when e.Month <= monthEnd => -e.Amount.Cents,
         MoneyTakenBack e when e.Month <= monthEnd => e.Amount.Cents,
         _ => 0, // including spending, which changes accounts and envelopes alike

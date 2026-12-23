@@ -1,9 +1,9 @@
 import { ActionForm } from './ActionForm';
 import { send, type Account } from './api';
 import { today } from './dates';
-import { Field, MoneyField } from './Field';
+import { BalanceFields, Field } from './Field';
 import { Load } from './Load';
-import { formatMoney, parseCents } from './money';
+import { formatMoney, parseBalance } from './money';
 
 export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
   return (
@@ -53,25 +53,16 @@ function NewAccount() {
   return (
     <ActionForm
       button="Add account"
-      action={(read) => {
-        const amount = parseCents(read('amount'));
-
-        return send('accounts', {
+      action={(read) =>
+        send('accounts', {
           name: read('name'),
-          openingBalance: read('owes') === 'yes' ? -Math.abs(amount) : amount,
+          openingBalance: parseBalance(read('amount'), read('owes')),
           openedOn: read('date'),
-        });
-      }}
+        })
+      }
     >
       <Field label="Name" name="name" maxLength={100} autoComplete="off" />
-      <label>
-        This account
-        <select name="owes">
-          <option value="no">holds money</option>
-          <option value="yes">owes money, like a credit card</option>
-        </select>
-      </label>
-      <MoneyField label="How much" />
+      <BalanceFields />
       <Field
         label="As of"
         name="date"

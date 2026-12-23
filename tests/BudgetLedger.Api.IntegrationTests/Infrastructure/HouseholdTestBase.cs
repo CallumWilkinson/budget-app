@@ -69,6 +69,12 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         response.EnsureSuccessStatusCode();
     }
 
+    protected static async Task CorrectBalanceAsync(HttpClient browser, Guid accountId, long cents)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/accounts/{accountId}/balance", UriKind.Relative), new { balance = cents });
+        response.EnsureSuccessStatusCode();
+    }
+
     protected static async Task<Guid> AddAsync(HttpClient browser, string path, object body)
     {
         using var response = await SendAsync(browser, path, body);

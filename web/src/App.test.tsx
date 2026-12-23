@@ -677,6 +677,34 @@ describe('accounts', () => {
     ]);
   });
 
+  it('Given an account that doesn’t match the bank, When the bank’s balance is typed, Then it is sent', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [everyday] });
+    open('account/a1');
+
+    // When
+    await fill('How much', '985.20');
+    await press('Match the bank');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'accounts/a1/balance', body: { balance: 98520 } },
+    ]);
+  });
+
+  it('Given a credit card that owes money, When the bank’s balance is typed, Then it is still owed', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [{ ...everyday, balance: -5000 }] });
+    open('account/a1');
+
+    // When
+    await fill('How much', '62');
+    await press('Match the bank');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toEqual({ balance: -6200 });
+  });
+
   it('Given an account, When renamed, Then the new name is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [everyday] });

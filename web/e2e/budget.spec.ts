@@ -116,3 +116,21 @@ test('Given an account opened today, When looking back to a typed earlier day, T
   // Then
   await expect(page.getByText('There were no accounts yet.')).toBeVisible();
 });
+
+test('Given an account that doesn’t match the bank, When it is corrected, Then the difference is in today’s activity', async ({
+  page,
+}) => {
+  // Given
+  await signUp(page);
+  await openAccount(page, 'Everyday', '100.00');
+  await page.getByRole('link', { name: 'Everyday' }).click();
+
+  // When
+  await page.getByLabel('How much').fill('85.50');
+  await page.getByRole('button', { name: 'Match the bank' }).click();
+  await page.getByText('$85.50').waitFor();
+  await page.getByRole('link', { name: 'Activity' }).click();
+
+  // Then
+  await expect(page.getByRole('listitem')).toContainText('Correction-$14.50');
+});

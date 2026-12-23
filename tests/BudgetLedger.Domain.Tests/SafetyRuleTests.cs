@@ -30,6 +30,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
         Assign = 5,
         TakeBack = 6,
         Move = 7,
+        Correct = 8,
     }
 
     [Fact]
@@ -133,6 +134,9 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 break;
             case ActionKind.Move:
                 ledger.Move(envelope, otherEnvelope, date, action.Amount, Today);
+                break;
+            case ActionKind.Correct:
+                ledger.CorrectBalance(entryId, account, action.Amount, Today);
                 break;
             default:
                 throw new InvalidOperationException($"No action for {action.Kind}.");

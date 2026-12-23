@@ -27,6 +27,9 @@ internal sealed partial class EntryProjection : EventProjection
             case TransferRecorded transfer:
                 operations.Store(new Entry(transfer.EntryId, e.StreamId, EntryKind.Transfer, transfer.Date, transfer.Amount, transfer.Description, transfer.FromAccountId, ToAccountId: transfer.ToAccountId));
                 break;
+            case BalanceCorrected correction:
+                operations.Store(new Entry(correction.EntryId, e.StreamId, EntryKind.Correction, correction.Date, correction.Change, "", correction.AccountId));
+                break;
             case EntryUndone undone:
                 operations.Delete<Entry>(undone.EntryId);
                 break;

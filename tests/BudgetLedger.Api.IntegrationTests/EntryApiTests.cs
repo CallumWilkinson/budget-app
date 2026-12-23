@@ -30,6 +30,21 @@ public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBas
     }
 
     [Fact]
+    public async Task Given_ABankThatSaysLess_When_TheBalanceIsCorrected_Then_TheDifferenceIsInTheActivity()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+
+        // When
+        await CorrectBalanceAsync(browser, everyday, 85_00);
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, $"entries/{TodayInMelbourne():yyyy-MM}"))
+            .Should().Equal(new EntryRow("Correction", TodayInMelbourne(), -15_00, "", "Everyday", null, null));
+    }
+
+    [Fact]
     public async Task Given_AnEntry_When_Undone_Then_ItLeavesTheList()
     {
         // Given

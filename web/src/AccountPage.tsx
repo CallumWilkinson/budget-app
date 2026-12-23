@@ -1,9 +1,9 @@
 import { ActionForm } from './ActionForm';
 import { send, type Account } from './api';
 import { dayName } from './dates';
-import { Field } from './Field';
+import { BalanceFields, Field } from './Field';
 import { Load } from './Load';
-import { formatMoney } from './money';
+import { formatMoney, parseBalance } from './money';
 import { goTo } from './route';
 
 export function AccountPage({ id }: { id: string }) {
@@ -37,6 +37,25 @@ function Details({ account }: { account: Account }) {
       <a className="button" href={`#/import/${account.id}`}>
         Import from your bank
       </a>
+      <section className="card">
+        <h2>Doesn’t match your bank?</h2>
+        <p>
+          Type what the bank says. The difference is added to today’s activity,
+          where you can undo it.
+        </p>
+        <ActionForm
+          button="Match the bank"
+          action={(read) =>
+            send(
+              `accounts/${account.id}/balance`,
+              { balance: parseBalance(read('amount'), read('owes')) },
+              'PUT',
+            )
+          }
+        >
+          <BalanceFields owes={account.balance < 0} />
+        </ActionForm>
+      </section>
       <section className="card">
         <ActionForm
           button="Rename"

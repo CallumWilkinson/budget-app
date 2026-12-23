@@ -59,7 +59,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
 
     private static Money ChangeTo(Guid accountId, Entry entry)
     {
-        var isMoneyIn = entry.Kind is EntryKind.Income or EntryKind.Refund || entry.ToAccountId == accountId;
+        var isMoneyIn = entry.Kind is EntryKind.Income or EntryKind.Refund or EntryKind.Correction || entry.ToAccountId == accountId;
 
         return isMoneyIn ? entry.Amount : Money.Zero - entry.Amount;
     }

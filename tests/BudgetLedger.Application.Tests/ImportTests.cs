@@ -29,6 +29,7 @@ public sealed class ImportTests : ApplicationTestBase
     [InlineData(EntryKind.Refund, "+5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Spending, "-5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Transfer, "-5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Correction, "+5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Income, "-5.00", ImportStatus.New)]
     public async Task Given_AnEntryOfEachKind_When_ALineIsPreviewed_Then_ItMatchesOnlyMoneyGoingTheSameWay(EntryKind kind, string amount, ImportStatus expected)
     {
