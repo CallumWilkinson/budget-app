@@ -18,6 +18,7 @@ import { ChangesPage } from './ChangesPage';
 import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
+import { GoalsPage } from './GoalsPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { PasswordPage } from './PasswordPage';
@@ -153,6 +154,8 @@ function Page({
       return <PutAwayPage />;
     case 'bills':
       return <BillsPage />;
+    case 'goals':
+      return <GoalsPage />;
     case 'ahead':
       return <AheadPage />;
     case 'bill':
