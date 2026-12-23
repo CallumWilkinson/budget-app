@@ -118,6 +118,24 @@ describe('sharing a budget', () => {
     ).toBeInTheDocument();
   });
 
+  it('Given an invite, When somebody with an account signs in from it, Then their budget opens', async () => {
+    // Given
+    serve({ 'GET auth/me': refusal(401) });
+    open('join/SEALED');
+    await press('I already have an account');
+    await fill('Email', 'sam@example.com');
+    await fill('Password', 'correct horse battery');
+    serve({ 'GET accounts': [] });
+
+    // When
+    await press('Sign in');
+
+    // Then
+    expect(
+      await screen.findByText('Start with an account'),
+    ).toBeInTheDocument();
+  });
+
   it('Given an invite, When the server is slow to say who joined, Then the page doesn’t change to an empty form', async () => {
     // Given
     serve({ 'GET auth/me': refusal(401) });
