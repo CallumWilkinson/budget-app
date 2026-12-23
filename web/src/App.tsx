@@ -27,6 +27,7 @@ import { SharePage } from './SharePage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
 import { SplitPage } from './SplitPage';
+import { YearPage } from './YearPage';
 
 const tabs = [
   { page: 'budget', name: 'Budget' },
@@ -158,6 +159,8 @@ function Page({
       return <FindPage text={textOf(first)} />;
     case 'spending':
       return <SpendingPage month={monthOf(first)} />;
+    case 'year':
+      return <YearPage month={monthOf(first)} />;
     case 'changes':
       return <ChangesPage />;
     case 'history':

@@ -193,8 +193,8 @@ describe('spending report', () => {
         months: [],
         balances: [],
         envelopes: [
-          { id: 'e1', name: 'Rent', spent: 18000, spentMonthBefore: 17000 },
-          { id: 'e2', name: 'Fun', spent: -500, spentMonthBefore: 0 },
+          { id: 'e1', name: 'Rent', spent: 18000, spentBefore: 17000 },
+          { id: 'e2', name: 'Fun', spent: -500, spentBefore: 0 },
         ],
       },
     });
@@ -231,6 +231,51 @@ describe('spending report', () => {
     );
   });
 
+  it('Given envelopes, When their spending is reported, Then the most spent fills its bar and a refund leaves its bar empty', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        months: [],
+        balances: [],
+        envelopes: [
+          { id: 'e1', name: 'Rent', spent: 18000, spentBefore: 0 },
+          { id: 'e2', name: 'Fun', spent: -500, spentBefore: 0 },
+        ],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+    await rows();
+
+    // Then
+    expect(
+      [...document.querySelectorAll('progress')].map(({ max, value }) => [
+        value,
+        max,
+      ]),
+    ).toEqual([
+      [18000, 18000],
+      [0, 18000],
+    ]);
+  });
+
+  it('Given a month, When a whole year is asked for, Then it is the year that ends with that month', async () => {
+    // Given
+    serve({
+      'GET spending/2026-06': { months: [], balances: [], envelopes: [] },
+    });
+
+    // When
+    open('spending/2026-06');
+
+    // Then
+    expect(await screen.findByText('See a whole year')).toHaveAttribute(
+      'href',
+      '#/year/2026-06',
+    );
+  });
+
   it('Given no spending, When it is reported, Then it says so', async () => {
     // Given
     serve({ 'GET spending/2026-12': { months, balances: [], envelopes: [] } });
@@ -244,6 +289,85 @@ describe('spending report', () => {
         'Nothing was spent this month or the one before.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe('a whole year', () => {
+  it('Given a year of spending, When it is reported, Then each envelope compares with the year before', async () => {
+    // Given
+    serve({
+      'GET years/2026-12': {
+        envelopes: [
+          { id: 'e1', name: 'Rent', spent: 180000, spentBefore: 170000 },
+        ],
+      },
+    });
+
+    // When
+    open('year/2026-12');
+
+    // Then
+    expect(await rows()).toEqual(['Rent$1,800.00$1,700.00 the year before']);
+  });
+
+  it('Given pay and spending, When the year is reported, Then it says how much was kept', async () => {
+    // Given
+    const report = { income: 245000, spent: 200000, envelopes: [] };
+    serve({ 'GET years/2026-12': report });
+
+    // When
+    open('year/2026-12');
+    await screen.findByText('Kept');
+
+    // Then
+    expect(document.querySelector('main')).toHaveTextContent(
+      'The year from the start of January 2026 to the end of December 2026.Came in$2,450.00Went out$2,000.00Kept$450.00Nothing was spent this year or the one before.',
+    );
+  });
+
+  it('Given a year, When it opens, Then the arrows go a year back and forward', async () => {
+    // Given
+    serve({ 'GET years/2026-12': { envelopes: [] } });
+
+    // When
+    open('year/2026-12');
+    await screen.findByText('Kept');
+
+    // Then
+    expect(
+      [...document.querySelectorAll('.month a')].map((link) =>
+        link.getAttribute('href'),
+      ),
+    ).toEqual(['#/year/2025-12', '#/year/2027-12']);
+  });
+
+  it('Given December, When the last financial year is offered, Then it ended this June', async () => {
+    // Given
+    serve({ 'GET years/2026-12': { envelopes: [] } });
+
+    // When
+    open('year/2026-12');
+
+    // Then
+    expect(await screen.findByText('Last financial year')).toHaveAttribute(
+      'href',
+      '#/year/2026-06',
+    );
+  });
+
+  it('Given June, When the last financial year is offered, Then it ended a year ago, because this one isn’t over', async () => {
+    // Given
+    vi.setSystemTime('2026-06-30T02:00:00Z');
+    serve({ 'GET years/2026-06': { envelopes: [] } });
+
+    // When
+    open('year/2026-06');
+
+    // Then
+    expect(await screen.findByText('Last financial year')).toHaveAttribute(
+      'href',
+      '#/year/2025-06',
+    );
   });
 });
 
