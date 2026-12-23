@@ -3,5 +3,9 @@
 **/node_modules
 .git
 artifacts
-web
 tests
+web/dist
+web/coverage
+web/reports
+web/playwright-report
+web/test-results

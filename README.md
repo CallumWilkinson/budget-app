@@ -8,8 +8,8 @@ It is also an experiment: the code is written by AI agents (Claude Code) with al
 
 ```mermaid
 flowchart LR
-    phone["Phone browser"] --> web["Web app<br/>React + TypeScript + Vite<br/>(nginx)"]
-    web -- "/api, /health" --> api["Api<br/>ASP.NET Core minimal APIs"]
+    phone["Phone browser<br/>React + TypeScript"] --> proxy["Fly.io's proxy<br/>(nginx locally)"]
+    proxy --> api["Api<br/>ASP.NET Core minimal APIs,<br/>also serves the web pages"]
 
     subgraph backend["Backend (.NET 10)"]
         api --> infra["Infrastructure<br/>PostgreSQL, Marten, health checks"]
@@ -56,7 +56,7 @@ You need Docker.
 docker compose up --build
 ```
 
-Then open http://localhost:8080. The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
+Then open http://localhost:8080. To put it on the internet, see [docs/launch.md](docs/launch.md). The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
 
 To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
 

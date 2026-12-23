@@ -14,7 +14,10 @@ public sealed class PostgresApiFactory : WebApplicationFactory<Program>, IAsyncL
     public Task InitializeAsync() => _postgres.StartAsync();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.UseSetting("ConnectionStrings:Budget", _postgres.GetConnectionString());
+        builder
+            .UseSetting("ConnectionStrings:Budget", _postgres.GetConnectionString())
+            // Tests sign up many people from one address.
+            .UseSetting("SignInsPerMinute", "10000");
 
     async Task IAsyncLifetime.DisposeAsync()
     {

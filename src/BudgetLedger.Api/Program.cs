@@ -10,17 +10,22 @@ var connectionString = builder.Configuration.GetConnectionString("Budget")
 
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddApi();
+builder.Services.AddSignInLimit(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseFlyProxy();
+app.UseHsts();
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // In development, malformed requests arrive here as exceptions; they are still the sender's mistake.
     StatusCodeSelector = exception => exception is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
 });
 app.UseStatusCodePages();
+app.UseWebPages();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 
@@ -33,5 +38,8 @@ api.MapEntryEndpoints();
 api.MapBudgetEndpoints();
 api.MapImportEndpoints();
 api.MapReportEndpoints();
+api.MapFallback(() => TypedResults.NotFound());
+
+app.MapWebPages();
 
 await app.RunAsync();

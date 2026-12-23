@@ -22,8 +22,8 @@ public static class AuthEndpoints
     public static void MapAuthEndpoints(this IEndpointRouteBuilder api)
     {
         var auth = api.MapGroup("/auth");
-        auth.MapPost("/register", RegisterAsync).AllowAnonymous();
-        auth.MapPost("/login", LogInAsync).AllowAnonymous();
+        auth.MapPost("/register", RegisterAsync).AllowAnonymous().RequireRateLimiting(SignInLimit.Name);
+        auth.MapPost("/login", LogInAsync).AllowAnonymous().RequireRateLimiting(SignInLimit.Name);
         auth.MapPost("/logout", (SignInManager<User> signIn) => signIn.SignOutAsync());
         auth.MapGet("/me", (ClaimsPrincipal user) => new SignedInUser(user.Identity!.Name!));
     }

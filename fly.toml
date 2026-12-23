@@ -1,0 +1,26 @@
+# How the app runs on Fly.io. See docs/launch.md for the steps.
+app = "budget-ledger"
+# Fly.io is closing its Sydney region in early 2027 and moving everything in it to Singapore.
+primary_region = "sin"
+
+[build]
+  dockerfile = "src/BudgetLedger.Api/Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Costs almost nothing while nobody is using it. The first visit after a break takes a few seconds longer.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
