@@ -1,4 +1,5 @@
 using BudgetLedger.Application.Accounts;
+using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
@@ -53,4 +54,10 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<EntrySummary>> ListEntriesAsync(params Entry[] entries) =>
         new ListEntries(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, February, CancellationToken.None);
+
+    protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
+        new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, CancellationToken.None);
+
+    protected Task ImportAsync(Guid accountId, params ImportRow[] rows) =>
+        new ImportCommand(_ledgers, Clock).ExecuteAsync(Household, accountId, rows, CancellationToken.None);
 }

@@ -1,0 +1,77 @@
+using System.Security.Cryptography;
+using BudgetLedger.Application.Ledgers;
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Application.BankImports;
+
+public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
+{
+    /// <summary>
+    /// Records every row or, if any is refused, none of them.
+    /// </summary>
+    /// <param name="householdId">Whose ledger to change.</param>
+    /// <param name="accountId">The account the bank's file is for.</param>
+    /// <param name="rows">What to record.</param>
+    /// <param name="cancellationToken">Stops the work when the request is abandoned.</param>
+    /// <exception cref="RefusedException">There are too many rows, or one breaks a rule.</exception>
+    public Task ExecuteAsync(Guid householdId, Guid accountId, IReadOnlyList<ImportRow> rows, CancellationToken cancellationToken)
+    {
+        if (rows.Count > BankFile.MostRows)
+        {
+            throw new RefusedException($"You can import up to {BankFile.MostRows} lines at a time.");
+        }
+
+        return ledgers.ChangeAsync(
+            householdId,
+            ledger =>
+            {
+                foreach (var row in rows)
+                {
+                    Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, clock.Today());
+                }
+            },
+            cancellationToken);
+    }
+
+    private static void Record(Ledger ledger, Guid id, Guid accountId, ImportRow row, DateOnly today)
+    {
+        var isMoneyOut = row.Amount.IsNegative;
+        var amount = new Money(Math.Abs(Math.Max(row.Amount.Cents, -long.MaxValue)));
+
+        switch (row)
+        {
+            case { OtherAccountId: { } other } when isMoneyOut:
+                ledger.RecordTransfer(id, accountId, other, amount, row.Date, row.Description, today);
+                break;
+            case { OtherAccountId: { } other }:
+                ledger.RecordTransfer(id, other, accountId, amount, row.Date, row.Description, today);
+                break;
+            case { EnvelopeId: { } envelope } when isMoneyOut:
+                ledger.RecordSpending(id, accountId, envelope, amount, row.Date, row.Description, today);
+                break;
+            case { EnvelopeId: { } envelope }:
+                ledger.RecordRefund(id, accountId, envelope, amount, row.Date, row.Description, today);
+                break;
+            case var _ when isMoneyOut:
+                throw new RefusedException($"Choose an envelope for {row.Description}.");
+            default:
+                ledger.RecordIncome(id, accountId, amount, row.Date, row.Description, today);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The same row always gets the same ID, so the ledger refuses it a second time. Mixing in the household means
+    /// that nobody can choose the ID of another household's entry. The first bytes are the time, which entries sort by.
+    /// </summary>
+    /// <param name="householdId">Whose entry it is.</param>
+    /// <param name="rowId">The ID it had in the preview.</param>
+    private static Guid EntryIdFor(Guid householdId, Guid rowId)
+    {
+        const int TimeBytes = 6;
+        var row = rowId.ToByteArray(bigEndian: true);
+        var hash = SHA256.HashData([.. householdId.ToByteArray(), .. row]);
+
+        return new Guid([.. row[..TimeBytes], .. hash[TimeBytes..row.Length]], bigEndian: true);
+    }
+}

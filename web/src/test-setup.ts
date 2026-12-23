@@ -1,9 +1,21 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { createElement } from 'react';
 import { App } from './App';
 import { createQueries } from './queries';
+
+// Mutation testing makes tests fail hundreds of times, so failing has to be quick.
+configure({
+  asyncUtilTimeout: 500,
+  getElementError: (message) => new Error(message ?? 'Not found.'),
+});
 
 interface Sent {
   method: string;
@@ -92,7 +104,7 @@ export async function rows(): Promise<(string | null)[]> {
 
 /** Waits for the app to send its first change, then returns everything it sent. */
 export async function saved(sent: Sent[]): Promise<Sent[]> {
-  await vi.waitUntil(() => sent.length > 0);
+  await vi.waitUntil(() => sent.length > 0, { timeout: 500 });
 
   return sent;
 }

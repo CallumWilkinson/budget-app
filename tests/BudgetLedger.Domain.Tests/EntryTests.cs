@@ -416,4 +416,18 @@ public sealed class EntryTests : LedgerTestBase
 
     private static Money[] Balances(Ledger ledger) =>
         [ledger.AccountBalance(Everyday), ledger.AccountBalance(Savings), ledger.EnvelopeBalance(Groceries, February), ledger.Unassigned(February)];
+
+    [Fact]
+    public void Given_AnEntry_When_RecordedAgainWithTheSameId_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m)]);
+        ledger.RecordIncome(Entry, Everyday, Dollars(2000m), PayDay, "Pay", Today);
+
+        // When
+        var again = () => ledger.RecordIncome(Entry, Everyday, Dollars(2000m), PayDay, "Pay", Today);
+
+        // Then
+        again.Should().Throw<RefusedException>().WithMessage("That was already saved.");
+    }
 }

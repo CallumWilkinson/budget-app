@@ -119,14 +119,14 @@ public sealed class Ledger
 
     public void RecordIncome(Guid entryId, Guid accountId, Money amount, DateOnly date, string description, DateOnly today)
     {
-        CheckEntry(amount, date, today, accountId);
+        CheckEntry(entryId, amount, date, today, accountId);
 
         Record(new IncomeRecorded(entryId, accountId, amount, date, Description(description)));
     }
 
     public void RecordSpending(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today)
     {
-        CheckEntry(amount, date, today, accountId);
+        CheckEntry(entryId, amount, date, today, accountId);
         ActiveEnvelopeWith(envelopeId);
 
         Record(new SpendingRecorded(entryId, accountId, envelopeId, amount, date, Description(description)));
@@ -134,7 +134,7 @@ public sealed class Ledger
 
     public void RecordRefund(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today)
     {
-        CheckEntry(amount, date, today, accountId);
+        CheckEntry(entryId, amount, date, today, accountId);
         ActiveEnvelopeWith(envelopeId);
 
         Record(new RefundRecorded(entryId, accountId, envelopeId, amount, date, Description(description)));
@@ -143,7 +143,7 @@ public sealed class Ledger
     public void RecordTransfer(Guid entryId, Guid fromAccountId, Guid toAccountId, Money amount, DateOnly date, string description, DateOnly today)
     {
         RefuseWhen(fromAccountId == toAccountId, "Choose two different accounts.");
-        CheckEntry(amount, date, today, fromAccountId, toAccountId);
+        CheckEntry(entryId, amount, date, today, fromAccountId, toAccountId);
 
         Record(new TransferRecorded(entryId, fromAccountId, toAccountId, amount, date, Description(description)));
     }
@@ -260,8 +260,9 @@ public sealed class Ledger
             ? envelope
             : throw new RefusedException("That envelope doesn't exist or is archived.");
 
-    private void CheckEntry(Money amount, DateOnly date, DateOnly today, params ReadOnlySpan<Guid> accountIds)
+    private void CheckEntry(Guid entryId, Money amount, DateOnly date, DateOnly today, params ReadOnlySpan<Guid> accountIds)
     {
+        RefuseWhen(_postings.Any(posting => posting.EntryId == entryId), "That was already saved.");
         CheckAmount(amount);
         RefuseWhen(date > today, "The date can't be in the future.");
 

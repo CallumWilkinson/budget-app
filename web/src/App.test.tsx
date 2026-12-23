@@ -139,7 +139,9 @@ describe('signing in', () => {
     open();
 
     // Then
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(
+      await screen.findByRole('alert', {}, { timeout: 2000 }),
+    ).toHaveTextContent(
       'Can’t reach the server. Check your connection and try again.',
     );
   });

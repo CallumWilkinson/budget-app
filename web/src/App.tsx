@@ -12,6 +12,7 @@ import { get, Problem } from './api';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth } from './dates';
 import { EnvelopePage } from './EnvelopePage';
+import { ImportPage } from './ImportPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
 import { SignIn } from './SignIn';
@@ -123,6 +124,8 @@ function Page({
       return <AccountsPage onSignedOut={onSignedOut} />;
     case 'account':
       return <AccountPage id={String(first)} />;
+    case 'import':
+      return <ImportPage accountId={String(first)} />;
     case 'add':
       return <AddPage />;
     case 'activity':

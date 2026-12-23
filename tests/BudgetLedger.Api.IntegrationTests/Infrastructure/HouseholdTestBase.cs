@@ -52,6 +52,14 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         response.EnsureSuccessStatusCode();
     }
 
+    protected static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+    {
+        response.EnsureSuccessStatusCode();
+        var found = await response.Content.ReadFromJsonAsync<T>();
+
+        return found!;
+    }
+
     protected static async Task RenameAsync(HttpClient browser, string path, string name)
     {
         using var response = await browser.PutAsJsonAsync(new Uri($"/api/{path}/name", UriKind.Relative), new { name });
@@ -61,10 +69,9 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
     protected static async Task<Guid> AddAsync(HttpClient browser, string path, object body)
     {
         using var response = await SendAsync(browser, path, body);
-        response.EnsureSuccessStatusCode();
-        var created = await response.Content.ReadFromJsonAsync<CreatedRow>();
+        var created = await ReadAsync<CreatedRow>(response);
 
-        return created!.Id;
+        return created.Id;
     }
 
     protected static Task<Guid> OpenAccountAsync(HttpClient browser, string name, long cents) =>

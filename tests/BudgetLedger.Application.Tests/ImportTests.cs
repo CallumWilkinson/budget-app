@@ -1,0 +1,218 @@
+using BudgetLedger.Application.BankImports;
+using BudgetLedger.Application.Entries;
+using BudgetLedger.Domain;
+using BudgetLedger.Domain.Events;
+
+namespace BudgetLedger.Application.Tests;
+
+public sealed class ImportTests : ApplicationTestBase
+{
+    private static readonly Money FiveDollars = Money.FromDollars(5m);
+    private static readonly Money FiveDollarsOut = Money.FromDollars(-5m);
+
+    [Fact]
+    public async Task Given_SomeLinesAlreadyRecorded_When_Previewed_Then_EachEntryAccountsForOneLine()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var coffee = NewEntry(EntryKind.Spending, "Typed in by hand", account);
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-5.00,Coffee\n01/02/2026,-5.00,Coffee\n01/02/2026,5.00,Coffee", coffee);
+
+        // Then
+        rows.Select(row => row.Status).Should().Equal(ImportStatus.AlreadyThere, ImportStatus.New, ImportStatus.New);
+    }
+
+    [Theory]
+    [InlineData(EntryKind.Income, "5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Refund, "5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Spending, "-5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Transfer, "-5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Income, "-5.00", ImportStatus.New)]
+    public async Task Given_AnEntryOfEachKind_When_ALineIsPreviewed_Then_ItMatchesOnlyMoneyGoingTheSameWay(EntryKind kind, string amount, ImportStatus expected)
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var entry = NewEntry(kind, "Same", account);
+
+        // When
+        var rows = await PreviewImportAsync(account, $"01/02/2026,{amount},Same", entry);
+
+        // Then
+        rows.Single().Status.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Given_ATransferFromAnotherAccount_When_ItsArrivalIsPreviewed_Then_ItIsAlreadyThere()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var transfer = NewEntry(EntryKind.Transfer, "Save", everyday) with { ToAccountId = savings };
+
+        // When
+        var rows = await PreviewImportAsync(savings, "01/02/2026,5.00,From everyday", transfer);
+
+        // Then
+        rows.Single().Status.Should().Be(ImportStatus.AlreadyThere);
+    }
+
+    [Fact]
+    public async Task Given_AnotherAccountsEntry_When_ALineLikeItIsPreviewed_Then_ItIsNew()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var card = await OpenAccountAsync("Card", 0m);
+        var entry = NewEntry(EntryKind.Spending, "Coffee", card);
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Coffee", entry);
+
+        // Then
+        rows.Single().Status.Should().Be(ImportStatus.New);
+    }
+
+    [Fact]
+    public async Task Given_LinesAroundTheOpeningDay_When_Previewed_Then_OnlyThoseBeforeItAreMarked()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+
+        // When
+        var rows = await PreviewImportAsync(account, "31/12/2025,-5.00,Coffee\n01/01/2026,-5.00,Coffee");
+
+        // Then
+        rows.Select(row => row.Status).Should().Equal(ImportStatus.BeforeOpening, ImportStatus.New);
+    }
+
+    [Fact]
+    public async Task Given_SpendingAtTheSamePlaceBefore_When_Previewed_Then_TheLatestEnvelopeStillInUseIsSuggestedForMoneyOut()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var archived = await CreateEnvelopeAsync("Old");
+        var food = await CreateEnvelopeAsync("Food");
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Envelopes.ArchiveAsync(Household, archived, CancellationToken.None);
+        Entry[] newestFirst =
+        [
+            NewEntry(EntryKind.Spending, "Aldi", account) with { EnvelopeId = archived },
+            NewEntry(EntryKind.Spending, "Aldi", account) with { EnvelopeId = food },
+            NewEntry(EntryKind.Spending, "Aldi", account) with { EnvelopeId = fun },
+        ];
+
+        // When
+        var rows = await PreviewImportAsync(account, "02/02/2026,-9.00,ALDI\n02/02/2026,9.00,Aldi\n02/02/2026,-9.00,Cinema", newestFirst);
+
+        // Then
+        rows.Select(row => row.EnvelopeId).Should().Equal(food, null, null);
+    }
+
+    [Fact]
+    public async Task Given_AClosedAccount_When_Previewed_Then_ItIsRefused()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        await Accounts.CloseAsync(Household, account, CancellationToken.None);
+
+        // When
+        var preview = () => PreviewImportAsync(account, "01/02/2026,-5.00,Coffee");
+
+        // Then
+        await preview.Should().ThrowAsync<RefusedException>().WithMessage("That account doesn't exist or is closed.");
+    }
+
+    [Fact]
+    public async Task Given_EachKindOfLine_When_Imported_Then_EachBecomesTheRightEntry()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var other = await OpenAccountAsync("Savings", 0m);
+        var envelope = await CreateEnvelopeAsync("Food");
+
+        // When
+        await ImportAsync(
+            account,
+            NewRow(FiveDollars, "Pay"),
+            NewRow(FiveDollarsOut, "Shop") with { EnvelopeId = envelope },
+            NewRow(FiveDollars, "Refund") with { EnvelopeId = envelope },
+            NewRow(FiveDollarsOut, "To savings") with { OtherAccountId = other },
+            NewRow(FiveDollars, "From savings") with { OtherAccountId = other });
+
+        // Then
+        SavedEvents.TakeLast(5).Should().BeEquivalentTo(
+            new LedgerEvent[]
+            {
+                new IncomeRecorded(Guid.Empty, account, FiveDollars, February, "Pay"),
+                new SpendingRecorded(Guid.Empty, account, envelope, FiveDollars, February, "Shop"),
+                new RefundRecorded(Guid.Empty, account, envelope, FiveDollars, February, "Refund"),
+                new TransferRecorded(Guid.Empty, account, other, FiveDollars, February, "To savings"),
+                new TransferRecorded(Guid.Empty, other, account, FiveDollars, February, "From savings"),
+            },
+            compare => compare.PreferringRuntimeMemberTypes().ComparingRecordsByMembers().WithStrictOrdering().Excluding(member => member.Name == "EntryId"));
+    }
+
+    [Fact]
+    public async Task Given_AnImport_When_SentAgain_Then_ItIsRefused()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var row = NewRow(FiveDollars, "Pay");
+        await ImportAsync(account, row);
+
+        // When
+        var again = () => ImportAsync(account, row);
+
+        // Then
+        await again.Should().ThrowAsync<RefusedException>().WithMessage("That was already saved.");
+    }
+
+    [Fact]
+    public async Task Given_OneLineWithoutAnEnvelope_When_Imported_Then_NothingIsSaved()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+
+        // When
+        var import = () => ImportAsync(account, NewRow(FiveDollars, "Pay"), NewRow(FiveDollarsOut, "Shop"));
+
+        // Then
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("Choose an envelope for Shop.");
+    }
+
+    [Theory]
+    [InlineData(long.MinValue)]
+    [InlineData(long.MaxValue)]
+    public async Task Given_AnAbsurdAmount_When_Imported_Then_ItIsRefused(long cents)
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var envelope = await CreateEnvelopeAsync("Food");
+
+        // When
+        var import = () => ImportAsync(account, NewRow(new Money(cents), "Absurd") with { EnvelopeId = envelope });
+
+        // Then
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("That amount is too large.");
+    }
+
+    [Fact]
+    public async Task Given_MoreLinesThanAFileCanHave_When_Imported_Then_ItIsRefused()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var rows = Enumerable.Range(0, 2001).Select(_ => NewRow(FiveDollars, "Pay")).ToArray();
+
+        // When
+        var import = () => ImportAsync(account, rows);
+
+        // Then
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("You can import up to 2000 lines at a time.");
+    }
+
+    private static Entry NewEntry(EntryKind kind, string description, Guid accountId) =>
+        new(Guid.NewGuid(), Household, kind, February, FiveDollars, description, accountId);
+
+    private static ImportRow NewRow(Money amount, string description) => new(Guid.CreateVersion7(), February, amount, description);
+}

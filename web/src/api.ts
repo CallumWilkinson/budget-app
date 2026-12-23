@@ -35,6 +35,15 @@ export interface Entry {
   envelope: string | null;
 }
 
+export interface BankRow {
+  id: string;
+  date: string;
+  amount: number;
+  description: string;
+  status: 'New' | 'AlreadyThere' | 'BeforeOpening';
+  envelopeId: string | null;
+}
+
 /** Something the person should read, in plain English. */
 export class Problem extends Error {
   readonly status: number;
@@ -54,13 +63,28 @@ export async function get<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Sends something and returns the server's answer. */
+export async function ask<T>(path: string, body: object): Promise<T> {
+  const response = await submit(path, body, 'POST');
+
+  return (await response.json()) as T;
+}
+
 export async function send(
   path: string,
   body: object = {},
   method = 'POST',
 ): Promise<void> {
+  await submit(path, body, method);
+}
+
+async function submit(
+  path: string,
+  body: object,
+  method: string,
+): Promise<Response> {
   try {
-    await request(path, {
+    return await request(path, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
