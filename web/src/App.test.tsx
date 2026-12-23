@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
 
@@ -405,7 +406,7 @@ describe('getting around', () => {
   it('Given the phone says it is offline, When a page opens anyway, Then it is asked for instead of waiting', async () => {
     // Given
     serve({ 'GET accounts': [everyday] });
-    fireEvent(window, new Event('offline'));
+    onlineManager.setOnline(false);
 
     // When
     open('accounts');
@@ -420,7 +421,7 @@ describe('getting around', () => {
     open('accounts');
     await fill('Name', 'Savings');
     await fill('How much', '5');
-    fireEvent(window, new Event('offline'));
+    onlineManager.setOnline(false);
 
     // When
     await press('Add account');
