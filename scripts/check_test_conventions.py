@@ -3,14 +3,20 @@
 
 C# tests ([Fact]/[Theory], whatever the method's modifiers, return type or layout):
   - named Given_Context_When_Action_Then_ExpectedBehaviour
-  - contain // Given, // When and // Then comments
-  - make exactly one Awesome Assertions assertion (one .Should() call) and no xUnit Assert calls
+  - contain one // Given, // When and // Then comment, in that order
+  - make exactly one Awesome Assertions assertion (one .Should() call), and no xUnit Assert calls
   - are never skipped (Skip =), and use no other test attribute (a subclass, an alias or a third-party one)
 TypeScript tests (it/test in web/src/**/*.test.ts(x) and every Playwright test file in web/e2e):
   - titled with a string literal reading "Given ..., When ..., Then ..."
+  - contain the same three comments, in order
   - make exactly one expect() assertion
   - are never skipped, focused, inverted or parametrized (.skip, skip(), .fixme, .only, .todo, .fails,
     .fail, .skipIf, .runIf, .each, .for)
+Both: the assertion always runs and can always fail. It is a plain statement after // Then, not nested in a
+block, a lambda or a call, not assigned or discarded, not behind "?.", and awaited when it is asynchronous. Tests don't
+return early or catch exceptions, assertions live only in tests (and C# Assertions folders), and the test and
+assertion functions keep their own names. To wait for something, await findBy...() or expect.poll().
+test_check_test_conventions.py holds examples of each case.
 """
 import pathlib
 import re
@@ -29,31 +35,130 @@ CS_OTHER_TEST_ATTRIBUTE = re.compile(
     r"[:=]\s*(?:global::)?(?:Xunit\.)?(?:Fact|Theory)Attribute\b"
     r"|[\[,]\s*(?:[\w:]+\.)?(?!(?:Fact|Theory)(?:Attribute)?\b)\w+(?:Fact|Theory)(?:Attribute)?\s*[\](,]"
 )
-CS_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
-TS_CALL = re.compile(r"\b(?:it|test)(?:\.(?:concurrent|sequential))*\s*\(")
+# Comments and literals (strings, characters, regular expressions). One pattern finds them all, so "//" in a
+# string isn't read as a comment.
+CS_NOT_CODE = re.compile(
+    r"//[^\n]*|/\*.*?\*/|\"{3,}.*?\"{3,}|\$?@\$?\"(?:[^\"]|\"\")*\"|\"(?:\\.|[^\"\\\n])*\"|'(?:\\[^\n]+?|[^'\\\n])'", re.S
+)
+TS_NOT_CODE = re.compile(
+    r"//[^\n]*|/\*.*?\*/|(?<=[(,=:\[!&|?{};])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`", re.S
+)
+CS_ASSERTION = re.compile(r"\.\s*Should\s*\(")
+CS_OTHER_ASSERTION = re.compile(r"\bXunit\.Assert\b|\bAssert\s*\.|=\s*Assert\s*;|\bAssertionScope\b")
+TS_TEST_FILE = re.compile(r"\.(?:spec|test)\.[cm]?[jt]sx?$")
+TS_CALL = re.compile(r"(?<![\w$.])(?:it|test|base)(?:\.(?:concurrent|sequential))*\s*\(")
 TS_TITLE_LITERAL = re.compile(r"\s*(['\"`])(.*?)\1", re.S)
 TS_SKIP = re.compile(
     r"\b(?:it|test|describe|suite)\.(?:skip|fixme|only|todo|fails?|skipIf|runIf|each|for)\b"
-    r"|(?<![\w$.])skip\s*\(|\b\w+\.skip\s*\("
+    r"|(?<![\w$.])skip\s*\(|\.\s*(?:skip|fixme|fail)\s*\("
 )
+TS_GROUP = re.compile(r"(?<![\w$.])(?:it|test|base|describe|suite)(?:\.\w+)*\s*\(")
+TS_SKIP_OPTION = re.compile(r"\b(?:skip|only|todo|fails|fixme)\s*:")  # test("...", { skip: true }, ...)
+TS_ASSERTION = re.compile(r"\bexpect\s*(?:\.\s*(?:soft|poll)\s*)?\(")
+# Checks that pass for a promise nobody awaited, or for any wrong value.
+TS_WEAK_CHECK = re.compile(r"\.\s*(?:toBeTruthy|toBeDefined|not\s*\.\s*(?:toBeNull|toBeUndefined|toBeFalsy))\b")
+TS_OTHER_ASSERTION = re.compile(r"(?<![\w$.])assert\s*[.(]")
+TS_SOFT = re.compile(r"\bexpect\s*\.\s*soft\b")
+# import { it as spec }, const check = expect, { check: expect }. Playwright fixtures need "test as base".
+TS_RENAMED = re.compile(r"\b(?:expect|it|test)\s+as\s+(?!base\b)\w+|[=:]\s*(?:expect|it|test)\b(?!\s*[(.])")
+# "x = ..." or "x => ..." is fine; this finds "=" on its own, not ==, <=, =>.
+ASSIGNMENT = re.compile(r"(?<![=!<>])=(?![=>])")
+CS_ATTRIBUTES = re.compile(r"(?:\A|(?<=[\]{};]))\s*(?=\[)")
 CS_SKIP = re.compile(r"\bSkip\s*=(?!=)")  # on [Fact], [Theory] or [InlineData]
 TS_TITLE = re.compile(r"^Given .+, When .+, Then .+$")
 
 
-def body_after(text: str, index: int) -> str:
-    """Returns the brace-delimited block that starts at or after index."""
-    start = text.index("{", index)
+def body_after(text: str, index: int, brackets: str = "{}") -> str:
+    """Returns the block between the first opening bracket at or after index and its partner, with both."""
+    start = text.index(brackets[0], index)
     depth = 0
     for position in range(start, len(text)):
-        depth += {"{": 1, "}": -1}.get(text[position], 0)
+        depth += {brackets[0]: 1, brackets[1]: -1}.get(text[position], 0)
         if depth == 0:
             return text[start : position + 1]
-    raise ValueError("Unbalanced braces")
+    raise ValueError("Unbalanced brackets")
 
 
-def without_comments(text: str) -> str:
-    """Blanks out comments but keeps every offset, so an attribute named in a comment isn't read as a test."""
-    return CS_COMMENT.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), text)
+def only_code(text: str, not_code: re.Pattern[str]) -> str:
+    """Blanks out comments and strings but keeps every offset, so their contents aren't read as code."""
+    return not_code.sub(lambda match: re.sub(r"[^\n]", " ", match.group(0)), text)
+
+
+def section_problems(body_text: str) -> list[str]:
+    """Checks for one // Given, // When and // Then comment, in that order."""
+    sections = re.findall(r"^\s*// (Given|When|Then)\b", body_text, re.M)
+    if sections == ["Given", "When", "Then"]:
+        return []
+    return [f"needs one // Given, // When and // Then comment, in that order (found: {', '.join(sections) or 'none'})"]
+
+
+def without_arguments(code: str) -> str:
+    """Drops everything in round brackets, leaving the calls themselves: a.B(c => c?.D) becomes a.B."""
+    while (shorter := re.sub(r"\([^()]*\)", "", code)) != code:
+        code = shorter
+    return code
+
+
+def returns_early(body: str) -> bool:
+    """Reports a return that belongs to the test itself, not to a lambda or local function inside it."""
+    in_function = [False]
+    for match in re.finditer(r"[{}]|\breturn\b", body[1:-1]):
+        if match.group(0) == "}":
+            in_function.pop()
+        elif match.group(0) == "return":
+            if not in_function[-1]:
+                return True
+        else:
+            header = re.split(r"[;{}]", body[1 : match.start() + 1])[-1].strip()
+            control = re.match(r"(?:if|else|for|foreach|while|do|switch|using|lock|try|catch|finally)\b", header)
+            in_function.append(in_function[-1] or not control or header.endswith("=>"))
+    return False
+
+
+def find_assertions(code: str, assertion: re.Pattern[str]) -> list[re.Match[str]]:
+    """Finds assertions, leaving out NetArchTest rules such as types.Should().BeSealed().GetResult()."""
+    return [m for m in assertion.finditer(code) if not re.search(r"\.\s*GetResult\b", without_arguments(code[m.start() : code.find(";", m.start())]))]
+
+
+def assertion_problems(body_text: str, body: str, assertion: re.Pattern[str], name: str) -> list[str]:
+    """Checks that a test makes one assertion, which always runs and can always fail.
+
+    body is body_text with comments and literals blanked out.
+    """
+    problems = []
+    if returns_early(body):
+        problems.append("must not return early, because the assertion might never run")
+    if re.search(r"(?<!\.)\b(?:try|catch)\b", body):
+        problems.append("must not use try or catch, which can hide a failed assertion")
+    found = find_assertions(body, assertion)
+    if len(found) != 1:
+        return [*problems, f"has {len(found)} {name} assertions, expected exactly 1"]
+    start = found[0].start()
+    then = re.search(r"^\s*// Then\b", body_text, re.M)
+    if then and start < then.start():
+        problems.append("the assertion must come after // Then")
+    before = body[:start]
+    if before.count("{") - before.count("}") != 1 or before.count("(") != before.count(")"):
+        problems.append("the assertion must not be nested in a block, lambda or call, where it might never run")
+    # lead is what comes before the assertion in its statement; checks is the chain of calls after it.
+    lead = without_arguments(before[max(before.rfind(character) for character in ";{}") + 1 :])
+    subject_end = body.index("(", start) + len(body_after(body, start, "()"))
+    checks = without_arguments(body[subject_end : body.find(";", subject_end)])
+    if not re.match(r"\s*\.\s*\w", checks):
+        problems.append("the assertion checks nothing; call a check on it, such as Be() or toBe()")
+    if re.search(r"\.\s*(?:catch|then)\b", checks):
+        problems.append("the assertion's failure must not be caught")
+    # In TypeScript only "await" may come before expect(). In C# the value under test comes before .Should().
+    if lead.strip() not in ("", "await") if assertion is TS_ASSERTION else ASSIGNMENT.search(lead) or "=>" in lead:
+        problems.append("the assertion must be a plain statement, not assigned, discarded or conditional")
+    if re.search(r"\?\s*[.\[]", lead):
+        problems.append("the assertion must not be skipped when a value is null (?. or ?[)")
+    if re.search(r"\.\s*(?:\w+Async|resolves|rejects)\b", checks) and not re.match(r"\s*await\b", lead):
+        problems.append("an asynchronous assertion must be awaited")
+    # LoadAsync(id).Should().NotBeNull() looks at the task, which is never null.
+    if re.search(r"\w+Async(?:<.*>)?\s*$", lead) and not re.match(r"\s*await\b", lead):
+        problems.append("the value must be awaited before it is checked")
+    return problems
 
 
 def after_attributes(code: str, position: int) -> int:
@@ -88,14 +193,20 @@ def method_name(signature: str) -> str:
     raise ValueError("Unbalanced parentheses")
 
 
-def check_csharp(path: pathlib.Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
-    code = without_comments(text)
-    problems = [f"{path.relative_to(ROOT)}: skipped test (Skip =) is not allowed" for _ in CS_SKIP.finditer(code)]
+def check_csharp(text: str, file: str) -> list[str]:
+    code = only_code(text, CS_NOT_CODE)
+    attributes = [body_after(code, match.end(), "[]") for match in CS_ATTRIBUTES.finditer(code)]
+    problems = [f"{file}: skipped test (Skip =) is not allowed" for attribute in attributes if CS_SKIP.search(attribute)]
     problems += [
-        f"{path.relative_to(ROOT)}: '{m.group(0).strip()}' is not allowed; mark tests with [Fact] or [Theory]"
+        f"{file}: '{m.group(0).strip()}' is not allowed; mark tests with [Fact] or [Theory]"
         for m in CS_OTHER_TEST_ATTRIBUTE.finditer(code)
     ]
+    problems += [
+        f"{file}: '{m.group(0).strip()}' is not allowed; use one Awesome Assertions .Should() instead"
+        for m in CS_OTHER_ASSERTION.finditer(code)
+    ]
+    problems += [f"{file}: '#if' is not allowed in tests; it can compile code out" for _ in re.finditer(r"^\s*#\s*if\b", code, re.M)]
+    assertions_in_tests = 0
     for match in CS_TEST.finditer(code):
         try:
             signature_start = after_attributes(code, match.end())
@@ -103,44 +214,57 @@ def check_csharp(path: pathlib.Path) -> list[str]:
             name = method_name(code[signature_start:body_start])
         except (AttributeError, ValueError):
             line = code.count("\n", 0, match.start()) + 1
-            problems.append(f"{path.relative_to(ROOT)}:{line}: can't read the test method after this attribute")
+            problems.append(f"{file}:{line}: can't read the test method after this attribute")
             continue
-        where = f"{path.relative_to(ROOT)}: {name}"
+        where = f"{file}: {name}"
         if code.startswith("=>", body_start):
             problems.append(f"{where}: test must have a block body with Given/When/Then comments")
             continue
-        body = body_after(text, body_start)
+        body = body_after(code, body_start)
+        body_text = text[body_start : body_start + len(body)]
+        assertions_in_tests += len(find_assertions(body, CS_ASSERTION))
         if not CS_NAME.match(name):
             problems.append(f"{where}: name must be Given_Context_When_Action_Then_ExpectedBehaviour")
-        for section in ("// Given", "// When", "// Then"):
-            if section not in body:
-                problems.append(f"{where}: missing '{section}' comment")
-        assertions = body.count(".Should()")
-        if assertions != 1:
-            problems.append(f"{where}: has {assertions} .Should() assertions, expected exactly 1")
-        if re.search(r"\bAssert\.", body):
-            problems.append(f"{where}: uses xUnit Assert; use one Awesome Assertions .Should() instead")
+        problems += [f"{where}: {p}" for p in section_problems(body_text) + assertion_problems(body_text, body, CS_ASSERTION, ".Should()")]
+    if "/Assertions/" not in file and len(find_assertions(code, CS_ASSERTION)) > assertions_in_tests:
+        problems.append(f"{file}: .Should() is used outside a test; only tests and Assertions folders may assert")
     return problems
 
 
-def check_typescript(path: pathlib.Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
-    problems = [f"{path.relative_to(ROOT)}: '{m.group(0)}' is not allowed" for m in TS_SKIP.finditer(text)]
-    for call in TS_CALL.finditer(text):
-        line = text.count("\n", 0, call.start()) + 1
+def check_typescript(text: str, file: str) -> list[str]:
+    code = only_code(text, TS_NOT_CODE)
+    if not TS_TEST_FILE.search(file):
+        return [f"{file}: '{m.group(0)}' is used outside a test file; only tests may assert" for m in re.finditer(r"\bexpect\s*[.(]|[=:]\s*expect\b|\bexpect\s+as\b|(?<![\w$.])assert\s*[.(]", code)]
+    problems = [f"{file}: '{m.group(0)}' is not allowed" for m in TS_SKIP.finditer(code)]
+    if file.startswith("web/src/") and not re.search(r"\.test\.tsx?$", file):
+        problems.append(f"{file}: Vitest never runs this file; name it *.test.ts or *.test.tsx")
+    problems += [f"{file}: '{m.group(0)}' passes for almost any value; check the exact value" for m in TS_WEAK_CHECK.finditer(code)]
+    for group in TS_GROUP.finditer(code):
+        options = re.split(r"=>|\bfunction\b", body_after(code, group.start(), "()"))[0]
+        problems += [f"{file}: '{option.group(0)}' is not allowed" for option in TS_SKIP_OPTION.finditer(options)]
+    problems += [f"{file}: '{m.group(0)}' is not allowed; use one expect() instead" for m in TS_OTHER_ASSERTION.finditer(code)]
+    problems += [f"{file}: 'expect.soft' is not allowed; the test would carry on after a failure" for _ in TS_SOFT.finditer(code)]
+    problems += [f"{file}: '{m.group(0).strip()}' renames a test function, which would hide it from this check" for m in TS_RENAMED.finditer(code)]
+    assertions_in_tests = 0
+    for call in TS_CALL.finditer(code):
+        line = code.count("\n", 0, call.start()) + 1
         match = TS_TITLE_LITERAL.match(text, call.end())
-        body_start = re.compile(r"=>|\bfunction\b").search(text, call.end())
+        call_end = call.end() - 1 + len(body_after(code, call.end() - 1, "()"))
+        body_start = re.compile(r"=>|\bfunction\b").search(code, call.end(), call_end)
         if not match or not body_start:
-            problems.append(f"{path.relative_to(ROOT)}:{line}: a test needs a string literal title and a function body")
+            problems.append(f"{file}:{line}: a test needs a string literal title and a function body")
             continue
         title = match.group(2)
-        where = f"{path.relative_to(ROOT)}: '{title}'"
-        body = body_after(text, body_start.end())
+        where = f"{file}: '{title}'"
+        body = body_after(code, body_start.end())
+        body_offset = code.index("{", body_start.end())
+        body_text = text[body_offset : body_offset + len(body)]
+        assertions_in_tests += len(TS_ASSERTION.findall(body))
         if not TS_TITLE.match(title):
             problems.append(f"{where}: title must read 'Given ..., When ..., Then ...'")
-        assertions = len(re.findall(r"\bexpect\(", body))
-        if assertions != 1:
-            problems.append(f"{where}: has {assertions} expect() assertions, expected exactly 1")
+        problems += [f"{where}: {p}" for p in section_problems(body_text) + assertion_problems(body_text, body, TS_ASSERTION, "expect()")]
+    if len(TS_ASSERTION.findall(code)) > assertions_in_tests:
+        problems.append(f"{file}: expect() is used outside a test; only tests may assert")
     return problems
 
 
@@ -148,21 +272,19 @@ def main() -> int:
     cs_files = sorted(
         f for f in (ROOT / "tests").rglob("*.cs") if not {"bin", "obj"} & set(f.relative_to(ROOT).parts)
     )
-    ts_files = sorted(
-        [
-            *(ROOT / "web" / "src").rglob("*.test.ts*"),
-            *(f for f in (ROOT / "web" / "e2e").rglob("*") if re.search(r"\.(spec|test)\.[cm]?[jt]sx?$", f.name)),
-        ]
-    )
+    # Every web file, not only tests, so an expect() hidden in a helper is found too.
+    ts_files = sorted(f for folder in ("src", "e2e") for f in (ROOT / "web" / folder).rglob("*") if re.search(r"\.[cm]?[jt]sx?$", f.name))
     problems = []
     for file in cs_files + ts_files:
+        name = file.relative_to(ROOT).as_posix()
+        check = check_csharp if file.suffix == ".cs" else check_typescript
         try:
-            problems += check_csharp(file) if file.suffix == ".cs" else check_typescript(file)
+            problems += check(file.read_text(encoding="utf-8"), name)
         except ValueError as error:  # unbalanced braces or brackets
-            problems.append(f"{file.relative_to(ROOT)}: can't read this test file ({error})")
+            problems.append(f"{name}: can't read this test file ({error})")
     for problem in problems:
         print(f"::error::{problem}")
-    print(f"Checked {len(cs_files)} C# and {len(ts_files)} TypeScript test files: {len(problems)} problem(s).")
+    print(f"Checked {len(cs_files)} C# and {len(ts_files)} web files: {len(problems)} problem(s).")
     return 1 if problems else 0
 
 
