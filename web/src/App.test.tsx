@@ -987,6 +987,12 @@ describe('adding entries', () => {
 });
 
 describe('activity', () => {
+  const findLabel = 'A description, envelope, account or amount';
+  const found = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      ...spending,
+      id: String(index),
+    }));
   const spending = {
     id: 'x1',
     kind: 'Spending',
@@ -1079,6 +1085,103 @@ describe('activity', () => {
     expect(
       await screen.findByText('This entry was already undone or replaced.'),
     ).toBeInTheDocument();
+  });
+
+  it('Given entries from any month, When some text is looked for, Then the ones the server finds show', async () => {
+    // Given
+    serve({
+      'GET entries/2026-12': [],
+      'GET entries/find?text=milk%20%26%20tea%2F': [
+        { ...spending, date: '2025-12-05' },
+      ],
+    });
+    open('activity');
+    fireEvent.click(await screen.findByText('Find an entry from any month'));
+
+    // When
+    await fill(findLabel, 'milk & tea/');
+    await press('Find');
+    await screen.findByRole('listitem');
+
+    // Then
+    expect(document.querySelector('summary')).toHaveTextContent(
+      'Milk-$25.50Fri, 5 Dec 2025 · Groceries · Everyday',
+    );
+  });
+
+  it('Given something that was looked for, When the page opens again, Then the box still has it', async () => {
+    // Given
+    serve({ 'GET entries/find?text=50%25': [] });
+
+    // When
+    open('find/50%25');
+
+    // Then
+    expect(await screen.findByLabelText(findLabel)).toHaveValue('50%');
+  });
+
+  it('Given nothing found, When it is looked for, Then the page says so', async () => {
+    // Given
+    serve({ 'GET entries/find?text=yacht': [] });
+
+    // When
+    open('find/yacht');
+
+    // Then
+    expect(
+      await screen.findByText('Nothing has “yacht” in it.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given as many entries as the server sends, When they show, Then a note says that there may be more', async () => {
+    // Given
+    serve({ 'GET entries/find?text=milk': found(100) });
+
+    // When
+    open('find/milk');
+    await screen.findAllByText('Milk');
+
+    // Then
+    expect(screen.queryByText('Only the newest 100 show.')).toBeInTheDocument();
+  });
+
+  it('Given one entry fewer than the server can send, When they show, Then there is no such note', async () => {
+    // Given
+    serve({ 'GET entries/find?text=milk': found(99) });
+
+    // When
+    open('find/milk');
+    await screen.findAllByText('Milk');
+
+    // Then
+    expect(
+      screen.queryByText('Only the newest 100 show.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Given only spaces, When they are looked for, Then the box is empty again', async () => {
+    // Given
+    serve({ 'GET entries/find?text=%20': [spending] });
+    open('find');
+
+    // When
+    await fill(findLabel, ' ');
+    await press('Find');
+    await vi.waitUntil(() => window.location.hash !== '#/find');
+
+    // Then
+    expect(await screen.findByLabelText(findLabel)).toHaveValue('');
+  });
+
+  it('Given an address that somebody broke, When it is opened, Then the box has what can be read', async () => {
+    // Given
+    serve({ 'GET entries/find?text=50%25': [] });
+
+    // When
+    open('find/50%');
+
+    // Then
+    expect(await screen.findByLabelText(findLabel)).toHaveValue('50%');
   });
 
   it('Given a mistake, When undone, Then that entry is sent', async () => {

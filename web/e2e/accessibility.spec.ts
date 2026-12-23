@@ -51,6 +51,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Activity', exact: true }).click();
     await page.getByText('Fruit and veg').click();
     await check('Activity');
+    await page
+      .getByRole('link', { name: 'Find an entry from any month' })
+      .click();
+    await page
+      .getByLabel('A description, envelope, account or amount')
+      .fill('veg');
+    await page.getByRole('button', { name: 'Find' }).click();
+    await page.getByText('Fruit and veg').click();
+    await check('Find');
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByText('Overspent').waitFor();
     await check('Budget');

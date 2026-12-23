@@ -36,9 +36,7 @@ export function HistoryPage({ day }: { day: string }) {
       <Load<PastDay> path={`history/${day}`}>
         {({ accounts, budget }) => (
           <>
-            <p>
-              The end of {dayName(day)} {day.slice(0, 4)}:
-            </p>
+            <p>The end of {dayName(day)}:</p>
             {accounts.length === 0 ? (
               <p>There were no accounts yet.</p>
             ) : (

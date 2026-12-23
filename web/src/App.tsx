@@ -12,6 +12,7 @@ import { get, Problem } from './api';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
 import { EnvelopePage } from './EnvelopePage';
+import { FindPage } from './FindPage';
 import { FixPage } from './FixPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
@@ -138,6 +139,8 @@ function Page({
       return <FixPage id={String(second)} month={monthOf(first)} />;
     case 'activity':
       return <ActivityPage month={monthOf(first)} />;
+    case 'find':
+      return <FindPage text={textOf(first)} />;
     case 'spending':
       return <SpendingPage month={monthOf(first)} />;
     case 'history':
@@ -159,6 +162,15 @@ function Page({
       return <EnvelopePage id={String(first)} month={monthOf(second)} />;
     default:
       return <BudgetPage month={monthOf(first)} />;
+  }
+}
+
+/** The words in the address, or the address as it is when somebody broke it. */
+function textOf(text = ''): string {
+  try {
+    return decodeURIComponent(text).trim();
+  } catch {
+    return text;
   }
 }
 
