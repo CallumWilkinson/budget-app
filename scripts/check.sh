@@ -20,7 +20,15 @@ conventions() {
 
 secrets() {
   step "Secret scan of every commit (gitleaks)"
-  docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --verbose
+  # gitleaks exits 0 when it can't read the history, so a shallow clone, an error or zero commits must fail here.
+  [[ $(git rev-parse --is-shallow-repository) == false ]] || { echo "::error::The secret scan needs the full git history, but this clone is shallow."; return 1; }
+  local log
+  log=$(docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --verbose --no-color 2>&1) || { echo "$log"; return 1; }
+  echo "$log"
+  if grep -q ' ERR ' <<<"$log" || ! grep -qE ' [1-9][0-9]* commits scanned' <<<"$log"; then
+    echo "::error::The secret scan did not read the git history, so it proves nothing."
+    return 1
+  fi
 }
 
 backend() {
@@ -34,13 +42,14 @@ backend() {
   step "Build (warnings are errors, analyzers on)"
   dotnet build BudgetLedger.slnx --configuration Release --no-restore
 
+  # TreatNoTestsAsError: a test project that runs no tests fails instead of passing.
   step "Unit, architecture and integration tests"
-  dotnet test BudgetLedger.slnx --configuration Release --no-build
+  dotnet test BudgetLedger.slnx --configuration Release --no-build -- RunConfiguration.TreatNoTestsAsError=true
 
   step "Coverage: 90% line and branch on Domain and Application"
   # One project at a time: coverlet loses hit files when instrumented test runs overlap.
   for project in tests/BudgetLedger.Domain.Tests tests/BudgetLedger.Application.Tests; do
-    dotnet test "$project" --configuration Release --no-build -p:CollectCoverage=true
+    dotnet test "$project" --configuration Release --no-build -p:CollectCoverage=true -- RunConfiguration.TreatNoTestsAsError=true
   done
 }
 
