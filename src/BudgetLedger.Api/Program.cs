@@ -35,6 +35,7 @@ api.MapAuthEndpoints();
 api.MapHouseholdEndpoints();
 api.MapAccountEndpoints();
 api.MapEnvelopeEndpoints();
+api.MapBillEndpoints();
 api.MapEntryEndpoints();
 api.MapBudgetEndpoints();
 api.MapImportEndpoints();

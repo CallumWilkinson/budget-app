@@ -1,0 +1,34 @@
+using System.Security.Claims;
+using BudgetLedger.Application.Bills;
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Api.Endpoints;
+
+public static class BillEndpoints
+{
+    public static void MapBillEndpoints(this IEndpointRouteBuilder api)
+    {
+        var bills = api.MapGroup("/bills");
+
+        bills.MapGet("/", (ClaimsPrincipal user, ListBills query, CancellationToken cancellationToken) =>
+            query.ExecuteAsync(user.HouseholdId(), cancellationToken));
+
+        bills.MapPost("/", async (NewBill bill, ClaimsPrincipal user, BillCommands commands, CancellationToken cancellationToken) =>
+            new Created(await commands.AddAsync(user.HouseholdId(), bill.Name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, cancellationToken)));
+
+        bills.MapPost("/{id:guid}/pay", (Guid id, Payment payment, ClaimsPrincipal user, BillCommands commands, CancellationToken cancellationToken) =>
+            commands.PayAsync(user.HouseholdId(), id, payment.Due, payment.Amount, payment.PaidOn, cancellationToken));
+
+        bills.MapPost("/{id:guid}/skip", (Guid id, Skipped skipped, ClaimsPrincipal user, BillCommands commands, CancellationToken cancellationToken) =>
+            commands.SkipAsync(user.HouseholdId(), id, skipped.Due, cancellationToken));
+
+        bills.MapPost("/{id:guid}/stop", (Guid id, ClaimsPrincipal user, BillCommands commands, CancellationToken cancellationToken) =>
+            commands.StopAsync(user.HouseholdId(), id, cancellationToken));
+    }
+
+    internal sealed record NewBill(string Name, Guid AccountId, Guid EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every);
+
+    internal sealed record Payment(DateOnly Due, Money Amount, DateOnly PaidOn);
+
+    internal sealed record Skipped(DateOnly Due);
+}

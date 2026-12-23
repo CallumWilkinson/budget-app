@@ -46,6 +46,24 @@ export interface Entry {
   envelopeId: string | null;
 }
 
+export const frequencies = {
+  Weekly: 'Every week',
+  Fortnightly: 'Every two weeks',
+  Monthly: 'Every month',
+  Quarterly: 'Every three months',
+  Yearly: 'Every year',
+};
+
+export interface Bill {
+  id: string;
+  name: string;
+  amount: number;
+  due: string;
+  every: keyof typeof frequencies;
+  account: string;
+  envelope: string;
+}
+
 export interface BankRow {
   id: string;
   date: string;

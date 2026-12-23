@@ -1,4 +1,5 @@
 import { ActionForm } from './ActionForm';
+import { BillsDue } from './BillsDue';
 import { send, type Account, type Budget, type Envelope } from './api';
 import { monthName, thisMonth } from './dates';
 import { Field } from './Field';
@@ -47,6 +48,7 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
   return (
     <>
       <ReadyToAssign budget={budget} />
+      {month === thisMonth() && <BillsDue />}
       {hasGoals && (
         <ActionForm
           button={`Assign ${formatMoney(budget.neededForGoals)} to reach every goal`}
@@ -86,6 +88,7 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
         </ActionForm>
       </details>
       <div className="more">
+        <a href="#/bills">Regular bills</a>
         <a href={`#/spending/${month}`}>Where the money went</a>
         <a href="#/history">Look back to a date</a>
       </div>

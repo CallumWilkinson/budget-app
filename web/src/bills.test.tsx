@@ -1,0 +1,280 @@
+import { screen } from '@testing-library/react';
+import { fill, open, press, rows, saved, serve } from './test-setup';
+
+describe('bills', () => {
+  const internet = {
+    id: 'b1',
+    name: 'Internet',
+    amount: 7950,
+    due: '2026-12-31',
+    every: 'Monthly',
+    account: 'Everyday',
+    envelope: 'Home',
+  };
+  const rent = {
+    ...internet,
+    id: 'b2',
+    name: 'Rent',
+    amount: 60000,
+    due: '2026-12-23',
+    every: 'Weekly',
+  };
+  const accounts = [
+    { id: 'a1', name: 'Everyday', openedOn: '2026-01-01', balance: 0 },
+  ];
+  const budget = {
+    unassigned: 0,
+    canAssign: 0,
+    sameAsLastMonth: 0,
+    neededForGoals: 0,
+    envelopes: [
+      { id: 'e1', name: 'Home', isArchived: false },
+      { id: 'e2', name: 'Old', isArchived: true },
+    ],
+  };
+  const answers = {
+    'GET accounts': accounts,
+    'GET budget/2026-12': { ...budget, envelopes: [] },
+    'GET budget/2026-11': { ...budget, envelopes: [] },
+  };
+
+  it('Given a late bill and a later one, When bills are opened, Then each says when it is due', async () => {
+    // Given
+    serve({ 'GET bills': [rent, { ...internet, due: '2026-12-24' }] });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(await rows()).toEqual([
+      'Rent$600.00Every weekWas due Wed, 23 Dec',
+      'Internet$79.50Every monthDue Thu, 24 Dec',
+    ]);
+  });
+
+  it('Given a late bill, When bills are opened, Then only that one stands out', async () => {
+    // Given
+    serve({ 'GET bills': [rent, { ...internet, due: '2026-12-24' }] });
+
+    // When
+    open('bills');
+    await rows();
+
+    // Then
+    expect(
+      [...document.querySelectorAll('.row')].map((row) => row.className),
+    ).toEqual(['row short', 'row']);
+  });
+
+  it('Given no bills, When bills are opened, Then it says what they are for', async () => {
+    // Given
+    serve(answers);
+
+    // When
+    open('bills');
+
+    // Then
+    expect(
+      await screen.findByText(/^Add what you pay regularly/),
+    ).toBeVisible();
+  });
+
+  it('Given an account and an envelope, When a bill is added, Then it is sent', async () => {
+    // Given
+    const sent = serve({ ...answers, 'GET budget/2026-12': budget });
+    open('bills');
+
+    // When
+    await fill('Name', 'Phone');
+    await fill('Amount, or your best guess', '45');
+    await fill('Paid from envelope', 'e1');
+    await fill('Paid from account', 'a1');
+    await fill('Next due', '2027-01-05');
+    await press('Add bill');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'bills',
+        body: {
+          name: 'Phone',
+          amount: 4500,
+          envelopeId: 'e1',
+          accountId: 'a1',
+          every: 'Monthly',
+          firstDue: '2027-01-05',
+        },
+      },
+    ]);
+  });
+
+  it('Given an archived envelope, When a bill is added, Then it can’t be chosen', async () => {
+    // Given
+    serve({ ...answers, 'GET budget/2026-12': budget });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(
+      await screen.findByLabelText('Paid from envelope'),
+    ).toHaveTextContent(/^Choose an envelopeHome$/);
+  });
+
+  it('Given a late bill, When it is paid without changes, Then it is recorded on the day it was due', async () => {
+    // Given
+    const sent = serve({ 'GET bills': [internet, rent] });
+    open('bill/b2');
+
+    // When
+    await press('I paid it');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'bills/b2/pay',
+        body: { due: '2026-12-23', amount: 60000, paidOn: '2026-12-23' },
+      },
+    ]);
+  });
+
+  it('Given a bill due later, When it is paid early, Then it is recorded today', async () => {
+    // Given
+    const sent = serve({ 'GET bills': [internet] });
+    open('bill/b1');
+
+    // When
+    await fill('Amount paid', '80.10');
+    await press('I paid it');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'bills/b1/pay',
+        body: { due: '2026-12-31', amount: 8010, paidOn: '2026-12-24' },
+      },
+    ]);
+  });
+
+  it('Given a bill, When it is paid, Then the list of bills shows again', async () => {
+    // Given
+    serve({ 'GET bills': [internet] });
+    open('bill/b1');
+
+    // When
+    await press('I paid it');
+
+    // Then
+    expect(await screen.findByRole('heading', { name: 'Bills' })).toBeVisible();
+  });
+
+  it('Given a bill, When it is skipped, Then only its date is sent', async () => {
+    // Given
+    const sent = serve({ 'GET bills': [internet] });
+    open('bill/b1');
+
+    // When
+    await press('Skip this one');
+    await screen.findByRole('heading', { name: 'Bills' });
+
+    // Then
+    expect(sent).toEqual([
+      {
+        method: 'POST',
+        path: 'bills/b1/skip',
+        body: { due: '2026-12-31' },
+      },
+    ]);
+  });
+
+  it('Given a bill, When it is stopped, Then the list of bills shows again', async () => {
+    // Given
+    const sent = serve({ 'GET bills': [internet] });
+    open('bill/b1');
+
+    // When
+    await press('Stop this bill');
+    await screen.findByRole('heading', { name: 'Bills' });
+
+    // Then
+    expect(sent).toEqual([{ method: 'POST', path: 'bills/b1/stop', body: {} }]);
+  });
+
+  it('Given a bill, When it opens, Then it says how it is paid', async () => {
+    // Given
+    serve({ 'GET bills': [internet] });
+
+    // When
+    open('bill/b1');
+
+    // Then
+    expect(
+      await screen.findByText(
+        'Every month, from the Home envelope and the Everyday account',
+      ),
+    ).toBeVisible();
+  });
+
+  it('Given a stopped bill, When its address is opened, Then it says so', async () => {
+    // Given
+    serve({ 'GET bills': [internet] });
+
+    // When
+    open('bill/b9');
+
+    // Then
+    expect(await screen.findByText('This bill was stopped.')).toBeVisible();
+  });
+
+  it('Given bills in the next week, When the budget opens, Then it names them', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET bills': [
+        rent,
+        internet,
+        { ...internet, id: 'b3', name: 'Water', due: '2027-01-01' },
+      ],
+    });
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(
+      await screen.findByRole('link', {
+        name: 'Due by Thu, 31 Dec: Rent, Internet',
+      }),
+    ).toHaveAttribute('href', '#/bills');
+  });
+
+  it('Given only later bills, When the budget opens, Then nothing is said about them', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET bills': [{ ...internet, due: '2027-01-01' }],
+    });
+
+    // When
+    open('budget/2026-12');
+    await screen.findByText('ready to assign');
+
+    // Then
+    expect(screen.queryByText(/^Due by/)).toBeNull();
+  });
+
+  it('Given a bill in the next week, When another month opens, Then nothing is said about it', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [internet] });
+
+    // When
+    open('budget/2026-11');
+    await screen.findByText('ready to assign');
+
+    // Then
+    expect(screen.queryByText(/^Due by/)).toBeNull();
+  });
+});

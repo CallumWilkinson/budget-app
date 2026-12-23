@@ -15,6 +15,13 @@ export function thisMonth(): string {
   return today().slice(0, 7);
 }
 
+export function addDays(date: string, count: number): string {
+  const day = new Date(date);
+  day.setUTCDate(day.getUTCDate() + count);
+
+  return day.toISOString().slice(0, 10);
+}
+
 export function addMonths(month: string, count: number): string {
   const date = new Date(`${month}-01T00:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + count);
