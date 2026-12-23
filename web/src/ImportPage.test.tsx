@@ -136,9 +136,10 @@ describe('importing a bank’s file', () => {
     const cinema = { ...aldi, id: 'r3', envelopeId: null };
     const old = { ...pay, id: 'r4', status: 'BeforeOpening' };
     const twice = { ...aldi, id: 'r5', status: 'AlreadyThere' };
+    const matched = { ...aldi, id: 'r6', status: 'BeforeCorrection' };
 
     // When
-    await readFile(aldi, pay, cinema, old, twice);
+    await readFile(aldi, pay, cinema, old, twice, matched);
 
     // Then
     expect(
@@ -154,6 +155,7 @@ describe('importing a bank’s file', () => {
       ['Sat, 5 Dec', 'Choose an envelope'],
       ['Sat, 5 Dec · From before this account was opened', 'Leave out'],
       ['Sat, 5 Dec · Looks like it’s already there', 'Leave out'],
+      ['Sat, 5 Dec · May be part of when you matched the bank', 'Leave out'],
     ]);
   });
 

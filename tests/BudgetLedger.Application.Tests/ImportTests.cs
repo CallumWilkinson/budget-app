@@ -29,7 +29,6 @@ public sealed class ImportTests : ApplicationTestBase
     [InlineData(EntryKind.Refund, "+5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Spending, "-5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Transfer, "-5.00", ImportStatus.AlreadyThere)]
-    [InlineData(EntryKind.Correction, "+5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Income, "-5.00", ImportStatus.New)]
     public async Task Given_AnEntryOfEachKind_When_ALineIsPreviewed_Then_ItMatchesOnlyMoneyGoingTheSameWay(EntryKind kind, string amount, ImportStatus expected)
     {
@@ -42,6 +41,23 @@ public sealed class ImportTests : ApplicationTestBase
 
         // Then
         rows.Single().Status.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Given_ACorrectedBalance_When_LinesFromAroundThatDayArePreviewed_Then_EarlierOnesMayAlreadyBeIncluded()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var otherAccount = await OpenAccountAsync("Savings", 0m);
+        var correction = NewEntry(EntryKind.Correction, "", account);
+        var elsewhere = NewEntry(EntryKind.Correction, "", otherAccount) with { Date = FirstOfMarch };
+        var coffee = NewEntry(EntryKind.Income, "Typed in", account) with { Amount = new Money(7_00) };
+
+        // When
+        var rows = await PreviewImportAsync(account, "31/01/2026,+5.00,A\n01/02/2026,+5.00,B\n01/02/2026,+7.00,C\n02/02/2026,+5.00,D", correction, elsewhere, coffee);
+
+        // Then
+        rows.Select(row => row.Status).Should().Equal(ImportStatus.BeforeCorrection, ImportStatus.BeforeCorrection, ImportStatus.AlreadyThere, ImportStatus.New);
     }
 
     [Fact]

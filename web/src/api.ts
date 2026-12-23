@@ -41,7 +41,7 @@ export interface BankRow {
   date: string;
   amount: number;
   description: string;
-  status: 'New' | 'AlreadyThere' | 'BeforeOpening';
+  status: 'New' | 'AlreadyThere' | 'BeforeOpening' | 'BeforeCorrection';
   envelopeId: string | null;
 }
 

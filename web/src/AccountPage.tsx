@@ -53,7 +53,10 @@ function Details({ account }: { account: Account }) {
             )
           }
         >
-          <BalanceFields owes={account.balance < 0} />
+          <BalanceFields
+            key={String(account.balance < 0)}
+            owes={account.balance < 0}
+          />
         </ActionForm>
       </section>
       <section className="card">

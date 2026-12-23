@@ -705,6 +705,23 @@ describe('accounts', () => {
     expect((await saved(sent))[0]?.body).toEqual({ balance: -6200 });
   });
 
+  it('Given a card that owed money, When it holds money after a correction, Then the next one starts from that', async () => {
+    // Given
+    const card = { ...everyday, balance: -5000 };
+    serve({ 'GET accounts': [card] });
+    open('account/a1');
+    await fill('This account', 'no');
+    await fill('How much', '20');
+    serve({ 'GET accounts': [{ ...card, balance: 2000 }] });
+
+    // When
+    await press('Match the bank');
+    await screen.findByText('$20.00');
+
+    // Then
+    expect(screen.getByLabelText('This account')).toHaveValue('no');
+  });
+
   it('Given an account, When renamed, Then the new name is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [everyday] });
