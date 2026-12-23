@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import {
   ask,
+  get,
   Problem,
   send,
   type Account,
   type BankRow,
+  type Bill,
   type Budget,
 } from './api';
 import { Choice } from './Choice';
@@ -26,21 +28,24 @@ const warnings = {
 
 export function ImportPage({ accountId }: { accountId: string }) {
   const [file, setFile] = useState<File>();
-  const [rows, setRows] = useState<BankRow[]>();
+  const [found, setFound] = useState<{ rows: BankRow[]; bills: Bill[] }>();
 
   return (
     <main>
       <title>Import · Budget Ledger</title>
       <a href={`#/account/${accountId}`}>‹ Account</a>
       <h1>Import from your bank</h1>
-      {rows ? (
+      {found ? (
         <Load<Account[]> path="accounts">
           {(accounts) => (
             <Load<Budget> path={`budget/${thisMonth()}`}>
               {(budget) => (
                 <ChooseRows
                   accountId={accountId}
-                  rows={rows}
+                  rows={found.rows}
+                  bills={found.bills.filter(
+                    (each) => each.accountId === accountId,
+                  )}
                   budget={budget}
                   others={accounts.filter((each) => each.id !== accountId)}
                 />
@@ -68,12 +73,17 @@ export function ImportPage({ accountId }: { accountId: string }) {
                 );
               }
 
-              setRows(
-                await ask<BankRow[]>(`accounts/${accountId}/import/preview`, {
-                  csv: await file.text(),
-                  moneyOutIsPlus: read('money-out') === 'plus',
-                }),
-              );
+              setFound({
+                // Kept as they were, so that a bill that somebody else pays meanwhile isn’t paid twice.
+                bills: await get<Bill[]>('bills'),
+                rows: await ask<BankRow[]>(
+                  `accounts/${accountId}/import/preview`,
+                  {
+                    csv: await file.text(),
+                    moneyOutIsPlus: read('money-out') === 'plus',
+                  },
+                ),
+              });
             }}
           >
             <Field
@@ -103,11 +113,13 @@ export function ImportPage({ accountId }: { accountId: string }) {
 function ChooseRows({
   accountId,
   rows,
+  bills,
   budget,
   others,
 }: {
   accountId: string;
   rows: BankRow[];
+  bills: Bill[];
   budget: Budget;
   others: Account[];
 }) {
@@ -122,7 +134,7 @@ function ChooseRows({
         button="Import"
         action={async (read) => {
           const chosen = rows
-            .map((row) => ({ ...row, ...destination(read(row.id)) }))
+            .map((row) => ({ ...row, ...destination(read(row.id), bills) }))
             .filter((row) => !row.isLeftOut);
 
           if (chosen.length === 0) {
@@ -145,7 +157,11 @@ function ChooseRows({
                   {row.similarOn &&
                     ` · Could be the one you have from ${dayName(row.similarOn)}`}
                 </small>
-                <select name={row.id} required defaultValue={firstChoice(row)}>
+                <select
+                  name={row.id}
+                  required
+                  defaultValue={firstChoice(row, bills)}
+                >
                   <option value="" disabled>
                     {row.similarOn
                       ? 'Is it the same one?'
@@ -155,6 +171,12 @@ function ChooseRows({
                     {row.similarOn ? 'Yes, leave it out' : 'Leave out'}
                   </option>
                   {row.amount > 0 && <option value="income">Income</option>}
+                  <BillChoices
+                    comesIn={row.amount > 0}
+                    bills={bills.filter(
+                      (bill) => !bill.envelopeId === row.amount > 0,
+                    )}
+                  />
                   <optgroup label={row.amount > 0 ? 'Refund to' : 'Spent from'}>
                     {budget.envelopes
                       .filter((each) => !each.isArchived)
@@ -186,13 +208,25 @@ function ChooseRows({
   );
 }
 
+function BillChoices({ comesIn, bills }: { comesIn: boolean; bills: Bill[] }) {
+  return (
+    bills.length > 0 && (
+      <optgroup label={comesIn ? 'Regular income' : 'Bills'}>
+        {bills.map((bill) => (
+          <option key={bill.id} value={`bill ${bill.id}`}>
+            {bill.name} ({comesIn ? 'regular income' : 'bill'})
+          </option>
+        ))}
+      </optgroup>
+    )
+  );
+}
+
 /** What is probably right, so that most lines need no tap. */
-function firstChoice({
-  status,
-  amount,
-  envelopeId,
-  similarOn,
-}: BankRow): string {
+function firstChoice(
+  { status, amount, envelopeId, similarOn, billId }: BankRow,
+  bills: Bill[],
+): string {
   if (status !== 'New') {
     return 'leave-out';
   }
@@ -202,6 +236,10 @@ function firstChoice({
     return '';
   }
 
+  if (bills.some((bill) => bill.id === billId)) {
+    return `bill ${String(billId)}`;
+  }
+
   if (amount > 0) {
     return 'income';
   }
@@ -209,12 +247,14 @@ function firstChoice({
   return envelopeId ? `envelope ${envelopeId}` : '';
 }
 
-function destination(choice: string) {
+function destination(choice: string, bills: Bill[]) {
   const [kind, id = null] = choice.split(' ');
+  const bill = bills.find((each) => each.id === id);
 
   return {
     isLeftOut: kind === 'leave-out',
     envelopeId: kind === 'envelope' ? id : null,
     otherAccountId: kind === 'account' ? id : null,
+    bill: bill && { id, due: bill.due },
   };
 }

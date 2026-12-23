@@ -9,7 +9,24 @@ const aldi = {
   status: 'New',
   envelopeId: 'e1',
   similarOn: null,
+  billId: null,
 };
+const gym = {
+  id: 'b1',
+  name: 'Gym',
+  due: '2026-12-07',
+  accountId: 'a1',
+  envelopeId: 'e1',
+};
+const salary = {
+  ...gym,
+  id: 'b2',
+  name: 'Salary',
+  due: '2026-12-04',
+  envelopeId: null,
+};
+const card = { ...gym, id: 'b3', name: 'Card fee', accountId: 'a2' };
+const withBills = { 'GET bills': [gym, salary, card] };
 const pay = {
   ...aldi,
   id: 'r2',
@@ -39,7 +56,15 @@ async function chooseFile(text = 'csv') {
 }
 
 async function readFile(...found: object[]) {
-  const sent = serve({ ...answers, 'POST accounts/a1/import/preview': found });
+  return readFileWith({}, ...found);
+}
+
+async function readFileWith(others: object, ...found: object[]) {
+  const sent = serve({
+    ...answers,
+    ...others,
+    'POST accounts/a1/import/preview': found,
+  });
   open('import/a1');
   await chooseFile();
   await rows();
@@ -271,6 +296,57 @@ describe('importing a bank’s file', () => {
         ],
       },
     });
+  });
+
+  it('Given bills, When lines are listed, Then each offers those of this account that go the same way', async () => {
+    // Given
+    await readFileWith(withBills, aldi, pay);
+
+    // When
+    const groups = [...document.querySelectorAll('optgroup')];
+
+    // Then
+    expect(
+      groups
+        .filter((group) => /^(Bills|Regular income)$/.test(group.label))
+        .map((group) => [group.label, group.textContent]),
+    ).toEqual([
+      ['Bills', 'Gym (bill)'],
+      ['Regular income', 'Salary (regular income)'],
+    ]);
+  });
+
+  it('Given a line that is probably for a bill, When imported without changes, Then it pays the bill that was due when the file was read', async () => {
+    // Given
+    const sent = await readFileWith(
+      withBills,
+      { ...aldi, billId: 'b1' },
+      { ...pay, billId: 'b2' },
+      { ...aldi, id: 'r3' },
+    );
+
+    // When
+    await press('Import');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      rows: [
+        { id: 'r1', envelopeId: null, bill: { id: 'b1', due: '2026-12-07' } },
+        { id: 'r2', envelopeId: null, bill: { id: 'b2', due: '2026-12-04' } },
+        { id: 'r3', envelopeId: 'e1' },
+      ],
+    });
+  });
+
+  it('Given a bill that was just added, When its line is listed, Then the usual envelope is chosen, not nothing', async () => {
+    // Given
+    const late = { ...aldi, billId: 'b9' };
+
+    // When
+    await readFileWith(withBills, late);
+
+    // Then
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Groceries');
   });
 
   it('Given an import, When it is saved, Then the activity shows', async () => {

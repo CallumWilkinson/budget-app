@@ -43,6 +43,23 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_ABill_When_TheLineThatPaidItIsImported_Then_ItIsDueAWeekLater()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var due = TodayInMelbourne();
+        await AddAsync(browser, "bills", new { name = "Rent", accountId = everyday, envelopeId = await CreateEnvelopeAsync(browser, "Home"), amount = 50_00, firstDue = due, every = "Weekly" });
+
+        // When
+        var row = (await PreviewAsync(browser, everyday, $"{due:dd/MM/yyyy},-50.00,AGENT")).Single();
+        await DoAsync(browser, $"accounts/{everyday}/import", new { rows = new[] { new { row.Id, row.Date, row.Amount, row.Description, bill = new { id = row.BillId, due } } } });
+
+        // Then
+        (await GetAsync<BillRow[]>(browser, "bills")).Single().Due.Should().Be(due.AddDays(7));
+    }
+
+    [Fact]
     public async Task Given_AnImportedFile_When_PreviewedAgain_Then_ItsLinesAreAlreadyThere()
     {
         // Given
