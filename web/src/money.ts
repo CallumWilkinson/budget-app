@@ -11,6 +11,14 @@ const wholeDollars = new Intl.NumberFormat('en-AU', {
   maximumFractionDigits: 0,
 });
 
+const thousandsOfDollars = new Intl.NumberFormat('en-AU', {
+  style: 'currency',
+  currency: 'AUD',
+  notation: 'compact',
+});
+
+const tooLongForAChart = 100_000_00;
+
 // Commas only where thousands go, so that "12,50" is never read as $1,250.
 const dollarsAndCents = /^-?\$?(\d{1,3}(,\d{3})+|\d{1,10})?(\.\d{1,2})?$/;
 
@@ -20,7 +28,10 @@ export function formatMoney(cents: number): string {
 
 /** For charts, where cents are only clutter. */
 export function formatDollars(cents: number): string {
-  return wholeDollars.format(cents / 100);
+  const format =
+    Math.abs(cents) < tooLongForAChart ? wholeDollars : thousandsOfDollars;
+
+  return format.format(cents / 100);
 }
 
 export function parseCents(text: string): number {

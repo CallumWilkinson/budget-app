@@ -1,4 +1,4 @@
-import { formatMoney, parseCents } from './money';
+import { formatDollars, formatMoney, parseCents } from './money';
 
 describe('money', () => {
   it('Given amounts in cents, When formatted, Then they read as Australian dollars', () => {
@@ -10,6 +10,17 @@ describe('money', () => {
 
     // Then
     expect(formatted).toEqual(['$1,234.56', '$0.00', '-$0.05']);
+  });
+
+  it('Given amounts for a chart, When formatted, Then they are whole dollars and short', () => {
+    // Given
+    const cents = [123456, 9999949, 12345600, -500];
+
+    // When
+    const formatted = cents.map(formatDollars);
+
+    // Then
+    expect(formatted).toEqual(['$1,235', '$99,999', '$123K', '-$5']);
   });
 
   it('Given the ways people type amounts, When read, Then each becomes exact cents', () => {

@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { fill, open, rows, serve } from './test-setup';
+import { fill, open, press, rows, serve } from './test-setup';
 
 describe('spending report', () => {
   const months = [
@@ -116,22 +116,11 @@ describe('looking back', () => {
 
     // When
     await fill('Day', '2026-12-04');
+    await press('Show');
 
     // Then
     expect(
       await screen.findByText('There were no accounts yet.'),
     ).toBeInTheDocument();
-  });
-
-  it('Given a day, When the date is cleared, Then the day stays', async () => {
-    // Given
-    serve({ 'GET history/2026-12-05': past });
-    open('history/2026-12-05');
-
-    // When
-    await fill('Day', '');
-
-    // Then
-    expect(window.location.hash).toBe('#/history/2026-12-05');
   });
 });

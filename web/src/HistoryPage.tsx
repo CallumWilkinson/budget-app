@@ -1,3 +1,4 @@
+import { ActionForm } from './ActionForm';
 import type { PastDay } from './api';
 import { today } from './dates';
 import { Field } from './Field';
@@ -15,18 +16,23 @@ export function HistoryPage({ day }: { day: string }) {
         See everything as it was at the end of a day. Anything added or undone
         since then doesn’t count.
       </p>
-      <Field
-        label="Day"
-        type="date"
-        max={today()}
-        value={day}
-        onChange={(event) => {
-          // Clearing the date would leave nothing to look at.
-          if (event.target.value) {
-            goTo(`history/${event.target.value}`);
-          }
+      <ActionForm
+        button="Show"
+        action={(read) => {
+          goTo(`history/${read('day')}`);
+
+          return Promise.resolve();
         }}
-      />
+      >
+        <Field
+          key={day}
+          label="Day"
+          name="day"
+          type="date"
+          max={today()}
+          defaultValue={day}
+        />
+      </ActionForm>
       <Load<PastDay> path={`history/${day}`}>
         {({ accounts, budget }) =>
           accounts.length === 0 ? (

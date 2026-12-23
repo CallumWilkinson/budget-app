@@ -99,3 +99,20 @@ test('Given saved money, When the person signs out and back in, Then it is still
   // Then
   await expect(page.getByRole('listitem')).toHaveText('Everyday$1,000.00');
 });
+
+test('Given an account opened today, When looking back to a typed earlier day, Then there were no accounts yet', async ({
+  page,
+}) => {
+  // Given
+  await signUp(page);
+  await openAccount(page, 'Everyday', '100.00');
+  await page.getByRole('link', { name: 'Budget', exact: true }).click();
+  await page.getByRole('link', { name: 'Look back to a date' }).click();
+
+  // When
+  await page.getByLabel('Day').pressSequentially('10042025');
+  await page.getByRole('button', { name: 'Show' }).click();
+
+  // Then
+  await expect(page.getByText('There were no accounts yet.')).toBeVisible();
+});
