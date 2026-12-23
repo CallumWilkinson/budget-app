@@ -32,6 +32,7 @@ const signedOut = new BroadcastChannel('signed-out');
 
 export function App() {
   const queries = useQueryClient();
+  const [page] = useRoute();
   const { data: person, error } = useQuery({
     queryKey: ['auth/me'],
     queryFn: getPerson,
@@ -62,7 +63,7 @@ export function App() {
   return (
     <main className="sign-in">
       {error && <p role="alert">{error.message}</p>}
-      {person === null && <SignIn />}
+      {person === null && <SignIn key={page} />}
       {person === undefined && !error && <p className="muted">Loading…</p>}
     </main>
   );

@@ -64,6 +64,21 @@ describe('sharing a budget', () => {
     ).toBeInTheDocument();
   });
 
+  it('Given the sign-in page is already open, When an invite is opened there, Then it asks for a new account', async () => {
+    // Given
+    serve({ 'GET auth/me': refusal(401) });
+    open();
+    await screen.findByLabelText('Password');
+
+    // When
+    window.location.hash = '#/join/SEALED';
+
+    // Then
+    expect(
+      await screen.findByRole('button', { name: 'Create account' }),
+    ).toBeInTheDocument();
+  });
+
   it('Given an invite, When somebody new creates an account, Then the invite is sent with it', async () => {
     // Given
     const sent = serve({ 'GET auth/me': refusal(401) });

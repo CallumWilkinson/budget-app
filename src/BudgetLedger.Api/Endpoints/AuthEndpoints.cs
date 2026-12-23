@@ -39,7 +39,7 @@ public static class AuthEndpoints
 
         if (household is not { } householdId)
         {
-            return Refuse("That invite was already used or is older than a week. Ask for a new one.");
+            return Refuse("That invite doesn't work any more. Ask for a new one.");
         }
 
         var user = new User { UserName = newUser.Email, HouseholdId = householdId };

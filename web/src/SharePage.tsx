@@ -26,7 +26,8 @@ export function SharePage() {
       <section className="card">
         <p>
           Invite somebody you live with. They will see and change everything you
-          can. A link works once, for a week.
+          can. A link works for a week. As soon as somebody joins, every link
+          you made stops working.
         </p>
         {link ? (
           <ActionForm
