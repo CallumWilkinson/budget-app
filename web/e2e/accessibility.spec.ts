@@ -42,7 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
     await check('Choose a bank file');
     await page.getByRole('button', { name: 'Read the file' }).click();
-    await page.getByRole('combobox').waitFor();
+    await page.getByRole('button', { name: 'Import', exact: true }).waitFor();
     await check('Import');
     await createEnvelope(page, 'Groceries', '20.00');
     await check('Envelope');

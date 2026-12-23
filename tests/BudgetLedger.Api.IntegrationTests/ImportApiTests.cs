@@ -90,6 +90,20 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_ACardFileThatShowsMoneyOutWithoutAMinus_When_PreviewedThatWay_Then_SpendingIsMoneyOut()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var card = await OpenAccountAsync(browser, "Card", 0);
+
+        // When
+        var preview = await PreviewAsync(browser, card, "05/01/2026,12.50,Aldi", moneyOutIsPlus: true);
+
+        // Then
+        preview.Select(row => row.Amount).Should().Equal(-12_50);
+    }
+
+    [Fact]
     public async Task Given_AFileThatIsNotFromABank_When_Previewed_Then_TheReasonIsGiven()
     {
         // Given
@@ -103,9 +117,9 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "That doesn't look like a bank's CSV file. It needs a date, an amount and a description."));
     }
 
-    private static async Task<ImportRow[]> PreviewAsync(HttpClient browser, Guid account, string csv)
+    private static async Task<ImportRow[]> PreviewAsync(HttpClient browser, Guid account, string csv, bool moneyOutIsPlus = false)
     {
-        using var response = await SendAsync(browser, $"accounts/{account}/import/preview", new { csv });
+        using var response = await SendAsync(browser, $"accounts/{account}/import/preview", new { csv, moneyOutIsPlus });
 
         return await ReadAsync<ImportRow[]>(response);
     }

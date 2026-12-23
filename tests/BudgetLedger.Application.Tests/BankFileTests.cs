@@ -116,6 +116,37 @@ public sealed class BankFileTests
         rows.Should().Equal(new BankRow(FifthOfMarch, Money.FromDollars(-1m), "Aldi"));
     }
 
+    [Theory]
+    [InlineData("05/03/2026,12.50,Aldi\n05/03/2026,-40.00,Payment")]
+    [InlineData("05/03/2026,12.50,Aldi\n05/03/2026,(40.00),Payment")]
+    [InlineData("Date,Description,Debit,Credit\n05/03/2026,Aldi,12.50,\n05/03/2026,Payment,,40.00")]
+    public void Given_ACardFileThatShowsMoneyOutWithoutAMinus_When_ReadThatWay_Then_SpendingIsMoneyOut(string csv)
+    {
+        // Given
+        const bool MoneyOutIsPlus = true;
+
+        // When
+        var rows = BankFile.Read(csv, MoneyOutIsPlus);
+
+        // Then
+        rows.Should().Equal(
+            new BankRow(FifthOfMarch, Money.FromDollars(-12.50m), "Aldi"),
+            new BankRow(FifthOfMarch, Money.FromDollars(40m), "Payment"));
+    }
+
+    [Fact]
+    public void Given_OnlySpendingWithoutSigns_When_ReadAsMoneyOutWithoutAMinus_Then_ItIsMoneyOut()
+    {
+        // Given
+        const string Csv = "05/03/2026,12.50,Aldi";
+
+        // When
+        var rows = BankFile.Read(Csv, moneyOutIsPlus: true);
+
+        // Then
+        rows.Should().Equal(new BankRow(FifthOfMarch, Money.FromDollars(-12.50m), "Aldi"));
+    }
+
     [Fact]
     public void Given_UntidyDescriptions_When_Read_Then_SpacesAreTidiedAndLongOnesAreCut()
     {

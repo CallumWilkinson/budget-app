@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { open, press, refusal, rows, saved, serve } from './test-setup';
+import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
 
 const aldi = {
   id: 'r1',
@@ -86,7 +86,29 @@ describe('importing a bank’s file', () => {
       {
         method: 'POST',
         path: 'accounts/a1/import/preview',
-        body: { csv: '05/12/2026,-12.50,Aldi' },
+        body: { csv: '05/12/2026,-12.50,Aldi', moneyOutIsPlus: false },
+      },
+    ]);
+  });
+
+  it('Given a card’s file that shows money out without a minus, When it is read that way, Then the server is told', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'POST accounts/a1/import/preview': [],
+    });
+    open('import/a1');
+
+    // When
+    await fill('How this file shows money out', 'plus');
+    await chooseFile('05/12/2026,12.50,Aldi');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'accounts/a1/import/preview',
+        body: { csv: '05/12/2026,12.50,Aldi', moneyOutIsPlus: true },
       },
     ]);
   });
