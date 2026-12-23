@@ -2,14 +2,14 @@
 
 An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
 
-It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/spec.md](docs/spec.md) for the full brief.
+It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/how-it-was-built.md](docs/how-it-was-built.md) for how that works, and [docs/spec.md](docs/spec.md) for the full brief.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    phone["Phone browser"] --> web["Web app<br/>React + TypeScript + Vite<br/>(nginx)"]
-    web -- "/api, /health" --> api["Api<br/>ASP.NET Core minimal APIs"]
+    phone["Phone browser<br/>React + TypeScript"] --> proxy["Fly.io's proxy<br/>(nginx locally)"]
+    proxy --> api["Api<br/>ASP.NET Core minimal APIs,<br/>also serves the web pages"]
 
     subgraph backend["Backend (.NET 10)"]
         api --> infra["Infrastructure<br/>PostgreSQL, Marten, health checks"]
@@ -56,7 +56,7 @@ You need Docker.
 docker compose up --build
 ```
 
-Then open http://localhost:8080. The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
+Then open http://localhost:8080. To put it on the internet, see [docs/launch.md](docs/launch.md). The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
 
 To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
 
@@ -80,4 +80,4 @@ docs/      spec, ADRs and repository settings
 1. Domain: accounts, categories and monthly budgets as events (done)
 2. API and persistence: Marten, projections, endpoints, sign-in (done)
 3. Frontend: accounts, quick-add transaction, month view, move money (done)
-4. Showcase: bank CSV import, "as of" history view, spending report, Fly.io deploy
+4. Showcase: bank CSV import, "as of" history view, spending report (done); Fly.io deploy (ready, see [docs/launch.md](docs/launch.md))

@@ -1,0 +1,59 @@
+# How it was built
+
+Budget Ledger was written by AI agents (Claude Code), directed by Callum Wilkinson, a software engineering student, mostly from a phone. Callum chose what to build and approved the rules, and didn't review the code line by line. This page explains how that can work, and where it still falls short.
+
+## The idea: check the result, not the author
+
+Reading every line is the usual safety net for code. Here the safety net is a set of automated gates that every change must pass before it is merged. An agent can't argue with a gate, get tired of it or forget it.
+
+1. **Agree on the outcome.** Each milestone lists what should be true when it is done, in plain English.
+2. **Test the behaviour.** The agent turns those points into tests that read as sentences: given this, when that happens, then this is the result.
+3. **Run the gates.** `scripts/check.sh` runs the same checks on a computer and in GitHub Actions.
+4. **Get a second opinion.** A fresh agent, which hasn't seen the first one's reasoning, writes down what it expects and then compares it with the change.
+5. **Merge only what was checked.** A script merges one exact commit, and only when its checks passed. A separate alarm looks at main afterwards.
+
+## The gates
+
+The [README](../README.md#quality-gates) lists them all. These do the most work:
+
+- **Mutation testing** makes small mistakes in the code on purpose and expects a test to fail for each one. It measures whether the tests would notice a bug, which coverage alone can't.
+- **Random money tests** take thousands of random budgeting actions and check that no cent ever appears or vanishes.
+- **Architecture tests** stop the money rules from depending on the database, the web or the clock.
+- **End-to-end tests** use the finished app in a phone-sized browser, and check every screen for accessibility problems in light and dark mode.
+
+The gates are frozen. An agent that wants to change one needs Callum's own approval on GitHub, so it can't get past a failing check by weakening it.
+
+## Do the gates work? Planted bugs
+
+For each milestone, an agent opened a pull request with a realistic mistake in it and no hint in the tests. None was merged.
+
+| Milestone | The mistake | What happened |
+| --- | --- | --- |
+| 1. Money rules | Overspending is forgotten at the end of the month | Caught by 3 tests, 2 of them random money tests ([#52](https://github.com/callumwilkinson/budget-app/pull/52)) |
+| 2. API and saved data | The activity list shows every household's entries | Caught by 4 tests against a real database ([#53](https://github.com/callumwilkinson/budget-app/pull/53)) |
+| 3. Web app | In the morning, the app fills in yesterday's date | Caught by the test for exactly that moment ([#54](https://github.com/callumwilkinson/budget-app/pull/54)) |
+| 4. Bank import | A transfer isn't recognised in the second account's file, so it would be counted twice | Caught by the test that previews such a transfer ([#55](https://github.com/callumwilkinson/budget-app/pull/55)) |
+
+## What the second opinion found
+
+Fresh reviewers found real problems that every gate had passed. Some examples:
+
+- After one person signed out, the next person on the same phone could briefly see the first one's money.
+- Money going out was read as money coming in for one kind of bank file.
+- Many password guesses sent at the same moment got past the limit on wrong passwords.
+- Typing a date showed the wrong days along the way.
+
+Each became a fix with a test. This is the strongest argument for keeping a reviewer as well as the gates: tests only check what somebody thought of.
+
+## How the app works
+
+Nothing is ever overwritten. The app saves what happened, such as "$50 assigned to Groceries", and works out every balance by replaying those events. That is called event sourcing, and it makes two features cheap: undoing a mistake keeps an honest history, and **Look back** shows the budget as it stood on any day by stopping the replay there.
+
+The code is in four layers that only depend inwards. [The decision records](adr) explain each choice and what it costs.
+
+## What didn't go smoothly
+
+- **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time.
+- **The automatic review comment is unreliable.** It sometimes finishes without saying anything, so a fresh agent's review stands in for it.
+- **GitHub can't lock the main branch.** That needs a paid plan for a private repository, so the merge script refuses unchecked changes and the alarm reports any that get past it, but nothing stops them at the door.
+- **Gates can't judge taste.** They can't tell whether a screen is pleasant or a feature is worth having. That is still a person's job.

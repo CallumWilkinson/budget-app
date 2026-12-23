@@ -5,6 +5,9 @@ using BudgetLedger.Infrastructure.Users;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -46,6 +49,10 @@ public static class DependencyInjection
             .AddUserStore<MartenUserStore>()
             .AddClaimsPrincipalFactory<HouseholdClaims>()
             .AddSignInManager();
+
+        services.AddDataProtection().SetApplicationName("budget-ledger");
+        services.AddSingleton<IXmlRepository, PostgresKeyRepository>();
+        services.AddOptions<KeyManagementOptions>().Configure<IXmlRepository>((options, keys) => options.XmlRepository = keys);
 
         return services;
     }
