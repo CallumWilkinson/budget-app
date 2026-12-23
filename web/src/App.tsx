@@ -16,6 +16,7 @@ import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
+import { SharePage } from './SharePage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
 
@@ -136,6 +137,17 @@ function Page({
       return <SpendingPage month={monthOf(first)} />;
     case 'history':
       return <HistoryPage day={first ?? today()} />;
+    case 'share':
+      return <SharePage />;
+    case 'join':
+      return (
+        <main>
+          <p>
+            This invite is for somebody new. To use it yourself, sign out, open
+            it again and create a new account.
+          </p>
+        </main>
+      );
     case 'envelope':
       return <EnvelopePage id={String(first)} month={monthOf(second)} />;
     default:

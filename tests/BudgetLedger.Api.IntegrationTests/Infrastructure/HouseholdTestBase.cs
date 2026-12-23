@@ -31,6 +31,14 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         return browser;
     }
 
+    protected static async Task<string> InviteAsync(HttpClient browser)
+    {
+        using var response = await SendAsync(browser, "household/invite", new { });
+        var created = await ReadAsync<InviteRow>(response);
+
+        return created.Invite;
+    }
+
     protected static Task<HttpResponseMessage> SendAsync(HttpClient browser, string path, object body) =>
         browser.PostAsJsonAsync(new Uri($"/api/{path}", UriKind.Relative), body);
 
@@ -101,6 +109,8 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
 
         return response.StatusCode;
     }
+
+    private sealed record InviteRow(string Invite);
 
     private sealed record CreatedRow(Guid Id);
 
