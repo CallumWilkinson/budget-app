@@ -12,7 +12,7 @@ The owner ran a second project, a browser fishing game, with a different AI assi
 Adopt what closes a gap found here:
 
 - Checks that ran nothing fail, tests that can't fail are refused, and removing a test needs a written reason.
-- The specification and the architecture tests are frozen, and an approval covers only the commits it was given for.
+- The specification and the architecture tests are frozen, and an approval covers only the commits it was given for and must be Callum's own tap.
 - The workflow files are checked for mistakes and unsafe settings.
 - `scripts/merge_pr.sh` merges only the exact commit that passed, on top of all of main.
 - The working rules in `CLAUDE.md` on planning, reviewing and merging.

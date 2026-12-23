@@ -50,6 +50,6 @@ if [[ -z $changed ]]; then
 elif [[ $approved == true ]]; then
   printf 'Frozen files changed, approved by the gates-approved label:\n%s\n' "$changed"
 else
-  printf '::error::These frozen quality-gate files changed without approval. Add the gates-approved label, or remove it and add it again if commits were pushed after it:\n%s\n' "$changed"
+  printf '::error::These frozen quality-gate files changed without approval. Callum has to add the gates-approved label on github.com, and add it again after any later push:\n%s\n' "$changed"
   exit 1
 fi
