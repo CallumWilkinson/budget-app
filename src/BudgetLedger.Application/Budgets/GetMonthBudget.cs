@@ -19,7 +19,9 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
             .Where(envelope => !envelope.IsArchived || HasAnyMoney(envelope))
             .ToList();
 
-        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), envelopes);
+        var sameAsLastMonth = ledger.SameAsLastMonth(month).Aggregate(Money.Zero, (total, last) => total + last.Amount);
+
+        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, envelopes);
     }
 
     private static EnvelopeBudget Describe(Ledger ledger, Envelope envelope, DateOnly month)

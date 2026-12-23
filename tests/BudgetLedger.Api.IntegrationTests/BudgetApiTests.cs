@@ -197,4 +197,20 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
             .Concat((await GetAsync<BudgetRow>(browser, "budget/2026-01")).Envelopes.Select(envelope => envelope.Name)))
             .Should().Be("Bills, Food");
     }
+
+    [Fact]
+    public async Task Given_AFilledMonth_When_TheNextGetsTheSame_Then_ItsEnvelopesAreFilled()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await DoAsync(browser, "budget/2026-01/assign", new { envelopeId = groceries, amount = 30_00 });
+
+        // When
+        await DoAsync(browser, "budget/2026-02/same-as-last-month", new { });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-02")).Unassigned.Should().Be(40_00);
+    }
 }

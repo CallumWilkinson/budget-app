@@ -29,6 +29,36 @@ public sealed class BudgetTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_TwoEnvelopesFilledInJanuary_When_FebruaryIsRead_Then_ItSaysWhatTheSameAgainTakes()
+    {
+        // Given
+        await OpenAccountAsync("Everyday", 100m);
+        await Budgets.AssignAsync(Household, await CreateEnvelopeAsync("Groceries"), OpeningDay, new Money(900), CancellationToken.None);
+        await Budgets.AssignAsync(Household, await CreateEnvelopeAsync("Fun"), OpeningDay, new Money(200), CancellationToken.None);
+
+        // When
+        var budget = await GetMonthBudgetAsync(February);
+
+        // Then
+        budget.SameAsLastMonth.Should().Be(new Money(1100));
+    }
+
+    [Fact]
+    public async Task Given_AnEnvelopeFilledInJanuary_When_FebruaryGetsTheSame_Then_ThatIsSaved()
+    {
+        // Given
+        await OpenAccountAsync("Everyday", 100m);
+        var groceries = await CreateEnvelopeAsync("Groceries");
+        await Budgets.AssignAsync(Household, groceries, OpeningDay, new Money(900), CancellationToken.None);
+
+        // When
+        await Budgets.AssignSameAsLastMonthAsync(Household, February, CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new MoneyAssigned(groceries, February, new Money(900)));
+    }
+
+    [Fact]
     public async Task Given_LeftoversFromJanuary_When_FebruaryIsRead_Then_EveryColumnAddsUp()
     {
         // Given
@@ -46,6 +76,7 @@ public sealed class BudgetTests : ApplicationTestBase
         budget.Should().BeEquivalentTo(new MonthBudget(
             Unassigned: new Money(8500),
             CanAssign: new Money(8500),
+            SameAsLastMonth: Money.Zero,
             [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false)]));
     }
 
