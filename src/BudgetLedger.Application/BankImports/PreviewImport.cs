@@ -12,6 +12,9 @@ namespace BudgetLedger.Application.BankImports;
 /// <param name="clock">Makes the IDs of the rows.</param>
 public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, TimeProvider clock)
 {
+    /// <summary>A bank often dates a purchase a few days after it was made, and people may type it in late.</summary>
+    private static readonly int[] DaysApart = [-1, 1, -2, 2, -3, 3];
+
     public async Task<IReadOnlyList<ImportPreviewRow>> ExecuteAsync(Guid householdId, Guid accountId, string csv, bool moneyOutIsPlus, CancellationToken cancellationToken)
     {
         var rows = BankFile.Read(csv, moneyOutIsPlus);
@@ -26,7 +29,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         // A correction stands for any number of the bank's lines, so it can't be matched with one.
         var alreadyThere = inAccount
             .Where(entry => entry.Kind is not EntryKind.Correction)
-            .GroupBy(entry => (entry.Date, Amount: ChangeTo(accountId, entry)))
+            .GroupBy(entry => (Day: entry.Date.DayNumber, Amount: ChangeTo(accountId, entry)))
             .ToDictionary(same => same.Key, same => same.Count());
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
         var lastEnvelopes = recorded
@@ -34,15 +37,20 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .DistinctBy(entry => entry.Description, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(entry => entry.Description, entry => entry.EnvelopeId, StringComparer.OrdinalIgnoreCase);
 
-        return rows
+        var preview = rows
             .Select(row => new ImportPreviewRow(
                 clock.NewId(),
                 row.Date,
                 row.Amount,
                 row.Description,
                 StatusOf(row),
-                row.Amount.IsNegative ? lastEnvelopes.GetValueOrDefault(row.Description) : null))
+                row.Amount.IsNegative ? lastEnvelopes.GetValueOrDefault(row.Description) : null,
+                SimilarOn: null))
             .ToList();
+
+        MarkSimilar(preview, alreadyThere);
+
+        return preview;
 
         ImportStatus StatusOf(BankRow row)
         {
@@ -51,18 +59,40 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 return ImportStatus.BeforeOpening;
             }
 
-            // Two coffees on one day are two entries, so each entry accounts for only one line.
-            var key = (row.Date, row.Amount);
-            var left = alreadyThere.GetValueOrDefault(key);
-            alreadyThere[key] = left - 1;
-
-            if (left > 0)
+            if (TakeEntry(alreadyThere, row.Date.DayNumber, row.Amount))
             {
                 return ImportStatus.AlreadyThere;
             }
 
             return row.Date <= lastCorrection ? ImportStatus.BeforeCorrection : ImportStatus.New;
         }
+    }
+
+    private static void MarkSimilar(List<ImportPreviewRow> preview, Dictionary<(int Day, Money Amount), int> unmatched)
+    {
+        // Every line has had its chance at an entry on its own day, so each entry that is left goes to the nearest line.
+        foreach (var days in DaysApart)
+        {
+            for (var index = 0; index < preview.Count; index++)
+            {
+                var row = preview[index];
+                var day = row.Date.DayNumber + days;
+
+                if (row is { Status: ImportStatus.New, SimilarOn: null } && TakeEntry(unmatched, day, row.Amount))
+                {
+                    preview[index] = row with { SimilarOn = DateOnly.FromDayNumber(day) };
+                }
+            }
+        }
+    }
+
+    private static bool TakeEntry(Dictionary<(int Day, Money Amount), int> unmatched, int day, Money amount)
+    {
+        // Two coffees on one day are two entries, so each entry accounts for only one line.
+        var count = unmatched.GetValueOrDefault((day, amount));
+        unmatched[(day, amount)] = count - 1;
+
+        return count > 0;
     }
 
     private static Money ChangeTo(Guid accountId, Entry entry)

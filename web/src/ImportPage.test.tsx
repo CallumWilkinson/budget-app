@@ -8,6 +8,7 @@ const aldi = {
   description: 'Aldi',
   status: 'New',
   envelopeId: 'e1',
+  similarOn: null,
 };
 const pay = {
   ...aldi,
@@ -178,6 +179,36 @@ describe('importing a bank’s file', () => {
       ['Sat, 5 Dec · From before this account was opened', 'Leave out'],
       ['Sat, 5 Dec · Looks like it’s already there', 'Leave out'],
       ['Sat, 5 Dec · May be part of when you matched the bank', 'Leave out'],
+    ]);
+  });
+
+  it('Given a line like an entry from another day, When it is listed, Then it asks whether they are the same', async () => {
+    // Given
+    const late = { ...aldi, similarOn: '2026-12-03' };
+
+    // When
+    await readFile(late);
+
+    // Then
+    expect(
+      screen
+        .getByRole('combobox', { name: /from Thu, 3 Dec/ })
+        .querySelector('option:checked'),
+    ).toHaveTextContent('Is it the same one?');
+  });
+
+  it('Given a line that is the same as an entry, When it is left out, Then only the other lines are imported', async () => {
+    // Given
+    const late = { ...aldi, similarOn: '2026-12-03' };
+    const sent = await readFile(late, pay);
+    choose('Aldi', 'leave-out');
+
+    // When
+    await press('Import');
+
+    // Then
+    expect((await saved(sent)).map((each) => each.body)).toEqual([
+      { rows: [expect.objectContaining({ id: 'r2' })] },
     ]);
   });
 

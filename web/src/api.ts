@@ -77,6 +77,7 @@ export interface BankRow {
   description: string;
   status: 'New' | 'AlreadyThere' | 'BeforeOpening' | 'BeforeCorrection';
   envelopeId: string | null;
+  similarOn: string | null;
 }
 
 export interface MonthSpending {
