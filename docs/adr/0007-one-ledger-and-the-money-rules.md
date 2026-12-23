@@ -1,0 +1,33 @@
+# 7. One ledger, and the money rules it enforces
+
+- Status: Accepted
+- Date: 2026-12-23
+
+## Context
+
+The spec leaves some money rules open. Callum asked on 2026-12-23 for the milestones to go ahead without stopping for approval, so these are the ones the Milestone 1 plan recommended.
+
+ADR 0002 names accounts, categories and monthly budgets as separate aggregates. The most important rule reaches across all three: money in accounts = money in envelopes + unassigned money. Whether you can assign $50 depends on every account and every other envelope. With separate aggregates, two requests at the same moment could each pass their own check and spend the same $50.
+
+## Decision
+
+**One aggregate.** `Ledger` holds the household's accounts, envelopes (the spec's categories) and monthly budgets, and has one stream of events. Saving checks that nobody else changed that stream first.
+
+**Every change is a posting.** Each event that touches money becomes one or two postings to an account or an envelope. All balances are sums of postings, so nothing is stored twice and nothing can drift apart.
+
+**The money rules:**
+
+1. Leftover money stays in its envelope next month, and so does a shortfall.
+2. Overspending an envelope is allowed, because the purchase has already happened. Assigning, moving or taking back money that isn't there is refused.
+3. "There" includes later months: money that a later month already relies on can't be used twice, and pay can't be assigned in a month before it arrived.
+4. A credit card is an account that can go below zero. Money owed when it is added reduces unassigned money.
+5. A mistake is undone and recorded again. The history keeps both.
+6. Entries can't be in the future, or older than their account, because the opening balance already includes everything before it. Budgets can be set up to 12 months ahead.
+7. An account closes, and an envelope is archived, only at $0, this month and in every later month it is budgeted for. Entries in them can't be undone afterwards, so they stay at $0.
+
+## Consequences
+
+- The main rule can't be broken by two people using the app at once: the second request is checked again against the first one's result.
+- Every change replays the household's whole history. That is fast for one household's few thousand entries a year; a Marten snapshot is the next step if it ever isn't.
+- A wrong opening balance can't be undone yet, only corrected with another entry.
+- Random tests compare the ledger with a separate, simpler calculator after every step.

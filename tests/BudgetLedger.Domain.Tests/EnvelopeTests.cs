@@ -1,0 +1,155 @@
+using BudgetLedger.Domain.Events;
+
+namespace BudgetLedger.Domain.Tests;
+
+public sealed class EnvelopeTests : LedgerTestBase
+{
+    [Fact]
+    public void Given_NoEnvelopes_When_OneIsCreated_Then_ItIsListedWithATidyName()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        ledger.CreateEnvelope(Groceries, " Groceries ");
+
+        // Then
+        ledger.Envelopes.Should().Equal(new Envelope(Groceries, "Groceries"));
+    }
+
+    [Fact]
+    public void Given_ABlankName_When_EnvelopeIsCreated_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        var create = () => ledger.CreateEnvelope(Groceries, " ");
+
+        // Then
+        create.Should().Throw<RefusedException>().WithMessage("The name can't be blank.");
+    }
+
+    [Fact]
+    public void Given_ANameAlreadyInUse_When_AnotherEnvelopeTakesIt_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), Created(Fun)]);
+
+        // When
+        var rename = () => ledger.RenameEnvelope(Fun, "groceries");
+
+        // Then
+        rename.Should().Throw<RefusedException>().WithMessage("There is already one called groceries.");
+    }
+
+    [Fact]
+    public void Given_AnArchivedEnvelope_When_AnotherTakesItsName_Then_ItIsAccepted()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries)]);
+
+        // When
+        ledger.CreateEnvelope(Fun, "Groceries");
+
+        // Then
+        ledger.NewEvents.Should().Equal(new EnvelopeCreated(Fun, "Groceries"));
+    }
+
+    [Fact]
+    public void Given_AnEnvelope_When_Renamed_Then_TheNewNameIsListed()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries)]);
+
+        // When
+        ledger.RenameEnvelope(Groceries, "GROCERIES");
+
+        // Then
+        ledger.Envelopes.Should().Equal(new Envelope(Groceries, "GROCERIES"));
+    }
+
+    [Fact]
+    public void Given_AnArchivedEnvelope_When_Renamed_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries)]);
+
+        // When
+        var rename = () => ledger.RenameEnvelope(Groceries, "Food");
+
+        // Then
+        rename.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
+    }
+
+    [Fact]
+    public void Given_AnEmptyEnvelope_When_Archived_Then_ItIsMarkedArchived()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries), Created(Fun), Assigned(Fun, 5m, February)]);
+
+        // When
+        ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        ledger.Envelopes.Should().Equal(new Envelope(Fun, "Fun"), new Envelope(Groceries, "Groceries", IsArchived: true));
+    }
+
+    [Fact]
+    public void Given_AnEnvelopeWithMoneyInALaterMonth_When_Archived_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries), Assigned(Groceries, 5m, March)]);
+
+        // When
+        var archive = () => ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        archive.Should().Throw<RefusedException>().WithMessage("Groceries can only be archived when it holds $0.");
+    }
+
+    [Fact]
+    public void Given_AnEnvelopeThatIsOnlyEmptyFromNextMonth_When_Archived_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay(
+        [
+            Opened(Everyday, 100m), Created(Groceries), Assigned(Groceries, 5m, February), new MoneyTakenBack(Groceries, March, Dollars(5m)),
+        ]);
+
+        // When
+        var archive = () => ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        archive.Should().Throw<RefusedException>().WithMessage("Groceries can only be archived when it holds $0.");
+    }
+
+    [Fact]
+    public void Given_AnEnvelopeEmptiedThisMonth_When_Archived_Then_LastMonthsLeftoverDoesNotMatter()
+    {
+        // Given
+        var ledger = Ledger.Replay(
+        [
+            Opened(Everyday, 100m), Created(Groceries), Assigned(Groceries, 5m, January), new MoneyTakenBack(Groceries, February, Dollars(5m)),
+        ]);
+
+        // When
+        ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        ledger.NewEvents.Should().Equal(new EnvelopeArchived(Groceries));
+    }
+
+    [Fact]
+    public void Given_AnUnknownEnvelope_When_Archived_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        var archive = () => ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        archive.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
+    }
+}
