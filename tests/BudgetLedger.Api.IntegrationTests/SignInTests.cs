@@ -5,6 +5,8 @@ namespace BudgetLedger.Api.IntegrationTests;
 
 public sealed class SignInTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
 {
+    private const string _newPassword = "battery staple correct";
+
     private const string _refusal = "That email and password don't match, or there were too many tries. Wait 5 minutes and try again.";
 
     [Fact]
@@ -64,6 +66,54 @@ public sealed class SignInTests(PostgresApiFactory factory) : HouseholdTestBase(
 
         // Then
         (await GetStatusAsync(browser, "accounts")).Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Given_TwoDevices_When_ThePasswordIsChangedOnOne_Then_OnlyTheOtherIsSignedOut()
+    {
+        // Given
+        var email = NewEmail();
+        using var phone = await SignUpAsync(email);
+        using var laptop = NewBrowser();
+        await DoAsync(laptop, "auth/login", new { email, password = Password });
+
+        // When
+        await ChangePasswordAsync(phone, Password, _newPassword);
+
+        // Then
+        new[] { await GetStatusAsync(phone, "accounts"), await GetStatusAsync(laptop, "accounts") }
+            .Should().Equal(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Given_AChangedPassword_When_SigningInWithTheNewOne_Then_ItWorks()
+    {
+        // Given
+        var email = NewEmail();
+        using var phone = await SignUpAsync(email);
+        await ChangePasswordAsync(phone, Password, _newPassword);
+        using var laptop = NewBrowser();
+
+        // When
+        var status = await SendForStatusAsync(laptop, "auth/login", new { email, password = _newPassword });
+
+        // Then
+        status.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Theory]
+    [InlineData("wrong password here", _newPassword, "Incorrect password.")]
+    [InlineData(Password, "too short", "Passwords must be at least 12 characters.")]
+    public async Task Given_AMistake_When_ChangingThePassword_Then_ItIsRefusedWithTheReason(string current, string replacement, string reason)
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        var answer = await ChangePasswordAsync(browser, current, replacement);
+
+        // Then
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, reason));
     }
 
     [Fact]

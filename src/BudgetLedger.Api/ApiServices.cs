@@ -7,6 +7,7 @@ using BudgetLedger.Application.Envelopes;
 using BudgetLedger.Application.LookingBack;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Infrastructure;
+using BudgetLedger.Infrastructure.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 
@@ -49,7 +50,16 @@ public static class ApiServices
             // Other sites can't make a signed-in user's browser send requests here.
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.ExpireTimeSpan = TimeSpan.FromDays(30);
-            options.Events.OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync;
+            options.Events.OnValidatePrincipal = async context =>
+            {
+                var signIn = context.HttpContext.RequestServices.GetRequiredService<SignInManager<User>>();
+
+                // Checked on every request, so that changing the password signs out other devices at once.
+                if (await signIn.ValidateSecurityStampAsync(context.Principal) is null)
+                {
+                    context.RejectPrincipal();
+                }
+            };
             options.Events.OnRedirectToLogin = context => Answer(context.Response, StatusCodes.Status401Unauthorized);
             options.Events.OnRedirectToAccessDenied = context => Answer(context.Response, StatusCodes.Status403Forbidden);
         });

@@ -19,6 +19,8 @@ Milestone 2 saves ledgers in PostgreSQL and puts them behind sign-in. The spec a
 
 **Identity keeps its users in Marten.** Identity still hashes passwords, counts failed tries and locks an account for 5 minutes after 5 of them. Guesses for one email are checked one at a time, so sending many at once doesn't get past that. Its usual Entity Framework store would add a second way of saving data, and migrations full of generated code that our checks refuse. The small `MartenUserStore` replaces it.
 
+**Changing the password signs out every other device at once.** Each request checks that the cookie still belongs to the current password, which costs one small database read.
+
 **Marten 9, not 10.** Marten 10 needs a new major version of Npgsql, and major versions need Callum's approval.
 
 **API rules.** Money is sent as whole cents. A broken budget rule answers 422 with the reason in plain English. Every endpoint needs a signed-in user unless it opts out. The cookie is `SameSite=Strict` and unreadable to scripts, so other sites can't send requests as the user.

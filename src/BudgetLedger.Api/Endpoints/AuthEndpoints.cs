@@ -24,6 +24,7 @@ public static class AuthEndpoints
         var auth = api.MapGroup("/auth");
         auth.MapPost("/register", RegisterAsync).AllowAnonymous().RequireRateLimiting(SignInLimit.Name);
         auth.MapPost("/login", LogInAsync).AllowAnonymous().RequireRateLimiting(SignInLimit.Name);
+        auth.MapPut("/password", ChangePasswordAsync).RequireRateLimiting(SignInLimit.Name);
         auth.MapPost("/logout", (SignInManager<User> signIn) => signIn.SignOutAsync());
         auth.MapGet("/me", (ClaimsPrincipal user) => new SignedInUser(user.Identity!.Name!));
     }
@@ -47,7 +48,7 @@ public static class AuthEndpoints
 
         if (!result.Succeeded)
         {
-            return Refuse(string.Join(' ', result.Errors.Select(error => error.Description)));
+            return Refuse(result);
         }
 
         await signIn.SignInAsync(user, isPersistent: true);
@@ -71,6 +72,24 @@ public static class AuthEndpoints
             && (await signIn.PasswordSignInAsync(credentials.Email, credentials.Password, isPersistent: true, lockoutOnFailure: true)).Succeeded;
     }
 
+    private static async Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(NewPassword passwords, ClaimsPrincipal person, UserManager<User> users, SignInManager<User> signIn)
+    {
+        var user = (await users.GetUserAsync(person))!;
+        var result = await users.ChangePasswordAsync(user, passwords.Current, passwords.New);
+
+        if (!result.Succeeded)
+        {
+            return Refuse(result);
+        }
+
+        // Every other device is signed out, but not this one.
+        await signIn.RefreshSignInAsync(user);
+
+        return TypedResults.NoContent();
+    }
+
+    private static ProblemHttpResult Refuse(IdentityResult result) => Refuse(string.Join(' ', result.Errors.Select(error => error.Description)));
+
     private static ProblemHttpResult Refuse(string reason) => TypedResults.Problem(reason, statusCode: StatusCodes.Status422UnprocessableEntity);
 
     private static bool IsEmail(string text) =>
@@ -80,6 +99,8 @@ public static class AuthEndpoints
     internal sealed record Credentials(string Email, string Password);
 
     internal sealed record NewUser(string Email, string Password, string? Invite = null);
+
+    internal sealed record NewPassword(string Current, string New);
 
     internal sealed record SignedInUser(string Email);
 }

@@ -132,6 +132,27 @@ describe('signing in', () => {
     ]);
   });
 
+  it('Given somebody signed in, When they change their password, Then both passwords are sent', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('password');
+    await fill('Current password', 'correct horse battery');
+    await fill('New password (at least 12 characters)', 'battery staple too');
+
+    // When
+    await press('Change password');
+    await screen.findByText('Changed. Your other devices are signed out.');
+
+    // Then
+    expect(sent).toEqual([
+      {
+        method: 'PUT',
+        path: 'auth/password',
+        body: { current: 'correct horse battery', new: 'battery staple too' },
+      },
+    ]);
+  });
+
   it('Given the server can’t be reached, When the app opens, Then it says so', async () => {
     // Given
     serve({ 'GET auth/me': new Error('Network down') });
