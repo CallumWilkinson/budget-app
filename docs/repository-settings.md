@@ -1,4 +1,4 @@
-# Repository settings (one-time, about 2 minutes on a phone)
+# Repository settings and approvals
 
 The repository is private on GitHub's free plan, so GitHub can't lock `main` (see [ADR 0005](adr/0005-private-repository-on-free-plan.md)). These settings are the free ones worth turning on. They work in Safari on iPhone; if a page looks cramped, tap **aA** in the address bar and choose **Request Desktop Website**.
 
@@ -6,6 +6,15 @@ The repository is private on GitHub's free plan, so GitHub can't lock `main` (se
 
 1. Open https://github.com/callumwilkinson/budget-app/settings/security_analysis
 2. Turn on **Dependabot alerts** and **Dependabot security updates**.
+
+## Approve a change to the quality gates
+
+Claude asks you for this only when a PR changes the rules or checks themselves.
+
+1. Open the PR's link in Safari, signed in to GitHub.
+2. Under **Labels**, tap the gear and choose **gates-approved**. If it's already ticked, untick it and close the list, then open the list again and tick it.
+
+Your tap covers the PR as it is now. If Claude changes the PR afterwards, it will ask again.
 
 ## Tidy merges
 
