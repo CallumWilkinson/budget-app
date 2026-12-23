@@ -5,6 +5,7 @@ import { Field } from './Field';
 import { Load } from './Load';
 import { formatMoney } from './money';
 import { goTo } from './route';
+import { spentOn } from './usual';
 
 /** The server sends this many at most. */
 const most = 100;
@@ -52,11 +53,7 @@ export function FindPage({ text }: { text: string }) {
 }
 
 function Spent({ entries }: { entries: Entry[] }) {
-  const spent = entries.reduce(
-    (total, { kind, amount }) =>
-      total + (kind === 'Spending' ? amount : kind === 'Refund' ? -amount : 0),
-    0,
-  );
+  const spent = spentOn(entries);
 
   return spent > 0 && <p>You spent {formatMoney(spent)} on these.</p>;
 }
