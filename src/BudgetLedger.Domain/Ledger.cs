@@ -45,7 +45,11 @@ public sealed class Ledger
     /// <param name="envelopeId">The envelope to look at.</param>
     /// <param name="month">Any day in the month.</param>
     public Money EnvelopeBalance(Guid envelopeId, DateOnly month) =>
-        Total(UpToEndOf(month).Where(posting => posting.EnvelopeId == envelopeId));
+        new(UpToEndOf(month)
+            .Where(posting => posting.EnvelopeId == envelopeId)
+            .GroupBy(posting => FirstDayOf(posting.Date))
+            .OrderBy(each => each.Key)
+            .Aggregate(0L, (carriedOver, each) => Math.Max(carriedOver, 0) + Total(each).Cents));
 
     /// <summary>What was assigned to an envelope in one month, less what was taken back or moved out.</summary>
     /// <param name="envelopeId">The envelope to look at.</param>
