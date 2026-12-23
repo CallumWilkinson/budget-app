@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Fails when a pull request changes a frozen quality-gate file without Callum's approval,
-# shown by the "gates-approved" label, which only Callum applies (see CLAUDE.md).
+# shown by the "gates-approved" label (see CLAUDE.md). check_approval.py decides whether the label counts.
 # Usage: scripts/check_frozen_gates.sh <base-ref> <approved: true|false> [head-ref, default HEAD]
-# CI runs it twice: from the PR's copy (ci.yml) and from main's copy (frozen-gates.yml), so a PR that
-# edits this file or its list can't switch the check off.
+# frozen-gates.yml runs main's copy, so a PR that edits this file or its list can't switch the check off.
 set -euo pipefail
 
 base_ref=$1
@@ -51,6 +50,6 @@ if [[ -z $changed ]]; then
 elif [[ $approved == true ]]; then
   printf 'Frozen files changed, approved by the gates-approved label:\n%s\n' "$changed"
 else
-  printf '::error::These frozen quality-gate files changed without the gates-approved label:\n%s\n' "$changed"
+  printf '::error::These frozen quality-gate files changed without approval. Add the gates-approved label, or remove it and add it again if commits were pushed after it:\n%s\n' "$changed"
   exit 1
 fi

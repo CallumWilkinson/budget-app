@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # when the label was added
 
 jobs:
   frozen-gates:
@@ -31,8 +32,12 @@ jobs:
         env:
           BASE_REF: origin/${{ github.event.repository.default_branch }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'gates-approved') }}
-        run: scripts/check_frozen_gates.sh "$BASE_REF" "$APPROVED" "$HEAD_SHA"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          approved=$(python3 scripts/check_approval.py "$PR_NUMBER" "$HEAD_SHA" "$HEAD_BRANCH")
+          scripts/check_frozen_gates.sh "$BASE_REF" "$approved" "$HEAD_SHA"
       - name: Removed tests need a reason in the PR description
         env:
           BASE_REF: origin/${{ github.event.repository.default_branch }}
