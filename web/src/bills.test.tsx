@@ -710,6 +710,127 @@ describe('bills', () => {
     ).toHaveAttribute('href', '#/bills');
   });
 
+  const insurance = { ...internet, amount: 40000, due: '2027-04-10' };
+
+  /** What a yearly bill in April 2027 needs, when the envelope that pays it is like this. */
+  function toSaveFor(bill: object, envelope: object) {
+    const home = {
+      id: 'e1',
+      name: 'Home',
+      isArchived: false,
+      carriedOver: 0,
+      assigned: 0,
+    };
+
+    return {
+      ...answers,
+      'GET bills': [bill],
+      'GET budget/2026-12': {
+        ...budget,
+        envelopes: [{ ...home, goal: 0, goalBy: null, ...envelope }],
+      },
+    };
+  }
+
+  it('Given a bill in April, When it opens in December, Then it says what to put in for five months', async () => {
+    // Given
+    serve(toSaveFor(insurance, { carriedOver: 9999 }));
+
+    // When
+    open('bill/b1/2027-04-10');
+
+    // Then
+    expect(await screen.findByText(/has it ready/)).toHaveTextContent(
+      'With $60.01 a month, Home has it ready in April 2027.',
+    );
+  });
+
+  it('Given a bill in April, When saving up for it, Then that becomes the goal of its envelope', async () => {
+    // Given
+    const sent = serve(
+      toSaveFor(insurance, { goal: 5000, goalBy: '2026-12-01' }),
+    );
+    open('bill/b1/2027-04-10');
+
+    // When
+    await press('Make that Home’s goal');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'PUT',
+        path: 'envelopes/e1/goal',
+        body: { goal: 40000, by: '2027-04-01' },
+      },
+    ]);
+  });
+
+  it('Given an envelope that has the money already, When its bill opens, Then there is nothing to save up', async () => {
+    // Given
+    serve(toSaveFor(insurance, { carriedOver: 30000, assigned: 10000 }));
+
+    // When
+    open('bill/b1/2027-04-10');
+
+    // Then
+    expect(await appears('Save up for it')).toBe(false);
+  });
+
+  it('Given a goal for a later month, When a bill of its envelope opens, Then the goal is left alone', async () => {
+    // Given
+    serve(toSaveFor(insurance, { goal: 5000, goalBy: '2027-01-01' }));
+
+    // When
+    open('bill/b1/2027-04-10');
+
+    // Then
+    expect(await appears('Save up for it')).toBe(false);
+  });
+
+  it('Given a goal for every month, When a bill of its envelope opens, Then the goal is left alone', async () => {
+    // Given
+    serve(toSaveFor(insurance, { goal: 5000 }));
+
+    // When
+    open('bill/b1/2027-04-10');
+
+    // Then
+    expect(await appears('Save up for it')).toBe(false);
+  });
+
+  it('Given a bill of an archived envelope, When it opens, Then there is nothing to save up', async () => {
+    // Given
+    serve(toSaveFor(insurance, { isArchived: true }));
+
+    // When
+    open('bill/b1/2027-04-10');
+
+    // Then
+    expect(await appears('Save up for it')).toBe(false);
+  });
+
+  it('Given income in April, When it opens, Then there is nothing to save up', async () => {
+    // Given
+    serve(toSaveFor({ ...insurance, envelopeId: null }, {}));
+
+    // When
+    open('bill/b1/2027-04-10');
+
+    // Then
+    expect(await appears('Save up for it')).toBe(false);
+  });
+
+  it('Given a bill due this month, When it opens, Then there is no time to save up', async () => {
+    // Given
+    serve(toSaveFor(internet, {}));
+
+    // When
+    open('bill/b1/2026-12-31');
+
+    // Then
+    expect(await appears('Save up for it')).toBe(false);
+  });
+
   function withLeft(home: number, fun: number) {
     const envelope = { carriedOver: 0, assigned: 0, spent: 0, needs: 0 };
 
