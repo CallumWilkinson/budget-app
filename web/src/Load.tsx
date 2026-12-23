@@ -14,13 +14,11 @@ export function Load<T>({ path, children }: Props<T>) {
     queryFn: () => get<T>(path),
   });
 
-  if (data !== undefined) {
-    return children(data);
-  }
-
-  return error ? (
-    <p role="alert">{error.message}</p>
-  ) : (
-    <p className="muted">Loading…</p>
+  return (
+    <>
+      {error && <p role="alert">{error.message}</p>}
+      {data !== undefined && children(data)}
+      {data === undefined && !error && <p className="muted">Loading…</p>}
+    </>
   );
 }

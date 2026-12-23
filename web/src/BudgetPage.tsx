@@ -70,7 +70,7 @@ function ReadyToAssign({ budget }: { budget: Budget }) {
       <strong>{formatMoney(budget.canAssign)}</strong>
       <span>
         {budget.canAssign < 0
-          ? 'too much assigned: take some back'
+          ? 'short: more is owed or assigned than you have'
           : 'ready to assign'}
       </span>
       {usedLater > 0 && (

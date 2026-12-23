@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
 
 const everyday = {
@@ -144,6 +144,55 @@ describe('signing in', () => {
     );
   });
 
+  it('Given somebody signed out in another tab, When this one refreshes, Then it asks them to sign in', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday], 'GET entries/2026-12': refusal(401) });
+    open('accounts');
+    await screen.findByText('Everyday');
+
+    // When
+    window.location.hash = '#/activity';
+
+    // Then
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Given the connection drops, When signing out, Then no money is left on the screen', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    const lost = new Error('Network down');
+    serve({ 'GET auth/me': lost, 'GET accounts': lost });
+
+    // When
+    await press('Sign out');
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
+  it('Given somebody else signed in from another tab, When this one is looked at again, Then the first one’s money is gone', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    serve({
+      'GET auth/me': { email: 'somebody.else@example.com' },
+      'GET accounts': [],
+    });
+
+    // When
+    fireEvent(document, new Event('visibilitychange', { bubbles: true }));
+    await screen.findByText('$0.00');
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
   it('Given the server is slow, When the app opens, Then it says it is loading', () => {
     // Given
     vi.stubGlobal('fetch', () => new Promise(() => undefined));
@@ -261,6 +310,76 @@ describe('getting around', () => {
     );
   });
 
+  it('Given something already on screen, When it can’t be refreshed, Then it stays and says so', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    serve({ 'GET accounts': refusal(500) });
+
+    // When
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    await press('Add account');
+    const alert = await screen.findByRole('alert');
+
+    // Then
+    expect([alert.textContent, await rows()]).toEqual([
+      'Something went wrong. Try again.',
+      ['Everyday$1,000.00'],
+    ]);
+  });
+
+  it('Given the connection drops, When something is saved, Then it warns that it may have been saved', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'POST accounts': new Error('Network down') });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    await press('Add account');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The connection dropped, so this may already be done. Check before you try again.',
+    );
+  });
+
+  it('Given a form, When its button is tapped twice, Then it is saved once', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    const form = screen.getByLabelText('How much').closest('form');
+
+    // When
+    act(() => {
+      form?.requestSubmit();
+      form?.requestSubmit();
+    });
+
+    // Then
+    expect(await saved(sent)).toHaveLength(1);
+  });
+
+  it('Given a page scrolled down, When another page opens, Then it starts at the top', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'GET entries/2026-12': [] });
+    open('accounts');
+    await screen.findByRole('heading', { name: 'Accounts' });
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+
+    // When
+    window.location.hash = '#/activity';
+    await screen.findByText('Nothing recorded this month.');
+
+    // Then
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+  });
+
   it('Given the sign-in expired, When something is saved, Then it says to sign in again', async () => {
     // Given
     serve({ 'GET accounts': [], 'POST accounts': refusal(401) });
@@ -344,6 +463,23 @@ describe('accounts', () => {
     await fill('Name', 'Card');
     await fill('This account', 'yes');
     await fill('How much', '250.50');
+    await press('Add account');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      openingBalance: -25050,
+    });
+  });
+
+  it('Given a credit card, When what it owes is typed with a minus, Then it is still owed', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Card');
+    await fill('This account', 'yes');
+    await fill('How much', '-250.50');
     await press('Add account');
 
     // Then

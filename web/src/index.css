@@ -24,6 +24,11 @@ body {
   margin: 0;
 }
 
+/* Only groups the fields, so that they can all be switched off while saving. */
+form > fieldset {
+  display: contents;
+}
+
 #root {
   max-width: 30rem;
   margin: 0 auto;
@@ -31,6 +36,7 @@ body {
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: max(1rem, env(safe-area-inset-top)) 1rem
     calc(5.5rem + env(safe-area-inset-bottom));
@@ -102,6 +108,8 @@ dd {
 }
 
 .hero strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 2.25rem;
   line-height: 1.1;
 }
@@ -162,7 +170,7 @@ dd:last-child {
 .row,
 .entry > summary {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.25rem 1rem;
   align-items: center;
   min-height: 3.25rem;
@@ -186,6 +194,7 @@ dd:last-child {
 }
 
 .entry small {
+  overflow-wrap: anywhere;
   grid-column: 1 / -1;
 }
 
@@ -279,8 +288,9 @@ button,
   cursor: pointer;
 }
 
-/* Things people rarely want: signing out and undoing. */
-main:not(.sign-in) > form button,
+/* Things people rarely want: signing out, closing, archiving and undoing. */
+details + form button,
+details p + form button,
 .entry button {
   border: 1px solid var(--brand);
   color: var(--brand);

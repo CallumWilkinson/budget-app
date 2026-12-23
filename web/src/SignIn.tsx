@@ -1,22 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { send } from './api';
 import { Field } from './Field';
 
 export function SignIn() {
   const [isNew, setIsNew] = useState(false);
-  const queries = useQueryClient();
-
-  // Whoever signs in next on this phone must not see the last person's money.
-  useEffect(() => {
-    queries.removeQueries({
-      predicate: ({ queryKey }) => queryKey[0] !== 'auth/me',
-    });
-  }, [queries]);
 
   return (
-    <main className="sign-in">
+    <>
       <title>Sign in · Budget Ledger</title>
       <h1>Budget Ledger</h1>
       <p className="muted">Give every dollar a job.</p>
@@ -47,6 +38,6 @@ export function SignIn() {
       >
         {isNew ? 'I already have an account' : 'Create a new account'}
       </button>
-    </main>
+    </>
   );
 }

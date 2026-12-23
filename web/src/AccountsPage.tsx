@@ -5,7 +5,7 @@ import { Field, MoneyField } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseCents } from './money';
 
-export function AccountsPage() {
+export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
   return (
     <main>
       <title>Accounts · Budget Ledger</title>
@@ -38,7 +38,13 @@ export function AccountsPage() {
           </>
         )}
       </Load>
-      <ActionForm button="Sign out" action={() => send('auth/logout')} />
+      <ActionForm
+        button="Sign out"
+        action={async () => {
+          await send('auth/logout');
+          onSignedOut();
+        }}
+      />
     </main>
   );
 }
@@ -52,7 +58,7 @@ function NewAccount() {
 
         return send('accounts', {
           name: read('name'),
-          openingBalance: read('owes') === 'yes' ? -amount : amount,
+          openingBalance: read('owes') === 'yes' ? -Math.abs(amount) : amount,
           openedOn: read('date'),
         });
       }}

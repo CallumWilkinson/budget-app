@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { App } from './App';
+import { createQueries } from './queries';
 
 interface Sent {
   method: string;
@@ -17,6 +18,7 @@ beforeEach(() => {
     now: new Date('2026-12-24T00:00:00Z'),
   });
   window.location.hash = '';
+  vi.stubGlobal('scrollTo', vi.fn());
 });
 
 afterEach(() => {
@@ -68,9 +70,7 @@ export function serve(answers: Record<string, unknown>): Sent[] {
 /** Opens the app at an address such as 'budget/2026-12'. */
 export function open(path = ''): void {
   window.location.hash = path && `#/${path}`;
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const client = createQueries();
 
   render(createElement(QueryClientProvider, { client }, createElement(App)));
 }

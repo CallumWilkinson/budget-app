@@ -45,6 +45,9 @@ export class Problem extends Error {
   }
 }
 
+/** No connection, or a server in between that gave up waiting. */
+const unanswered = new Set([0, 502, 504]);
+
 export async function get<T>(path: string): Promise<T> {
   const response = await request(path);
 
@@ -56,11 +59,23 @@ export async function send(
   body: object = {},
   method = 'POST',
 ): Promise<void> {
-  await request(path, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  try {
+    await request(path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    // No answer doesn't mean that nothing was saved, and saving again could count it twice.
+    if (error instanceof Problem && unanswered.has(error.status)) {
+      throw new Problem(
+        'The connection dropped, so this may already be done. Check before you try again.',
+        error.status,
+      );
+    }
+
+    throw error;
+  }
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {

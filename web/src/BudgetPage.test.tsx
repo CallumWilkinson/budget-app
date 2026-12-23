@@ -132,13 +132,15 @@ describe('the month’s budget', () => {
     );
   });
 
-  it('Given more in envelopes than there is, When the budget opens, Then it asks to take some back', async () => {
+  it('Given more in envelopes than there is, When the budget opens, Then it says so', async () => {
     // Given
     serve(budget({ unassigned: -500, canAssign: -500 }));
 
     // When
     open('budget/2026-12');
-    const label = await screen.findByText('too much assigned: take some back');
+    const label = await screen.findByText(
+      'short: more is owed or assigned than you have',
+    );
 
     // Then
     expect(label.parentElement).toHaveClass('hero', 'short');

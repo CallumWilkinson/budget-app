@@ -1,4 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import {
+  QueryClientProvider,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { AccountPage } from './AccountPage';
 import { AccountsPage } from './AccountsPage';
 import { ActivityPage } from './ActivityPage';
@@ -7,6 +12,7 @@ import { get, Problem } from './api';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth } from './dates';
 import { EnvelopePage } from './EnvelopePage';
+import { createQueries } from './queries';
 import { useRoute } from './route';
 import { SignIn } from './SignIn';
 
@@ -18,31 +24,58 @@ const tabs = [
 ];
 
 export function App() {
-  const route = useRoute();
-  const { data, error } = useQuery({
+  const queries = useQueryClient();
+  const { data: person, error } = useQuery({
     queryKey: ['auth/me'],
-    queryFn: () => get('auth/me'),
+    queryFn: getPerson,
   });
 
-  if (error instanceof Problem && error.status === 401) {
-    return <SignIn />;
-  }
-
-  if (!data) {
+  if (person) {
     return (
-      <main>
-        {error ? (
-          <p role="alert">{error.message}</p>
-        ) : (
-          <p className="muted">Loading…</p>
-        )}
-      </main>
+      <SignedIn
+        key={person.email}
+        onSignedOut={() => {
+          queries.setQueryData(['auth/me'], null);
+        }}
+      />
     );
   }
 
   return (
-    <>
-      <Page route={route} />
+    <main className="sign-in">
+      {error && <p role="alert">{error.message}</p>}
+      {person === null && <SignIn />}
+      {person === undefined && !error && <p className="muted">Loading…</p>}
+    </main>
+  );
+}
+
+/** Who is signed in, or null when nobody is. */
+async function getPerson(): Promise<{ email: string } | null> {
+  try {
+    return await get<{ email: string }>('auth/me');
+  } catch (error) {
+    if (error instanceof Problem && error.status === 401) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+/** Everything one person sees. It keeps its own copy of their data, so that the next person can never see it. */
+function SignedIn({ onSignedOut }: { onSignedOut: () => void }) {
+  const [queries] = useState(() => createQueries(onSignedOut));
+  const route = useRoute();
+  const address = route.join('/');
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [address]);
+
+  return (
+    <QueryClientProvider client={queries}>
+      <Page route={route} onSignedOut={onSignedOut} />
       <nav aria-label="Main">
         {tabs.map(({ page, name }) => (
           <a
@@ -54,14 +87,20 @@ export function App() {
           </a>
         ))}
       </nav>
-    </>
+    </QueryClientProvider>
   );
 }
 
-function Page({ route: [page, first, second] }: { route: string[] }) {
+function Page({
+  route: [page, first, second],
+  onSignedOut,
+}: {
+  route: string[];
+  onSignedOut: () => void;
+}) {
   switch (page) {
     case 'accounts':
-      return <AccountsPage />;
+      return <AccountsPage onSignedOut={onSignedOut} />;
     case 'account':
       return <AccountPage id={String(first)} />;
     case 'add':
