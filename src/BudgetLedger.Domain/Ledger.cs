@@ -19,6 +19,7 @@ public sealed class Ledger
     private readonly Dictionary<Guid, Account> _accounts = [];
     private readonly Dictionary<Guid, Envelope> _envelopes = [];
     private readonly Dictionary<Guid, Bill> _bills = [];
+    private readonly List<Bill> _stoppedBills = [];
     private readonly Dictionary<Guid, Guid?> _splits = [];
     private readonly List<Posting> _postings = [];
     private readonly List<LedgerEvent> _newEvents = [];
@@ -32,6 +33,9 @@ public sealed class Ledger
     public IEnumerable<Account> Accounts => _accounts.Values.OrderBy(account => account.Name, StringComparer.OrdinalIgnoreCase);
 
     public IEnumerable<Envelope> Envelopes => _envelopes.Values.OrderBy(envelope => envelope.Name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Bills that somebody stopped, as they were then.</summary>
+    public IReadOnlyList<Bill> StoppedBills => _stoppedBills;
 
     /// <summary>The household's regular bills, with the one due next first.</summary>
     public IEnumerable<Bill> Bills => _bills.Values.OrderBy(bill => bill.Due).ThenBy(bill => bill.Name, StringComparer.OrdinalIgnoreCase);
@@ -596,6 +600,7 @@ public sealed class Ledger
                 _accounts.Clear();
                 _envelopes.Clear();
                 _bills.Clear();
+                _stoppedBills.Clear();
                 _postings.Clear();
                 break;
             case AccountOpened e:
@@ -699,6 +704,7 @@ public sealed class Ledger
                 _bills[e.BillId] = _bills[e.BillId] with { Settled = _bills[e.BillId].Settled + 1 };
                 break;
             case BillStopped e:
+                _stoppedBills.Add(_bills[e.BillId]);
                 _bills.Remove(e.BillId);
                 break;
             default:

@@ -1,4 +1,4 @@
-import { frequencies, send, type Bill } from './api';
+import { frequencies, send, type Bill, type RegularPayment } from './api';
 import { BillForm } from './BillForm';
 import { dayName, lastDay, thisMonth, today } from './dates';
 import { Load } from './Load';
@@ -42,7 +42,39 @@ export function BillsPage() {
           </>
         )}
       </Load>
+      <Load<RegularPayment[]> path="bills/regular">
+        {(payments) =>
+          payments.length > 0 && (
+            <>
+              <h2>These look regular</h2>
+              <p>
+                Each came three times in a row for the same amount. Tap one to
+                check it and add it.
+              </p>
+              {payments.map((payment) => (
+                <Suggestion key={JSON.stringify(payment)} payment={payment} />
+              ))}
+            </>
+          )
+        }
+      </Load>
     </main>
+  );
+}
+
+function Suggestion({ payment }: { payment: RegularPayment }) {
+  return (
+    <details>
+      <summary>
+        {payment.name}, {formatMoney(payment.amount)},{' '}
+        {frequencies[payment.every].toLowerCase()}
+      </summary>
+      <BillForm
+        button={payment.envelopeId ? 'Add this bill' : 'Add this income'}
+        bill={payment}
+        save={(bill) => send('bills', bill)}
+      />
+    </details>
   );
 }
 

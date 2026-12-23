@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ActionForm } from './ActionForm';
-import { frequencies, type Account, type Bill, type Budget } from './api';
+import {
+  frequencies,
+  type Account,
+  type Budget,
+  type RegularPayment,
+} from './api';
 import { Choice } from './Choice';
 import { thisMonth } from './dates';
 import { Field, MoneyField } from './Field';
@@ -9,8 +14,8 @@ import { parseCents } from './money';
 
 interface Props {
   button: string;
-  /** The bill to start from. */
-  bill?: Bill;
+  /** What to start from. */
+  bill?: RegularPayment;
   save: (bill: object) => Promise<void>;
 }
 
@@ -21,6 +26,8 @@ const kinds = [
 
 /** What a bill or regular income is, for a new one or to change one. */
 export function BillForm({ button, bill, save }: Props) {
+  // Several of these forms can be on one page, and radio buttons with one name work as one group.
+  const kindName = useId();
   const [comesIn, setComesIn] = useState(bill?.envelopeId === null);
 
   return (
@@ -35,7 +42,7 @@ export function BillForm({ button, bill, save }: Props) {
                   <label key={kind.name}>
                     <input
                       type="radio"
-                      name="kind"
+                      name={kindName}
                       checked={kind.comesIn === comesIn}
                       onChange={() => {
                         setComesIn(kind.comesIn);

@@ -16,6 +16,9 @@ public static class BillEndpoints
         bills.MapGet("/ahead", (ClaimsPrincipal user, LookAhead query, CancellationToken cancellationToken) =>
             query.ExecuteAsync(user.HouseholdId(), cancellationToken));
 
+        bills.MapGet("/regular", (ClaimsPrincipal user, FindRegularPayments query, CancellationToken cancellationToken) =>
+            query.ExecuteAsync(user.HouseholdId(), cancellationToken));
+
         bills.MapPost("/", async (NewBill bill, ClaimsPrincipal user, BillCommands commands, CancellationToken cancellationToken) =>
             new Created(await commands.AddAsync(user.HouseholdId(), bill.Name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, cancellationToken)));
 
