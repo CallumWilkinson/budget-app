@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { send } from './api';
@@ -5,6 +6,7 @@ import { Field } from './Field';
 import { goTo, useRoute } from './route';
 
 export function SignIn() {
+  const queries = useQueryClient();
   const [page, invite] = useRoute();
   const isInvited = page === 'join';
   const [isNew, setIsNew] = useState(isInvited);
@@ -29,6 +31,8 @@ export function SignIn() {
           });
 
           if (isInvited) {
+            // Changing the page first would show an empty sign-in form until the server answers.
+            await queries.invalidateQueries({ queryKey: ['auth/me'] });
             goTo('budget');
           }
         }}

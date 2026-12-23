@@ -107,13 +107,32 @@ describe('sharing a budget', () => {
     open('join/SEALED');
     await fill('Email', 'sam@example.com');
     await fill('Password (at least 12 characters)', 'correct horse battery');
+    serve({ 'GET accounts': [] });
 
     // When
     await press('Create account');
-    await vi.waitUntil(() => window.location.hash !== '#/join/SEALED');
 
     // Then
-    expect(window.location.hash).toBe('#/budget');
+    expect(
+      await screen.findByText('Start with an account'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given an invite, When the server is slow to say who joined, Then the page doesn’t change to an empty form', async () => {
+    // Given
+    serve({ 'GET auth/me': refusal(401) });
+    open('join/SEALED');
+    await fill('Email', 'sam@example.com');
+    await fill('Password (at least 12 characters)', 'correct horse battery');
+    const sent = serve({ 'GET auth/me': new Promise(() => undefined) });
+
+    // When
+    await press('Create account');
+    await saved(sent);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    // Then
+    expect(window.location.hash).toBe('#/join/SEALED');
   });
 
   it('Given an invite, When somebody already signed in opens it, Then it says how to use it', async () => {
