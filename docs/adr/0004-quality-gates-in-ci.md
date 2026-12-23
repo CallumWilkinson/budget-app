@@ -16,6 +16,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 - Coverage: 90% line and branch on Domain and Application (coverlet thresholds).
 - Mutation: Stryker.NET on Domain, breaking below 80%.
 - Test conventions: BDD names, Given/When/Then comments, one assertion per test, no skipped or focused tests (`scripts/check_test_conventions.py`).
+- Nothing-ran guards: a C# project missing from the solution, a C# test project with no tests, a web test that runs no assertion, and a secret scan that read no history (or only part of it) all fail instead of passing.
 - Frozen gate files: a PR changing them fails unless it has the `gates-approved` label (`scripts/check_frozen_gates.sh`). A `pull_request` workflow runs the PR's own copy of its workflow and scripts, so the guard also runs from main's copy in a separate `pull_request_target` workflow, as the `frozen-gates` check. It never checks out or runs the PR's code.
 - Commit messages: the PR title and every commit follow Conventional Commits, because the squash merge puts the title or a lone commit's message on main (`scripts/check_commit_messages.sh`). It runs as the separate `commit-messages` check so that editing a PR's title reruns only this check.
 - Project files: `.csproj` and `Directory.Packages.props` files may hold only plain references, so they can't override the frozen build settings (`scripts/check_project_files.py`).

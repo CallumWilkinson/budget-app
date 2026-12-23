@@ -6,6 +6,7 @@ tests run) live in the frozen Directory.Build.props files. A project file could 
 example with <TreatWarningsAsErrors>false</TreatWarningsAsErrors>, <NoWarn>, NoWarn="NU1903" or
 <IsTestProject>false</IsTestProject>, so project files may only hold what is listed below.
 MSBuild also imports X.csproj.user files and props or targets files in obj/, so those can't be committed.
+Every project must also be listed in the solution, because CI builds and tests only what it lists.
 Anything else needs Callum's gates-approved label and a change to this script.
 """
 import pathlib
@@ -73,6 +74,9 @@ def main() -> int:
         for name in tracked
         if MSBUILD_FILE.search(name) and not ALLOWED_MSBUILD_FILE.search(name)
     ]
+    # A project missing from the solution is never built or tested, so its tests would silently not run.
+    solution = {project.get("Path") for project in ET.parse(ROOT / "BudgetLedger.slnx").iter("Project")}
+    problems += [f"{name}: missing from BudgetLedger.slnx, so CI would never build or test it" for name in tracked if name.endswith("proj") and name not in solution]
     for name in tracked:
         path = ROOT / name
         if name.endswith(".csproj"):
