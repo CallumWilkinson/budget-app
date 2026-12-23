@@ -23,7 +23,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
         var alreadyThere = recorded
             .Where(entry => entry.AccountId == accountId || entry.ToAccountId == accountId)
-            .GroupBy(entry => (entry.Date, Amount: ChangeTo(accountId, entry)))
+            .GroupBy(entry => (entry.Date, Amount: ChangeOf(entry)))
             .ToDictionary(same => same.Key, same => same.Count());
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
         var lastEnvelopes = recorded
@@ -57,9 +57,9 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         }
     }
 
-    private static Money ChangeTo(Guid accountId, Entry entry)
+    private static Money ChangeOf(Entry entry)
     {
-        var isMoneyIn = entry.Kind is EntryKind.Income or EntryKind.Refund || entry.ToAccountId == accountId;
+        var isMoneyIn = entry.Kind is EntryKind.Income or EntryKind.Refund;
 
         return isMoneyIn ? entry.Amount : Money.Zero - entry.Amount;
     }
