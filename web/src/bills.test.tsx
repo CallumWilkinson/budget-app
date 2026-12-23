@@ -51,6 +51,24 @@ describe('bills', () => {
     'GET budget/2026-11': { ...budget, envelopes: [] },
   };
 
+  /** An account whose changes and balances after them come in pairs. */
+  function ahead(balance: number, pairs: number[]) {
+    const comingUp = pairs.flatMap((change, index) =>
+      index % 2 === 0
+        ? [
+            {
+              date: `2027-01-0${String(5 + index / 2)}`,
+              name: `Due ${String(index / 2)}`,
+              change,
+              balance: pairs[index + 1],
+            },
+          ]
+        : [],
+    );
+
+    return { id: 'a1', name: 'Everyday', balance, comingUp };
+  }
+
   it('Given a late bill and a later one, When bills are opened, Then each says when it is due', async () => {
     // Given
     serve({
@@ -462,6 +480,62 @@ describe('bills', () => {
         (label) => screen.getByLabelText<HTMLInputElement>(label).value,
       ),
     ).toEqual(['Fibre', '90.00']);
+  });
+
+  it('Given bills and pay, When looking ahead, Then the lowest balance stands out and each says what it leaves', async () => {
+    // Given
+    serve({
+      'GET bills/ahead': [ahead(100, [-150, -50, -350, -400, 200, -200])],
+    });
+
+    // When
+    open('ahead');
+    await rows();
+
+    // Then
+    expect(document.querySelector('section')).toHaveTextContent(
+      'Everyday $1.00The lowest it gets is -$4.00, on Wed, 6 Jan 2027.Due 0-$1.50Tue, 5 Jan 2027leaves -$0.50Due 1-$3.50Wed, 6 Jan 2027leaves -$4.00Due 2$2.00Thu, 7 Jan 2027leaves -$2.00',
+    );
+  });
+
+  it('Given an account that runs out, When looking ahead, Then only what leaves it below zero stands out', async () => {
+    // Given
+    serve({ 'GET bills/ahead': [ahead(100, [-100, 0, -50, -50])] });
+
+    // When
+    open('ahead');
+    await rows();
+
+    // Then
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .map((row) => row.classList.contains('short')),
+    ).toEqual([false, true]);
+  });
+
+  it('Given only pay, When looking ahead, Then it never gets lower', async () => {
+    // Given
+    serve({ 'GET bills/ahead': [ahead(100, [200, 300])] });
+
+    // When
+    open('ahead');
+
+    // Then
+    expect(
+      await screen.findByText('It never gets lower than it is now.'),
+    ).toBeVisible();
+  });
+
+  it('Given nothing due, When looking ahead, Then it says so', async () => {
+    // Given
+    serve({ 'GET bills/ahead': [] });
+
+    // When
+    open('ahead');
+
+    // Then
+    expect(await screen.findByText('No bills or pay are due.')).toBeVisible();
   });
 
   it('Given a stopped bill, When its address is opened, Then it says so', async () => {

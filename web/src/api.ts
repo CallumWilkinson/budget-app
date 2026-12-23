@@ -74,6 +74,14 @@ export interface Bill {
   envelopeId: string | null;
 }
 
+/** What an account's bills and pay will do to its balance, if nothing else happens. */
+export interface AccountAhead {
+  id: string;
+  name: string;
+  balance: number;
+  comingUp: { date: string; name: string; change: number; balance: number }[];
+}
+
 export interface BankRow {
   id: string;
   date: string;

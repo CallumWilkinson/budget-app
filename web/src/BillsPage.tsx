@@ -34,6 +34,7 @@ export function BillsPage() {
                 </li>
               ))}
             </ul>
+            {bills.length > 0 && <a href="#/ahead">See the next two months</a>}
             <details open={bills.length === 0}>
               <summary>New bill or pay</summary>
               <BillForm button="Add" save={(bill) => send('bills', bill)} />

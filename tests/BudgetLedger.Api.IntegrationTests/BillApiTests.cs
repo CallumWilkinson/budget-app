@@ -125,6 +125,20 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task Given_ABillDueToday_When_LookingAhead_Then_TheAccountShowsWhatIsLeftAfterIt()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await AddInternetAsync(browser, "Yearly");
+
+        // When
+        var ahead = await GetAsync<AccountAheadRow[]>(browser, "bills/ahead");
+
+        // Then
+        (ahead.Single().Name, ahead.Single().ComingUp.Single()).Should().Be(("Everyday", new ComingUpRow(Due, "Internet", -75_00, 25_00)));
+    }
+
     /// <summary>Adds an internet bill of $75 due today, for a household with $100.</summary>
     /// <param name="browser">The signed-in household.</param>
     /// <param name="every">How often it comes.</param>
@@ -141,6 +155,10 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
         using var response = await browser.PutAsJsonAsync(new Uri($"/api/bills/{id}", UriKind.Relative), body);
         response.EnsureSuccessStatusCode();
     }
+
+    private sealed record AccountAheadRow(string Name, ComingUpRow[] ComingUp);
+
+    private sealed record ComingUpRow(DateOnly Date, string Name, long Change, long Balance);
 
     private sealed record PlacedBillRow(Guid AccountId, Guid EnvelopeId);
 }

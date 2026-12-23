@@ -39,6 +39,7 @@ public static class ApiServices
             .AddSingleton<GetSpendingReport>()
             .AddSingleton<BillCommands>()
             .AddSingleton<ListBills>()
+            .AddSingleton<LookAhead>()
             .AddSingleton<ListPutAway>();
 
         services.AddProblemDetails();

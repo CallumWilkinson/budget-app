@@ -56,6 +56,19 @@ public sealed class BillTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_ABillForThe31stThatWasPaidOnce_When_AskedWhenItIsStillDue_Then_EveryLaterDateUpToTheLastDayCounts()
+    {
+        // Given
+        var ledger = Ledger.Replay([Bill(new DateOnly(2026, 1, 31), BillFrequency.Monthly), new BillSkipped(RentBill)]);
+
+        // When
+        var dates = ledger.Bills.Single().DatesDueBy(new DateOnly(2026, 4, 30));
+
+        // Then
+        dates.Should().Equal(new DateOnly(2026, 2, 28), new DateOnly(2026, 3, 31), new DateOnly(2026, 4, 30));
+    }
+
+    [Fact]
     public void Given_SeveralBills_When_Listed_Then_TheOneDueNextIsFirstAndNamesBreakTies()
     {
         // Given

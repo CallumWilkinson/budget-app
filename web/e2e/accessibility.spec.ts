@@ -77,6 +77,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByText('Was due').waitFor();
     await check('Bills');
+    await page.getByRole('link', { name: 'See the next two months' }).click();
+    await page.getByText(/^The lowest it gets/).waitFor();
+    await check('Coming up');
+    await page.getByRole('link', { name: '‹ Bills and pay' }).click();
     await page.getByRole('link', { name: /^Rent/ }).click();
     await page.getByText('Skip or stop').click();
     await check('Bill');
