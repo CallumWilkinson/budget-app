@@ -31,7 +31,7 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         // Given
         using var browser = await SignUpAsync();
         var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
-        var preview = await PreviewAsync(browser, everyday, "06/01/2026,2000.00,Pay");
+        var preview = await PreviewAsync(browser, everyday, "06/01/2026,+2000.00,Pay");
         await DoAsync(browser, $"accounts/{everyday}/import", new { rows = preview });
 
         // When
@@ -47,7 +47,7 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         // Given
         using var browser = await SignUpAsync();
         var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
-        var rows = await PreviewAsync(browser, everyday, "06/01/2026,2000.00,Pay");
+        var rows = await PreviewAsync(browser, everyday, "06/01/2026,+2000.00,Pay");
 
         // When
         await Task.WhenAll(Enumerable.Range(1, 2).Select(_ => SendForStatusAsync(browser, $"accounts/{everyday}/import", new { rows })));
@@ -64,7 +64,7 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         using var second = await SignUpAsync();
         var firstAccount = await OpenAccountAsync(first, "Everyday", 0);
         var secondAccount = await OpenAccountAsync(second, "Everyday", 0);
-        var rows = await PreviewAsync(first, firstAccount, "06/01/2026,2000.00,Pay");
+        var rows = await PreviewAsync(first, firstAccount, "06/01/2026,+2000.00,Pay");
         await DoAsync(first, $"accounts/{firstAccount}/import", new { rows });
 
         // When

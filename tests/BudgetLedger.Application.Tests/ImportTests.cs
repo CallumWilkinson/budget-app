@@ -25,8 +25,8 @@ public sealed class ImportTests : ApplicationTestBase
     }
 
     [Theory]
-    [InlineData(EntryKind.Income, "5.00", ImportStatus.AlreadyThere)]
-    [InlineData(EntryKind.Refund, "5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Income, "+5.00", ImportStatus.AlreadyThere)]
+    [InlineData(EntryKind.Refund, "+5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Spending, "-5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Transfer, "-5.00", ImportStatus.AlreadyThere)]
     [InlineData(EntryKind.Income, "-5.00", ImportStatus.New)]
@@ -52,7 +52,7 @@ public sealed class ImportTests : ApplicationTestBase
         var transfer = NewEntry(EntryKind.Transfer, "Save", everyday) with { ToAccountId = savings };
 
         // When
-        var rows = await PreviewImportAsync(savings, "01/02/2026,5.00,From everyday", transfer);
+        var rows = await PreviewImportAsync(savings, "01/02/2026,+5.00,From everyday", transfer);
 
         // Then
         rows.Single().Status.Should().Be(ImportStatus.AlreadyThere);

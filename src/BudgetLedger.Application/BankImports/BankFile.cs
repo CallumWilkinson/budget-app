@@ -6,57 +6,54 @@ namespace BudgetLedger.Application.BankImports;
 
 /// <summary>
 /// Reads the CSV files that banks let people download. Banks agree on neither the columns nor whether to name them,
-/// so this looks for the ones it needs.
+/// so this looks for the ones it needs. When a file doesn't make clear which amounts are money out, it is refused:
+/// a guess could turn spending into income.
 /// </summary>
 public static class BankFile
 {
     public const int MostRows = 2000;
 
-    private static readonly string TooManyRows = $"That file has more than {MostRows} lines. Download a shorter period from your bank.";
+    private const int _mostCharacters = 1_000_000;
 
     private static readonly string[] DateFormats = ["d/M/yyyy", "d/M/yy", "yyyy-M-d", "d-M-yyyy", "d MMM yyyy", "d MMM yy", "d-MMM-yyyy", "d-MMM-yy", "yyyyMMdd"];
 
     public static IReadOnlyList<BankRow> Read(string csv)
     {
-        // The parser takes far too long over a huge file with a missing quote, so this stops it early.
-        RefuseWhen(csv.Count(char.IsControl) > 4 * MostRows, TooManyRows);
+        // The parser is slow when a quote is never closed, so this keeps it away from huge files.
+        RefuseWhen(csv.Length > _mostCharacters || csv.Count(letter => letter == '\n') > 2 * MostRows, $"That file is too big. Download up to {MostRows} transactions at a time from your bank.");
         var lines = Split(csv);
         RefuseWhen(lines.Count == 0, "That file is empty.");
 
-        var hasNames = lines[0].Cells.All(cell => ReadDate(cell) is null);
+        var hasNames = lines[0].All(cell => ReadDate(cell) is null);
         var rows = lines.Skip(hasNames ? 1 : 0).ToList();
-        RefuseWhen(rows.Count > MostRows, TooManyRows);
+        RefuseWhen(rows.Count > MostRows, $"That file is too big. Download up to {MostRows} transactions at a time from your bank.");
 
-        var columns = hasNames ? ColumnsByName(lines[0].Cells) : ColumnsByLooks(rows);
+        var columns = hasNames ? ColumnsByName(lines[0]) : ColumnsByLooks(rows);
         RefuseWhen(columns.Date < 0 || columns.Description < 0 || columns.Amount < 0, "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.");
 
-        var moved = rows
-            .Select(line => ReadRow(line, columns))
-            .Where(row => row.Amount != Money.Zero)
-            .ToList();
-        RefuseWhen(moved.Count == 0, "That file has no transactions in it.");
+        var transactions = rows.Select(cells => ReadRow(cells, columns)).Where(row => row.Amount != Money.Zero).ToList();
+        RefuseWhen(transactions.Count == 0, "That file has no transactions in it.");
+        RefuseWhen(columns.MoneyOut is null && !HasSigns(rows, columns.Amount), "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.");
 
-        return moved;
+        return transactions;
     }
 
-    private static List<Line> Split(string csv)
+    private static List<string[]> Split(string csv)
     {
         using var parser = new TextFieldParser(new StringReader(csv)) { HasFieldsEnclosedInQuotes = true };
         parser.SetDelimiters(",");
-        var lines = new List<Line>();
+        var lines = new List<string[]>();
 
-        while (!parser.EndOfData)
+        try
         {
-            var number = parser.LineNumber;
-
-            try
+            while (!parser.EndOfData)
             {
-                lines.Add(new Line(number, parser.ReadFields()!));
+                lines.Add(parser.ReadFields()!);
             }
-            catch (MalformedLineException)
-            {
-                throw CannotRead(number);
-            }
+        }
+        catch (MalformedLineException)
+        {
+            throw CannotRead(parser.ErrorLine);
         }
 
         return lines;
@@ -64,51 +61,57 @@ public static class BankFile
 
     private static Columns ColumnsByName(string[] names)
     {
-        var date = Named("date");
-        var description = Named("description", "narrat", "details");
         var moneyOut = Named("debit", "withdrawal");
         var moneyIn = Named("credit", "deposit");
-        var amount = Named("amount");
+        var amount = Named("amount").Except(moneyOut).Except(moneyIn).ToList();
+        RefuseWhen(moneyOut.Count > 1 || moneyIn.Count > 1 || amount.Count > 1, "It isn't clear which column of that file has the amounts.");
 
-        if (moneyOut < 0 || moneyIn < 0)
+        var date = Named("date").DefaultIfEmpty(-1).First();
+        var description = Named("description", "narrat", "details").DefaultIfEmpty(-1).First();
+
+        if (moneyOut is [var paid] && moneyIn is [var received] && paid != received)
         {
-            return new Columns(date, description, amount, null);
+            return new Columns(date, description, received, paid);
         }
 
         // A single column called something like "Debit/Credit" holds money both ways, told apart by a minus.
-        return new Columns(date, description, moneyIn, moneyOut == moneyIn ? null : moneyOut);
+        return new Columns(date, description, moneyOut.Intersect(moneyIn).Concat(amount).DefaultIfEmpty(-1).First(), null);
 
-        int Named(params string[] words) =>
-            Array.FindIndex(names, name => words.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase)));
+        List<int> Named(params string[] words) =>
+            Enumerable.Range(0, names.Length)
+                .Where(column => words.Any(word => names[column].Contains(word, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
     }
 
-    private static Columns ColumnsByLooks(List<Line> rows)
+    private static Columns ColumnsByLooks(List<string[]> rows)
     {
-        // A number before the date is an account number, not an amount.
-        var cells = rows[0].Cells;
-        var date = Array.FindIndex(cells, cell => ReadDate(cell) is not null);
-        var amount = Array.FindIndex(cells, date + 1, cell => ReadMoney(cell) is not null);
-        var description = Array.FindIndex(cells, date + 1, cell => cell.Any(char.IsLetter));
+        // Numbers before the date are account numbers. After it come the amount and perhaps the balance.
+        var first = rows[0];
+        var date = Array.FindIndex(first, cell => ReadDate(cell) is not null);
+        var description = Array.FindIndex(first, date + 1, cell => cell.Any(char.IsLetter));
+        var money = Enumerable.Range(date + 1, first.Length - date - 1)
+            .Where(column => rows.Any(cells => ReadMoney(Cell(cells, column)) is not null))
+            .ToList();
+        RefuseWhen(money.Count > 2, "It isn't clear which column of that file has the amounts. It needs a first line that names its columns, such as Date, Description, Debit, Credit.");
 
-        // With gaps but no signs, the amounts could be in separate columns for money in and out, and which is which is a guess.
-        var hasSigns = rows.Any(row => row.Cells.ElementAtOrDefault(amount) is ['-' or '+' or '(', ..]);
-        var hasGaps = rows.Any(row => row.Cells.Skip(date).Any(string.IsNullOrWhiteSpace));
-        RefuseWhen(hasGaps && !hasSigns, "It isn't clear which amounts in that file are money in or out. It needs a first line that names its columns, such as Date, Description, Debit, Credit.");
-
-        return new Columns(date, description, amount, null);
+        return new Columns(date, description, money.DefaultIfEmpty(-1).First(), null);
     }
 
-    private static BankRow ReadRow(Line line, Columns columns)
+    private static bool HasSigns(List<string[]> rows, int column) => rows.Any(cells => Cell(cells, column) is ['-' or '+' or '(', ..]);
+
+    private static BankRow ReadRow(string[] cells, Columns columns)
     {
-        var date = ReadDate(Cell(columns.Date));
-        var amount = columns.MoneyOut is { } moneyOut ? ReadInOrOut(Cell(columns.Amount), Cell(moneyOut)) : ReadMoney(Cell(columns.Amount));
+        var date = ReadDate(Cell(cells, columns.Date));
+        var amount = columns.MoneyOut is { } moneyOut
+            ? ReadInOrOut(Cell(cells, columns.Amount), Cell(cells, moneyOut))
+            : ReadMoney(Cell(cells, columns.Amount));
 
         return date is null || amount is null
-            ? throw CannotRead(line.Number)
-            : new BankRow(date.Value, amount.Value, Tidy(Cell(columns.Description)));
-
-        string Cell(int column) => column < line.Cells.Length ? line.Cells[column] : "";
+            ? throw CannotRead(string.Join(',', cells))
+            : new BankRow(date.Value, amount.Value, Tidy(Cell(cells, columns.Description)));
     }
+
+    private static string Cell(string[] cells, int column) => column < cells.Length ? cells[column] : "";
 
     /// <summary>Reads two columns, of which only one is filled in. Some banks write money out with a minus and some don't.</summary>
     /// <param name="moneyIn">The credit column.</param>
@@ -118,7 +121,12 @@ public static class BankFile
         var received = ReadMoney(moneyIn.Length == 0 ? "0" : moneyIn);
         var paid = ReadMoney(moneyOut.Length == 0 ? "0" : moneyOut);
 
-        return received is null || paid is null ? null : new Money(Math.Abs(received.Value.Cents) - Math.Abs(paid.Value.Cents));
+        return (received, paid) switch
+        {
+            ({ Cents: >= 0 }, { Cents: 0 }) => received,
+            ({ Cents: 0 }, { } spent) => new Money(-Math.Abs(spent.Cents)),
+            _ => null,
+        };
     }
 
     private static DateOnly? ReadDate(string text) =>
@@ -141,13 +149,13 @@ public static class BankFile
     private static string Tidy(string description)
     {
         var words = description.Split([.. description.Where(char.IsControl), ' '], StringSplitOptions.RemoveEmptyEntries);
-        var tidy = string.Join(' ', words);
 
-        return tidy.Length <= Ledger.LongestDescription ? tidy : tidy[..Ledger.LongestDescription];
+        return Shorten(string.Join(' ', words), Ledger.LongestDescription);
     }
 
-    private static RefusedException CannotRead(long lineNumber) =>
-        new($"Line {lineNumber} of that file can't be read. It needs a date and an amount.");
+    private static string Shorten(string text, int length) => text.Length <= length ? text : text[..length];
+
+    private static RefusedException CannotRead(string line) => new($"This line of the file can't be read: {Shorten(line, 100)}");
 
     private static void RefuseWhen(bool broken, string reason)
     {
@@ -157,10 +165,8 @@ public static class BankFile
         }
     }
 
-    private sealed record Line(long Number, string[] Cells);
-
     /// <summary>
-    /// Where to find each part of a row.
+    /// Where to find each part of a row, or -1 when it wasn't found.
     /// </summary>
     /// <param name="Date">The date column.</param>
     /// <param name="Description">The description column.</param>

@@ -69,7 +69,7 @@ public sealed class BankFileTests
     public void Given_AnAccountNumberBeforeTheDate_When_Read_Then_ItIsNotTakenForTheAmount()
     {
         // Given
-        const string Csv = "12345678,05/03/2026,Aldi,-12.50,";
+        const string Csv = "12345678,05/03/2026,Aldi,-12.50,100.00";
 
         // When
         var rows = BankFile.Read(Csv);
@@ -145,19 +145,31 @@ public sealed class BankFileTests
     [Theory]
     [InlineData("", "That file is empty.")]
     [InlineData("Name,Phone\nAunty,123", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
-    [InlineData("Date,Description,Debit\n05/03/2026,Aldi,1.00", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
+    [InlineData("Date,Description,Debit Amount\n05/03/2026,Aldi,1.00", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
+    [InlineData("Amount,Description\n1.00,Aldi", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
+    [InlineData("Date,Amount\n05/03/2026,1.00", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
     [InlineData("05/03/2026,Aldi", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
-    [InlineData("05/03/2026,1.00", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
-    [InlineData("05/03/2026,-1.00,Aldi\n31/02/2026,-1.00,Aldi", "Line 2 of that file can't be read. It needs a date and an amount.")]
-    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,lots,Aldi", "Line 2 of that file can't be read. It needs a date and an amount.")]
-    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,-1.005,Aldi", "Line 2 of that file can't be read. It needs a date and an amount.")]
-    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,1000000000.01,Aldi", "Line 2 of that file can't be read. It needs a date and an amount.")]
-    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026", "Line 2 of that file can't be read. It needs a date and an amount.")]
-    [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,lots,", "Line 2 of that file can't be read. It needs a date and an amount.")]
+    [InlineData("05/03/2026,-1.00", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
     [InlineData("Date,Amount,Description", "That file has no transactions in it.")]
-    [InlineData("05/03/2026,Aldi,4.50,,100.00", "It isn't clear which amounts in that file are money in or out. It needs a first line that names its columns, such as Date, Description, Debit, Credit.")]
-    [InlineData("05/03/2026,Pay,,4.50,100.00\n05/03/2026,Aldi,4.50,,95.50", "It isn't clear which amounts in that file are money in or out. It needs a first line that names its columns, such as Date, Description, Debit, Credit.")]
-    [InlineData("05/03/2026,-1.00,\"Al\"di", "Line 1 of that file can't be read. It needs a date and an amount.")]
+    [InlineData("Date,Amount,Description,Type\n05/03/2026,4.50,Aldi,DR", "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.")]
+    [InlineData("05/03/2026,4.50,Aldi", "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.")]
+    [InlineData("05/03/2026,Aldi,4.50,,100.00", "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.")]
+    [InlineData("05/03/2026,123456,Aldi,-4.50", "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.")]
+    [InlineData("05/03/2026,4.50,Aldi,-100.00", "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.")]
+    [InlineData("05/03/2026,Aldi,-4.50,0.00,100.00", "It isn't clear which column of that file has the amounts. It needs a first line that names its columns, such as Date, Description, Debit, Credit.")]
+    [InlineData("Date,Description,Credit Card,Debit,Credit\n05/03/2026,Aldi,1234,4.50,", "It isn't clear which column of that file has the amounts.")]
+    [InlineData("Date,Description,Amount,Foreign Amount\n05/03/2026,Aldi,-4.50,3.00", "It isn't clear which column of that file has the amounts.")]
+    [InlineData("Date,Description,Debit,Withdrawal,Credit\n05/03/2026,Aldi,4.50,,", "It isn't clear which column of that file has the amounts.")]
+    [InlineData("05/03/2026,-1.00,Aldi\n31/02/2026,-1.00,Aldi", "This line of the file can't be read: 31/02/2026,-1.00,Aldi")]
+    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,lots,Aldi", "This line of the file can't be read: 05/03/2026,lots,Aldi")]
+    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,-1.005,Aldi", "This line of the file can't be read: 05/03/2026,-1.005,Aldi")]
+    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026,1000000000.01,Aldi", "This line of the file can't be read: 05/03/2026,1000000000.01,Aldi")]
+    [InlineData("05/03/2026,-1.00,Aldi\n05/03/2026", "This line of the file can't be read: 05/03/2026")]
+    [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,lots,", "This line of the file can't be read: 05/03/2026,Aldi,lots,")]
+    [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,,lots", "This line of the file can't be read: 05/03/2026,Aldi,,lots")]
+    [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,4.50,3.00", "This line of the file can't be read: 05/03/2026,Aldi,4.50,3.00")]
+    [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,,-3.00", "This line of the file can't be read: 05/03/2026,Aldi,,-3.00")]
+    [InlineData("05/03/2026,-1.00,\"Al\"di", "This line of the file can't be read: 05/03/2026,-1.00,\"Al\"di")]
     public void Given_AFileThatIsNotUsable_When_Read_Then_ItSaysWhy(string csv, string reason)
     {
         // Given
@@ -187,13 +199,26 @@ public sealed class BankFileTests
     public void Given_AHugeFileWithAMissingQuote_When_Read_Then_ItIsRefusedWithoutReadingItAll()
     {
         // Given
-        var csv = "05/03/2026,-1.00,\"Aldi\n" + string.Concat(Enumerable.Repeat("05/03/2026,-1.00,Aldi\n", 100_000));
+        var csv = "05/03/2026,-1.00,\"Aldi\n" + string.Concat(Enumerable.Repeat("05/03/2026,-1.00,Aldi\n", 4000));
 
         // When
         var read = () => BankFile.Read(csv);
 
         // Then
-        read.Should().Throw<RefusedException>().WithMessage("That file has more than 2000 lines. Download a shorter period from your bank.");
+        read.Should().Throw<RefusedException>().WithMessage("That file is too big. Download up to 2000 transactions at a time from your bank.");
+    }
+
+    [Fact]
+    public void Given_AnEndlessLine_When_Read_Then_ItIsRefused()
+    {
+        // Given
+        var csv = $"05/03/2026,-1.00,{new string('x', 1_000_000)}";
+
+        // When
+        var read = () => BankFile.Read(csv);
+
+        // Then
+        read.Should().Throw<RefusedException>().WithMessage("That file is too big. Download up to 2000 transactions at a time from your bank.");
     }
 
     [Fact]
@@ -206,6 +231,6 @@ public sealed class BankFileTests
         var read = () => BankFile.Read(csv);
 
         // Then
-        read.Should().Throw<RefusedException>().WithMessage("That file has more than 2000 lines. Download a shorter period from your bank.");
+        read.Should().Throw<RefusedException>().WithMessage("That file is too big. Download up to 2000 transactions at a time from your bank.");
     }
 }
