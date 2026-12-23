@@ -235,6 +235,30 @@ describe('signing in', () => {
     // Then
     expect(screen.getByText('Loading…')).toBeInTheDocument();
   });
+
+  it('Given nobody is signed in, When the app has asked, Then it no longer says it is loading', async () => {
+    // Given
+    serve({ 'GET auth/me': refusal(401) });
+
+    // When
+    open();
+    await screen.findByLabelText('Email');
+
+    // Then
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+  });
+
+  it('Given the server can’t be reached, When the app says so, Then it no longer says it is loading', async () => {
+    // Given
+    serve({ 'GET auth/me': refusal(500) });
+
+    // When
+    open();
+    await screen.findByRole('alert');
+
+    // Then
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+  });
 });
 
 describe('getting around', () => {
@@ -340,6 +364,82 @@ describe('getting around', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Something went wrong. Try again.',
     );
+  });
+
+  it('Given the server is slow, When a page opens, Then that page says it is loading', async () => {
+    // Given
+    serve({ 'GET accounts': new Promise(() => undefined) });
+
+    // When
+    open('accounts');
+    await screen.findByRole('navigation');
+
+    // Then
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+  });
+
+  it('Given a page that loads, When it shows, Then it no longer says it is loading', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+
+    // When
+    open('accounts');
+    await screen.findByText('Everyday');
+
+    // Then
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+  });
+
+  it('Given a page can’t load, When it says why, Then it no longer says it is loading', async () => {
+    // Given
+    serve({ 'GET accounts': refusal(500) });
+
+    // When
+    open('accounts');
+    await screen.findByRole('alert');
+
+    // Then
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+  });
+
+  it('Given the phone says it is offline, When a page opens anyway, Then it is asked for instead of waiting', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    fireEvent(window, new Event('offline'));
+
+    // When
+    open('accounts');
+
+    // Then
+    expect(await screen.findByText('Everyday')).toBeInTheDocument();
+  });
+
+  it('Given the phone says it is offline, When something is saved, Then it is sent now and not silently later', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    fireEvent(window, new Event('offline'));
+
+    // When
+    await press('Add account');
+
+    // Then
+    expect(await saved(sent)).toHaveLength(1);
+  });
+
+  it('Given the connection drops for a moment, When a page opens, Then it is asked for again', async () => {
+    // Given
+    serve({ 'GET accounts': new Error('Network down') });
+    open('accounts');
+    await screen.findByRole('navigation');
+
+    // When
+    serve({ 'GET accounts': [everyday] });
+
+    // Then
+    expect(await screen.findByText('Everyday')).toBeInTheDocument();
   });
 
   it('Given something already on screen, When it can’t be refreshed, Then it stays and says so', async () => {
