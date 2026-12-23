@@ -47,7 +47,9 @@ CS_ASSERTION = re.compile(r"\.\s*Should\s*\(")
 CS_OTHER_ASSERTION = re.compile(r"\bXunit\.Assert\b|\bAssert\s*\.|=\s*Assert\s*;|\bAssertionScope\b")
 TS_TEST_FILE = re.compile(r"\.(?:spec|test)\.[cm]?[jt]sx?$")
 TS_CALL = re.compile(r"(?<![\w$.])(?:it|test|base)(?:\.(?:concurrent|sequential))*\s*\(")
-TS_TITLE_LITERAL = re.compile(r"\s*(['\"`])(.*?)\1", re.S)
+TS_TITLE_LITERAL = re.compile(r"\s*(['\"`])((?:\\.|(?!\1).)*)\1", re.S)
+# What must follow the title: ", async ({ page }) => {", with any options before the function.
+TS_TEST_FUNCTION = re.compile(r"\s*,\s*(?:\{[^{}]*\}\s*,\s*)?(?:async\s*)?\([^()]*\)\s*=>\s*(?=\{)")
 TS_SKIP = re.compile(
     r"\b(?:it|test|describe|suite)\.(?:skip|fixme|only|todo|fails?|skipIf|runIf|each|for)\b"
     r"|(?<![\w$.])skip\s*\(|\.\s*(?:skip|fixme|fail)\s*\("
@@ -249,16 +251,14 @@ def check_typescript(text: str, file: str) -> list[str]:
     for call in TS_CALL.finditer(code):
         line = code.count("\n", 0, call.start()) + 1
         match = TS_TITLE_LITERAL.match(text, call.end())
-        call_end = call.end() - 1 + len(body_after(code, call.end() - 1, "()"))
-        body_start = re.compile(r"=>|\bfunction\b").search(code, call.end(), call_end)
-        if not match or not body_start:
-            problems.append(f"{file}:{line}: a test needs a string literal title and a function body")
+        function = match and TS_TEST_FUNCTION.match(code, match.end())
+        if not function:
+            problems.append(f"{file}:{line}: a test needs a string literal title, then () => {{ ... }}")
             continue
         title = match.group(2)
         where = f"{file}: '{title}'"
-        body = body_after(code, body_start.end())
-        body_offset = code.index("{", body_start.end())
-        body_text = text[body_offset : body_offset + len(body)]
+        body = body_after(code, function.end())
+        body_text = text[function.end() : function.end() + len(body)]
         assertions_in_tests += len(TS_ASSERTION.findall(body))
         if not TS_TITLE.match(title):
             problems.append(f"{where}: title must read 'Given ..., When ..., Then ...'")
