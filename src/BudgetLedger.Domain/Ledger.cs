@@ -32,7 +32,7 @@ public sealed class Ledger
 
     public IEnumerable<Account> Accounts => _accounts.Values.OrderBy(account => account.Name, StringComparer.OrdinalIgnoreCase);
 
-    public IEnumerable<Envelope> Envelopes => _envelopes.Values.OrderBy(envelope => envelope.Name, StringComparer.OrdinalIgnoreCase);
+    public IEnumerable<Envelope> Envelopes => _envelopes.Values.OrderByDescending(envelope => envelope.IsPinned).ThenBy(envelope => envelope.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Bills that somebody stopped, as they were then.</summary>
     public IReadOnlyList<Bill> StoppedBills => _stoppedBills;
@@ -185,6 +185,16 @@ public sealed class Ledger
         CheckText("note", trimmed, LongestDescription);
 
         Record(new EnvelopeNoted(envelope.Id, trimmed));
+    }
+
+    public void PinEnvelope(Guid id, bool isPinned)
+    {
+        var envelope = ActiveEnvelopeWith(id);
+
+        if (envelope.IsPinned != isPinned)
+        {
+            Record(new EnvelopePinned(envelope.Id, isPinned));
+        }
     }
 
     public void ArchiveEnvelope(Guid id, DateOnly today)
@@ -679,6 +689,9 @@ public sealed class Ledger
                 break;
             case EnvelopeNoted e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Note = e.Note };
+                break;
+            case EnvelopePinned e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsPinned = e.IsPinned };
                 break;
             case EnvelopeGrouped e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Group = e.Group };

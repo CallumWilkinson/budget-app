@@ -18,4 +18,5 @@ namespace BudgetLedger.Application.Budgets;
 /// <param name="Needs">What it still needs this month to reach the goal.</param>
 /// <param name="Group">What it is shown under, or blank for no group.</param>
 /// <param name="Note">Anything the household wants to remember about it.</param>
-public sealed record EnvelopeBudget(Guid Id, string Name, Money CarriedOver, Money Assigned, Money Spent, Money Left, Money CanTake, bool IsArchived, Money Goal, DateOnly? GoalBy, Money Needs, string Group, string Note);
+/// <param name="IsPinned">Whether it is listed before the others.</param>
+public sealed record EnvelopeBudget(Guid Id, string Name, Money CarriedOver, Money Assigned, Money Spent, Money Left, Money CanTake, bool IsArchived, Money Goal, DateOnly? GoalBy, Money Needs, string Group, string Note, bool IsPinned);

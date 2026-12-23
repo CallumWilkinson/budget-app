@@ -15,6 +15,7 @@ const groceries = {
   needs: 0,
   group: '',
   note: '',
+  isPinned: false,
   isArchived: false,
 };
 const fun = {
@@ -1004,6 +1005,36 @@ describe('one envelope', () => {
 
     // Then
     expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
+  });
+
+  it('Given an envelope, When it is pinned to the top, Then that is sent', async () => {
+    // Given
+    const sent = serve(budget({ envelopes: [groceries] }));
+
+    // When
+    open('envelope/e1/2026-12');
+    await press('Pin to the top');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'envelopes/e1/pin', body: { isPinned: true } },
+    ]);
+  });
+
+  it('Given a pinned envelope, When it is unpinned, Then that is sent', async () => {
+    // Given
+    const sent = serve(
+      budget({ envelopes: [{ ...groceries, isPinned: true }] }),
+    );
+
+    // When
+    open('envelope/e1/2026-12');
+    await press('Unpin from the top');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'envelopes/e1/pin', body: { isPinned: false } },
+    ]);
   });
 
   it('Given an envelope, When a note is written, Then it is sent', async () => {

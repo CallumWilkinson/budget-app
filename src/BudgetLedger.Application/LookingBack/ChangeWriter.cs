@@ -37,6 +37,8 @@ internal sealed class ChangeWriter
         EnvelopeRestored e => $"Brought back {_names[e.EnvelopeId]}",
         EnvelopeNoted { Note: "" } e => $"Removed the note on {_names[e.EnvelopeId]}",
         EnvelopeNoted e => $"Wrote a note on {_names[e.EnvelopeId]}: {e.Note}",
+        EnvelopePinned { IsPinned: true } e => $"Pinned {_names[e.EnvelopeId]} to the top",
+        EnvelopePinned e => $"Unpinned {_names[e.EnvelopeId]}",
         EnvelopeGrouped { Group: "" } e => $"Took {_names[e.EnvelopeId]} out of its group",
         EnvelopeGrouped e => $"Put {_names[e.EnvelopeId]} in the group {e.Group}",
         EnvelopeGoalSet { Goal.Cents: 0 } e => $"Removed the goal of {_names[e.EnvelopeId]}",

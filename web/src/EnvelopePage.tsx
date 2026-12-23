@@ -128,7 +128,19 @@ function Details({
           </section>
           <Goal envelope={envelope} />
           <details>
-            <summary>Rename, note, group or archive</summary>
+            <summary>Pin, rename, note, group or archive</summary>
+            <ActionForm
+              button={
+                envelope.isPinned ? 'Unpin from the top' : 'Pin to the top'
+              }
+              action={() =>
+                send(
+                  `envelopes/${envelope.id}/pin`,
+                  { isPinned: !envelope.isPinned },
+                  'PUT',
+                )
+              }
+            />
             <ActionForm
               button="Rename"
               action={(read) =>
