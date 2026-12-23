@@ -114,6 +114,8 @@ export interface Change {
   number: number;
   savedAt: string;
   text: string;
+  /** The email address of whoever did it, when that is known. */
+  by: string | null;
 }
 
 export interface PutAway {

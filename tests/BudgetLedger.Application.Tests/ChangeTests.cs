@@ -87,7 +87,7 @@ public sealed class ChangeTests : ApplicationTestBase
 
         // Then
         new[] { changes[0], changes[^1] }.Should().Equal(
-            new Change(201, DateTimeOffset.UnixEpoch.AddHours(3).AddMinutes(20), "Created the envelope Number 201"),
-            new Change(2, DateTimeOffset.UnixEpoch.AddMinutes(1), "Created the envelope Number 2"));
+            new Change(201, DateTimeOffset.UnixEpoch.AddHours(3).AddMinutes(20), "Created the envelope Number 201", "Sam"),
+            new Change(2, DateTimeOffset.UnixEpoch.AddMinutes(1), "Created the envelope Number 2", "Sam"));
     }
 }

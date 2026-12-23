@@ -24,13 +24,13 @@ internal sealed class InMemoryLedgerStore : ILedgerStore
     }
 
     /// <summary>
-    /// As if one event was saved every minute since 1970.
+    /// As if Sam saved one event every minute since 1970.
     /// </summary>
     /// <param name="householdId">Whose history to read.</param>
     /// <param name="cancellationToken">Not used, because nothing waits.</param>
     public Task<IReadOnlyList<SavedEvent>> HistoryAsync(Guid householdId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<SavedEvent>>(EventsOf(householdId)
-            .Select((happened, minute) => new SavedEvent(DateTimeOffset.UnixEpoch.AddTicks(minute * TimeSpan.TicksPerMinute), happened))
+            .Select((happened, minute) => new SavedEvent(DateTimeOffset.UnixEpoch.AddTicks(minute * TimeSpan.TicksPerMinute), happened, "Sam"))
             .ToList());
 
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BudgetLedger.Api.IntegrationTests.Infrastructure;
 
@@ -20,6 +22,13 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Australia/Melbourne").DateTime);
 
     protected static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
+
+    /// <summary>Makes every event look like one from before the app kept who made each change.</summary>
+    protected async Task ForgetWhoMadeEachChangeAsync()
+    {
+        await using var command = _factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("UPDATE mt_events SET user_name = NULL");
+        await command.ExecuteNonQueryAsync();
+    }
 
     protected HttpClient NewBrowser() => _factory.CreateClient();
 
