@@ -1,0 +1,25 @@
+# Turns main red when a commit lands without passing the checks, because GitHub can't refuse it on the free plan
+# (ADR 0005). Then scripts/merge_pr.sh merges nothing more until it is dealt with.
+# Its own workflow, because ci.yml cancels its run for an older commit when a newer one arrives.
+name: Merge alarm
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  checks: read # whether the checks had passed
+  pull-requests: read # which pull request the commit came from
+
+jobs:
+  merge-alarm:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check_merge.sh "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}

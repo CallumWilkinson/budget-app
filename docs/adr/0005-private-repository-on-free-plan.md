@@ -10,10 +10,11 @@ The owner keeps the repository private. On GitHub's free plan, private repositor
 ## Decision
 
 - Claude merges a PR itself, by squash merge, only after the `quality-gate`, `frozen-gates` and `commit-messages` checks on its latest commit have passed. This rule lives in `CLAUDE.md` and `scripts/merge_pr.sh`; nothing on GitHub enforces it.
+- `merge-alarm.yml` checks every commit that lands on `main` (`scripts/check_merge.sh`). It turns `main` red when the commit has no PR, when its PR's checks hadn't passed, or when it isn't exactly what they tested.
 - Every .NET security analyzer rule (`AnalysisModeSecurity=All`) stands in for CodeQL on the C# code. TypeScript relies on ESLint's strict type-checked rules.
 - The gitleaks scan in `quality-gate` stands in for push protection.
 - CI jobs run only on pull requests, pushes to `main`, a weekly schedule and manual runs, to stay within the free minutes.
 
 ## Consequences
 
-The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, so a merge without a green check would be easy to spot. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate`, `frozen-gates` and `commit-messages`, and add CodeQL.
+The gate depends on agents following the merge rule. Each PR's check history stays visible on GitHub, and the alarm reports a bad merge within about a minute, but only after it has landed. Someone who pushes straight to `main` could also remove the alarm. If the repository becomes public or moves to a paid plan, add a branch ruleset requiring `quality-gate`, `frozen-gates` and `commit-messages`. If it becomes public, also add CodeQL.

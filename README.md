@@ -41,6 +41,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | End-to-end test at a phone viewport on the full Docker stack | Playwright |
 | No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` (run from main's copy as the separate `frozen-gates` check) |
 | PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), in the separate `commit-messages` check | `scripts/check_commit_messages.sh` |
+| Every commit on main is exactly what a PR's checks passed (reported after the merge) | `scripts/check_merge.sh` in the `merge-alarm` workflow |
 | Project files hold only references, so they can't override build settings | `scripts/check_project_files.py` |
 | No in-code opt-outs from coverage, mutation testing, analyzers, ESLint, TypeScript, Knip or the secret scan | `scripts/check_escape_hatches.py`, ESLint `noInlineConfig` |
 | GitHub workflows have no mistakes or unsafe settings | actionlint, zizmor |
