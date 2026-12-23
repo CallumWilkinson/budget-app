@@ -123,4 +123,18 @@ describe('looking back', () => {
       await screen.findByText('There were no accounts yet.'),
     ).toBeInTheDocument();
   });
+
+  it('Given a day being shown, When another is typed but not shown yet, Then the balances still say which day they are for', async () => {
+    // Given
+    serve({ 'GET history/2026-12-05': past });
+    open('history/2026-12-05');
+
+    // When
+    await fill('Day', '2026-12-04');
+
+    // Then
+    expect(
+      await screen.findByText('The end of Sat, 5 Dec 2026:'),
+    ).toBeInTheDocument();
+  });
 });

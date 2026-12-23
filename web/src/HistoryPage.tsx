@@ -1,6 +1,6 @@
 import { ActionForm } from './ActionForm';
 import type { PastDay } from './api';
-import { today } from './dates';
+import { dayName, today } from './dates';
 import { Field } from './Field';
 import { Load } from './Load';
 import { formatMoney } from './money';
@@ -34,37 +34,42 @@ export function HistoryPage({ day }: { day: string }) {
         />
       </ActionForm>
       <Load<PastDay> path={`history/${day}`}>
-        {({ accounts, budget }) =>
-          accounts.length === 0 ? (
-            <p>There were no accounts yet.</p>
-          ) : (
-            <>
-              <h2>Accounts</h2>
-              <Balances
-                rows={accounts.map(({ id, name, balance }) => ({
-                  id,
-                  name,
-                  amount: balance,
-                }))}
-              />
-              <h2>Envelopes</h2>
-              <Balances
-                rows={[
-                  ...budget.envelopes.map(({ id, name, left }) => ({
+        {({ accounts, budget }) => (
+          <>
+            <p>
+              The end of {dayName(day)} {day.slice(0, 4)}:
+            </p>
+            {accounts.length === 0 ? (
+              <p>There were no accounts yet.</p>
+            ) : (
+              <>
+                <h2>Accounts</h2>
+                <Balances
+                  rows={accounts.map(({ id, name, balance }) => ({
                     id,
                     name,
-                    amount: left,
-                  })),
-                  {
-                    id: 'unassigned',
-                    name: 'Unassigned money',
-                    amount: budget.unassigned,
-                  },
-                ]}
-              />
-            </>
-          )
-        }
+                    amount: balance,
+                  }))}
+                />
+                <h2>Envelopes</h2>
+                <Balances
+                  rows={[
+                    ...budget.envelopes.map(({ id, name, left }) => ({
+                      id,
+                      name,
+                      amount: left,
+                    })),
+                    {
+                      id: 'unassigned',
+                      name: 'Unassigned money',
+                      amount: budget.unassigned,
+                    },
+                  ]}
+                />
+              </>
+            )}
+          </>
+        )}
       </Load>
     </main>
   );
