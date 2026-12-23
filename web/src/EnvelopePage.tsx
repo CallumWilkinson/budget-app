@@ -8,6 +8,7 @@ import { Load } from './Load';
 import { formatMoney, parseCents } from './money';
 import { MonthBars } from './MonthBars';
 import { goTo } from './route';
+import { usualSpending } from './usual';
 
 interface Props {
   id: string;
@@ -221,16 +222,11 @@ function PerDay({ envelope: { spent, left } }: { envelope: Envelope }) {
   );
 }
 
-/** What a month costs, from the first one with spending to the last one that is over. */
 function Usually({ before }: { before: MonthTotal[] }) {
-  const over = before.filter(({ month }) => month < thisMonth());
-  const used = over.slice(over.findIndex(({ total }) => total > 0));
-  const average = used.reduce((sum, { total }) => sum + total, 0) / used.length;
+  const usual = usualSpending(before);
 
   return (
-    average > 0 && (
-      <p>You usually spend about {formatMoney(Math.round(average))} a month.</p>
-    )
+    usual > 0 && <p>You usually spend about {formatMoney(usual)} a month.</p>
   );
 }
 

@@ -13,7 +13,7 @@ It is also an experiment: the code is written by AI agents (Claude Code) with al
 - **Bills:** list what you pay regularly, and your pay. The budget reminds you a week before each one is due and when an envelope has too little for its bills. It spots what you pay regularly and offers to add it, and the list says how much is still to pay and to come in this month. Look two months ahead to see how low each account will get.
 - **Bank:** import your bank's CSV file. The app suggests envelopes, ticks off the bills it paid, spots what is already there (even when the bank dates it a few days later), and lets you correct an account that doesn't match the bank.
 - **Pay off:** see when a credit card or loan will be paid back and what the interest costs.
-- **Look back:** see where the money went over six months, what came in and went out, how your total changed, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
+- **Look back:** see where the money went over six months, what came in and went out, how your total changed, how long your money would last, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
 - **Share:** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
 - **Keep:** download every entry as a spreadsheet, and add the app to your phone's home screen.
 
