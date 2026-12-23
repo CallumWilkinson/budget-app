@@ -126,7 +126,7 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
         </details>
       )}
       <div className="more">
-        <a href="#/bills">Regular bills</a>
+        <a href="#/bills">Bills and pay</a>
         <a href={`#/spending/${month}`}>Where the money went</a>
         <a href="#/history">Look back to a date</a>
       </div>

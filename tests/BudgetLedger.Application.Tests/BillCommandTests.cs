@@ -21,6 +21,20 @@ public sealed class BillCommandTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_RegularPay_When_Listed_Then_ItHasNoEnvelope()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var id = await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(900m), FirstOfMarch, BillFrequency.Fortnightly, CancellationToken.None);
+
+        // When
+        var bills = await ListBillsAsync();
+
+        // Then
+        bills.Should().Equal(new BillSummary(id, "Pay", Money.FromDollars(900m), FirstOfMarch, BillFrequency.Fortnightly, Money.FromDollars(2_700m), "Everyday", null, account, null));
+    }
+
+    [Fact]
     public async Task Given_ABill_When_ItIsPaidToday_Then_TheMoneyIsSpent()
     {
         // Given

@@ -5,7 +5,7 @@ namespace BudgetLedger.Domain.Tests;
 public sealed class BillTests : LedgerTestBase
 {
     private const string _outsideAYear = "The date must be within a year from today.";
-    private const string _alreadyStopped = "That bill was already stopped.";
+    private const string _alreadyStopped = "That one was already stopped.";
 
     [Theory]
     [InlineData(BillFrequency.Weekly, "2026-02-14")]
@@ -204,7 +204,7 @@ public sealed class BillTests : LedgerTestBase
 
     [Theory]
     [InlineData("2026-02-01", "2027-02-21", _outsideAYear)]
-    [InlineData("2026-01-01", "2026-02-02", "That bill was already paid, skipped or changed.")]
+    [InlineData("2026-01-01", "2026-02-02", "That one was already recorded, skipped or changed.")]
     public void Given_ABillDueInFebruary_When_ItIsChangedToAnImpossibleDateOrFromAnOldPage_Then_ItIsRefused(string due, string next, string reason)
     {
         // Given
@@ -247,6 +247,35 @@ public sealed class BillTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_RegularPay_When_ItComesIn_Then_TheIncomeIsRecordedWithItsName()
+    {
+        // Given
+        var pay = Bill(February, BillFrequency.Fortnightly) with { Name = "Pay", EnvelopeId = null };
+        var ledger = Ledger.Replay([Opened(Everyday, 0m), pay]);
+
+        // When
+        ledger.PayBill(Entry, RentBill, February, Dollars(520m), new DateOnly(2026, 2, 3), Today);
+
+        // Then
+        ledger.NewEvents.Should().Equal(
+            new IncomeRecorded(Entry, Everyday, Dollars(520m), new DateOnly(2026, 2, 3), "Pay"),
+            new BillPaid(RentBill, Entry, Dollars(520m)));
+    }
+
+    [Fact]
+    public void Given_NoEnvelopes_When_RegularPayIsAdded_Then_ItIsRecorded()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 0m)]);
+
+        // When
+        ledger.AddBill(new Bill(RentBill, "Pay", Everyday, null, Dollars(500m), March, BillFrequency.Weekly), Today);
+
+        // Then
+        ledger.NewEvents.Should().Equal(new BillAdded(RentBill, "Pay", Everyday, null, Dollars(500m), March, BillFrequency.Weekly));
+    }
+
+    [Fact]
     public void Given_ABillThatCostMore_When_ItIsPaid_Then_TheNextOneIsExpectedToCostTheSame()
     {
         // Given
@@ -269,7 +298,7 @@ public sealed class BillTests : LedgerTestBase
         var pay = () => ledger.PayBill(Guid.NewGuid(), RentBill, February, Dollars(500m), February, Today);
 
         // Then
-        pay.Should().Throw<RefusedException>().WithMessage("That bill was already paid, skipped or changed.");
+        pay.Should().Throw<RefusedException>().WithMessage("That one was already recorded, skipped or changed.");
     }
 
     [Fact]
@@ -310,7 +339,7 @@ public sealed class BillTests : LedgerTestBase
         var skip = () => ledger.SkipBill(RentBill, due, Today);
 
         // Then
-        skip.Should().Throw<RefusedException>().WithMessage("That bill isn't due for more than a year.");
+        skip.Should().Throw<RefusedException>().WithMessage("That one isn't due for more than a year.");
     }
 
     [Fact]

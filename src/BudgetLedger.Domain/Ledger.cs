@@ -391,11 +391,11 @@ public sealed class Ledger
         Record(new BillChanged(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every));
     }
 
-    /// <summary>Records the spending for a bill and moves the bill on to its next date. The next one is expected to cost the same.</summary>
-    /// <param name="entryId">Identifies the spending.</param>
+    /// <summary>Records the spending for a bill, or the income when it is money that comes in, and moves the bill on to its next date. The next one is expected to be the same.</summary>
+    /// <param name="entryId">Identifies the new entry.</param>
     /// <param name="id">The bill.</param>
     /// <param name="due">The date that was due, so that two people can't pay the same one twice.</param>
-    /// <param name="amount">What it cost this time.</param>
+    /// <param name="amount">How much it was this time.</param>
     /// <param name="paidOn">When it was paid.</param>
     /// <param name="today">Today's date for the household.</param>
     public void PayBill(Guid entryId, Guid id, DateOnly due, Money amount, DateOnly paidOn, DateOnly today)
@@ -403,7 +403,15 @@ public sealed class Ledger
         var bill = BillDue(id, due);
         CheckNotTooEarly(due, today);
 
-        RecordSpending(entryId, bill.AccountId, bill.EnvelopeId, amount, paidOn, bill.Name, today);
+        if (bill.EnvelopeId is { } envelopeId)
+        {
+            RecordSpending(entryId, bill.AccountId, envelopeId, amount, paidOn, bill.Name, today);
+        }
+        else
+        {
+            RecordIncome(entryId, bill.AccountId, amount, paidOn, bill.Name, today);
+        }
+
         Record(new BillPaid(id, entryId, amount));
     }
 
@@ -417,7 +425,7 @@ public sealed class Ledger
 
     public void StopBill(Guid id)
     {
-        RefuseWhen(!_bills.ContainsKey(id), "That bill was already stopped.");
+        RefuseWhen(!_bills.ContainsKey(id), "That one was already stopped.");
 
         Record(new BillStopped(id));
     }
@@ -448,7 +456,7 @@ public sealed class Ledger
         RefuseWhen(due < today.AddYears(-1) || due > today.AddYears(1), "The date must be within a year from today.");
 
     private static void CheckNotTooEarly(DateOnly due, DateOnly today) =>
-        RefuseWhen(due > today.AddYears(1), "That bill isn't due for more than a year.");
+        RefuseWhen(due > today.AddYears(1), "That one isn't due for more than a year.");
 
     private static void CheckText(string what, string text, int longest)
     {
@@ -498,8 +506,8 @@ public sealed class Ledger
 
     private Bill BillDue(Guid id, DateOnly due)
     {
-        var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That bill was already stopped.");
-        RefuseWhen(bill.Due != due, "That bill was already paid, skipped or changed.");
+        var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That one was already stopped.");
+        RefuseWhen(bill.Due != due, "That one was already recorded, skipped or changed.");
 
         return bill;
     }
@@ -510,7 +518,12 @@ public sealed class Ledger
     {
         CheckAmount(bill.Amount);
         OpenAccountWith(bill.AccountId);
-        ActiveEnvelopeWith(bill.EnvelopeId);
+
+        if (bill.EnvelopeId is { } envelopeId)
+        {
+            ActiveEnvelopeWith(envelopeId);
+        }
+
         RefuseWhen(!Enum.IsDefined(bill.Every), "Choose how often the bill comes.");
 
         return NewName(bill.Name, _bills.Values.Where(other => other.Id != bill.Id).Select(other => other.Name));

@@ -12,7 +12,7 @@ public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
 {
     private const int _months = 3;
 
-    private static readonly int[] PayDays = [1, 15];
+    private static readonly (int Day, string Name)[] PayDays = [(1, "Pay on the 1st"), (15, "Pay on the 15th")];
 
     private static readonly Money Pay = Money.FromDollars(2450m);
 
@@ -81,7 +81,7 @@ public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
         {
             var month = firstMonth.AddMonths(count);
 
-            foreach (var payDay in PayDays.Select(day => month.AddDays(day - 1)).Where(date => date <= today))
+            foreach (var payDay in PayDays.Select(pay => month.AddDays(pay.Day - 1)).Where(date => date <= today))
             {
                 ledger.RecordIncome(clock.NewId(), everyday, Pay, payDay, "Pay", today);
             }
@@ -100,9 +100,19 @@ public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
 
         foreach (var bill in Spending.Where(spending => Bills.Contains(spending.Description, StringComparer.Ordinal)))
         {
-            var thisMonth = firstMonth.AddMonths(_months - 1).AddDays(bill.Day - 1);
-            var due = thisMonth <= today ? thisMonth.AddMonths(1) : thisMonth;
-            ledger.AddBill(new Bill(clock.NewId(), bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, due, BillFrequency.Monthly), today);
+            AddMonthly(ledger, bill.Day, bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, today);
         }
+
+        foreach (var (day, name) in PayDays)
+        {
+            AddMonthly(ledger, day, name, everyday, null, Pay, today);
+        }
+    }
+
+    private void AddMonthly(Ledger ledger, int day, string name, Guid accountId, Guid? envelopeId, Money amount, DateOnly today)
+    {
+        var thisMonth = new DateOnly(today.Year, today.Month, day);
+        var due = thisMonth <= today ? thisMonth.AddMonths(1) : thisMonth;
+        ledger.AddBill(new Bill(clock.NewId(), name, accountId, envelopeId, amount, due, BillFrequency.Monthly), today);
     }
 }

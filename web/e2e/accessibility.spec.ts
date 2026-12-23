@@ -67,14 +67,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByText('Overspent').waitFor();
     await check('Budget');
-    await page.getByRole('link', { name: 'Regular bills' }).click();
+    await page.getByRole('link', { name: 'Bills and pay' }).click();
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Amount, or your best guess').fill('500');
     await page.getByLabel('Paid from envelope').selectOption('Groceries');
     await page.getByLabel('Paid from account').selectOption('Everyday');
     await page.getByLabel('Next due').fill(yesterday);
     await check('New bill');
-    await page.getByRole('button', { name: 'Add bill' }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByText('Was due').waitFor();
     await check('Bills');
     await page.getByRole('link', { name: /^Rent/ }).click();

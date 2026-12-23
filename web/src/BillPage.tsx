@@ -16,7 +16,7 @@ interface Props {
 export function BillPage({ id, due }: Props) {
   return (
     <main>
-      <a href="#/bills">‹ Bills</a>
+      <a href="#/bills">‹ Bills and pay</a>
       <Load<Bill[]> path="bills">
         {(bills) => {
           const bill = bills.find((each) => each.id === id && each.due === due);
@@ -37,18 +37,21 @@ export function BillPage({ id, due }: Props) {
 }
 
 function Details({ bill }: { bill: Bill }) {
+  const comesIn = bill.envelopeId === null;
+
   return (
     <>
       <title>{`${bill.name} · Budget Ledger`}</title>
       <h1>{bill.name}</h1>
       <p className="muted">
-        {frequencies[bill.every]}, from the {bill.envelope} envelope and the{' '}
-        {bill.account} account
+        {frequencies[bill.every]},{' '}
+        {comesIn ? 'into' : `from the ${String(bill.envelope)} envelope and`}{' '}
+        the {bill.account} account
       </p>
       <section className="card">
         <h2>Due {dayName(bill.due)}</h2>
         <ActionForm
-          button="I paid it"
+          button={comesIn ? 'It came in' : 'I paid it'}
           action={async (read) => {
             await send(`bills/${bill.id}/pay`, {
               due: bill.due,
@@ -59,11 +62,11 @@ function Details({ bill }: { bill: Bill }) {
           }}
         >
           <MoneyField
-            label="Amount paid"
+            label={comesIn ? 'Amount that came in' : 'Amount paid'}
             defaultValue={(bill.amount / 100).toFixed(2)}
           />
           <Field
-            label="Date paid"
+            label={comesIn ? 'Date it came in' : 'Date paid'}
             name="date"
             type="date"
             defaultValue={bill.due < today() ? bill.due : today()}
@@ -71,14 +74,14 @@ function Details({ bill }: { bill: Bill }) {
           />
         </ActionForm>
         <p className="muted">
-          This adds the payment to your entries. If your bank file already added
-          it, skip this one instead.
+          This adds it to your entries. If your bank file already added it, skip
+          this one instead.
         </p>
       </section>
       <details>
-        <summary>Change this bill</summary>
+        <summary>Change it</summary>
         <BillForm
-          button="Save bill"
+          button="Save"
           bill={bill}
           save={async (changed) => {
             await send(
@@ -92,7 +95,7 @@ function Details({ bill }: { bill: Bill }) {
       </details>
       <details>
         <summary>Skip or stop</summary>
-        <p>Skipping moves the bill to its next date and records no payment.</p>
+        <p>Skipping moves it to its next date and records nothing.</p>
         <ActionForm
           button="Skip this one"
           action={async () => {
@@ -100,9 +103,11 @@ function Details({ bill }: { bill: Bill }) {
             goTo('bills');
           }}
         />
-        <p>Stopping removes the bill. The payments you made stay.</p>
+        <p>
+          Stopping removes it from this list. What you already recorded stays.
+        </p>
         <ActionForm
-          button="Stop this bill"
+          button="Stop it"
           action={async () => {
             await send(`bills/${bill.id}/stop`);
             goTo('bills');

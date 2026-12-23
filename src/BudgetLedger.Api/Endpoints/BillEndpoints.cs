@@ -29,9 +29,9 @@ public static class BillEndpoints
             commands.StopAsync(user.HouseholdId(), id, cancellationToken));
     }
 
-    internal sealed record NewBill(string Name, Guid AccountId, Guid EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every);
+    internal sealed record NewBill(string Name, Guid AccountId, Guid? EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every);
 
-    internal sealed record ChangedBill(DateOnly Due, string Name, Guid AccountId, Guid EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every);
+    internal sealed record ChangedBill(DateOnly Due, string Name, Guid AccountId, Guid? EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every);
 
     internal sealed record Payment(DateOnly Due, Money Amount, DateOnly PaidOn);
 

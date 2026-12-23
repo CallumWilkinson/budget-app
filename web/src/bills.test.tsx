@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
 
 describe('bills', () => {
@@ -22,6 +22,15 @@ describe('bills', () => {
     due: '2026-12-23',
     every: 'Weekly',
     leftThisMonth: 120000,
+  };
+  const pay = {
+    ...internet,
+    id: 'b3',
+    name: 'Pay',
+    amount: 245000,
+    leftThisMonth: 245000,
+    envelope: null,
+    envelopeId: null,
   };
   const accounts = [
     { id: 'a1', name: 'Everyday', openedOn: '2026-01-01', balance: 0 },
@@ -125,7 +134,7 @@ describe('bills', () => {
     await fill('Paid from envelope', 'e1');
     await fill('Paid from account', 'a1');
     await fill('Next due', '2027-01-05');
-    await press('Add bill');
+    await press('Add');
 
     // Then
     expect(await saved(sent)).toEqual([
@@ -142,6 +151,134 @@ describe('bills', () => {
         },
       },
     ]);
+  });
+
+  it('Given an account, When regular pay is added, Then it is sent without an envelope', async () => {
+    // Given
+    const sent = serve(answers);
+    open('bills');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('Income'));
+    await fill('Name', 'Pay');
+    await fill('Amount, or your best guess', '2450');
+    await fill('Paid into account', 'a1');
+    await fill('How often', 'Fortnightly');
+    await fill('Next due', '2027-01-05');
+    await press('Add');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'bills',
+        body: {
+          name: 'Pay',
+          amount: 245000,
+          envelopeId: null,
+          accountId: 'a1',
+          every: 'Fortnightly',
+          firstDue: '2027-01-05',
+        },
+      },
+    ]);
+  });
+
+  it('Given a bill and regular pay, When they are opened, Then what is still to pay and still to come in are apart', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [rent, pay] });
+
+    // When
+    open('bills');
+    await rows();
+
+    // Then
+    expect(
+      screen.getAllByText(/^Still to/).map((line) => line.textContent),
+    ).toEqual([
+      'Still to pay by Thu, 31 Dec: $1,200.00',
+      'Still to come in by Thu, 31 Dec: $2,450.00',
+    ]);
+  });
+
+  it('Given regular pay, When it is listed, Then it says that it comes in', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [pay] });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(await rows()).toEqual([
+      'Pay$2,450.00Every month, comes inDue Thu, 31 Dec',
+    ]);
+  });
+
+  it('Given regular pay, When it opens, Then it says where it goes', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [pay] });
+
+    // When
+    open('bill/b3/2026-12-31');
+
+    // Then
+    expect(
+      await screen.findByText('Every month, into the Everyday account'),
+    ).toBeVisible();
+  });
+
+  it('Given regular pay, When only its name is changed, Then it is still money that comes in', async () => {
+    // Given
+    const sent = serve({ ...answers, 'GET bills': [pay] });
+    open('bill/b3/2026-12-31');
+
+    // When
+    await fill('Name', 'Salary');
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      name: 'Salary',
+      envelopeId: null,
+    });
+  });
+
+  it('Given regular pay, When it opens, Then its kind and amount are filled in', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [pay] });
+
+    // When
+    open('bill/b3/2026-12-31');
+    const isPay = await screen.findByLabelText('Income');
+
+    // Then
+    expect([
+      isPay,
+      screen.getByLabelText('A bill'),
+      screen.getByLabelText('Amount, or your best guess'),
+    ]).toMatchObject([
+      { checked: true },
+      { checked: false },
+      { value: '2450.00' },
+    ]);
+  });
+
+  it('Given regular pay, When it came in, Then the amount and the day are sent', async () => {
+    // Given
+    const sent = serve({ ...answers, 'GET bills': [pay] });
+    open('bill/b3/2026-12-31');
+
+    // When
+    await fill('Amount that came in', '2500');
+    await fill('Date it came in', '2026-12-23');
+    await press('It came in');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toEqual({
+      due: '2026-12-31',
+      amount: 250000,
+      paidOn: '2026-12-23',
+    });
   });
 
   it('Given an archived envelope, When a bill is added, Then it can’t be chosen', async () => {
@@ -203,7 +340,9 @@ describe('bills', () => {
     await press('I paid it');
 
     // Then
-    expect(await screen.findByRole('heading', { name: 'Bills' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Bills and pay' }),
+    ).toBeVisible();
   });
 
   it('Given a bill, When it is skipped, Then only its date is sent', async () => {
@@ -213,7 +352,7 @@ describe('bills', () => {
 
     // When
     await press('Skip this one');
-    await screen.findByRole('heading', { name: 'Bills' });
+    await screen.findByRole('heading', { name: 'Bills and pay' });
 
     // Then
     expect(sent).toEqual([
@@ -231,8 +370,8 @@ describe('bills', () => {
     open('bill/b1/2026-12-31');
 
     // When
-    await press('Stop this bill');
-    await screen.findByRole('heading', { name: 'Bills' });
+    await press('Stop it');
+    await screen.findByRole('heading', { name: 'Bills and pay' });
 
     // Then
     expect(sent).toEqual([{ method: 'POST', path: 'bills/b1/stop', body: {} }]);
@@ -249,8 +388,8 @@ describe('bills', () => {
 
     // When
     await fill('Amount, or your best guess', '85');
-    await press('Save bill');
-    await screen.findByRole('heading', { name: 'Bills' });
+    await press('Save');
+    await screen.findByRole('heading', { name: 'Bills and pay' });
 
     // Then
     expect(sent).toEqual([
@@ -292,7 +431,7 @@ describe('bills', () => {
     await screen.findByText('I paid it');
     serve({
       ...answers,
-      'POST bills/b1/pay': refusal(422, 'That bill was already paid.'),
+      'POST bills/b1/pay': refusal(422, 'That one was already paid.'),
       'GET bills': [{ ...internet, due: '2027-01-31' }],
     });
 

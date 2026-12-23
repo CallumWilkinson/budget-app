@@ -60,6 +60,7 @@ export const frequencies = {
   Yearly: 'Every year',
 };
 
+/** Something paid regularly, or money that regularly comes in, which has no envelope. */
 export interface Bill {
   id: string;
   name: string;
@@ -68,9 +69,9 @@ export interface Bill {
   every: keyof typeof frequencies;
   leftThisMonth: number;
   account: string;
-  envelope: string;
+  envelope: string | null;
   accountId: string;
-  envelopeId: string;
+  envelopeId: string | null;
 }
 
 export interface BankRow {
