@@ -67,11 +67,14 @@ public sealed class Ledger
     public Money Spent(Guid envelopeId, DateOnly month) =>
         Money.Zero - Total(During(month).Where(posting => posting.EnvelopeId == envelopeId && posting.EntryId is not null));
 
+    /// <summary>Money in all accounts at the end of a month, less what is owed.</summary>
+    /// <param name="month">Any day in the month.</param>
+    public Money InAccounts(DateOnly month) => Total(UpToEndOf(month).Where(posting => posting.AccountId is not null));
+
     /// <summary>Money in accounts at the end of a month that is in no envelope.</summary>
     /// <param name="month">Any day in the month.</param>
     public Money Unassigned(DateOnly month) =>
-        Total(UpToEndOf(month).Where(posting => posting.AccountId is not null))
-        - Total(UpToEndOf(month).Where(posting => posting.EnvelopeId is not null));
+        InAccounts(month) - Total(UpToEndOf(month).Where(posting => posting.EnvelopeId is not null));
 
     /// <summary>What can still be assigned in a month without using money that a later month already relies on.</summary>
     /// <param name="month">Any day in the month.</param>

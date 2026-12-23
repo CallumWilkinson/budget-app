@@ -83,15 +83,17 @@ export interface BankRow {
   similarOn: string | null;
 }
 
-export interface MonthSpending {
+export interface MonthTotal {
   month: string;
-  spent: number;
+  total: number;
 }
 
 export interface SpendingReport {
   income: number;
   spent: number;
-  months: MonthSpending[];
+  months: MonthTotal[];
+  /** What was in all accounts at the end of each of those months. */
+  balances: MonthTotal[];
   envelopes: {
     id: string;
     name: string;

@@ -48,10 +48,10 @@ public sealed class ReportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 20_00, date = "2026-01-10", description = "Shop" });
 
         // When
-        var months = await GetAsync<MonthSpendingRow[]>(browser, $"spending/2026-01/{groceries}");
+        var months = await GetAsync<MonthTotalRow[]>(browser, $"spending/2026-01/{groceries}");
 
         // Then
-        months[^1].Should().Be(new MonthSpendingRow(OpeningDay, 20_00));
+        months[^1].Should().Be(new MonthTotalRow(OpeningDay, 20_00));
     }
 
     [Theory]

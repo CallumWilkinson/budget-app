@@ -1,5 +1,5 @@
 import { ActionForm } from './ActionForm';
-import { send, type Budget, type Envelope, type MonthSpending } from './api';
+import { send, type Budget, type Envelope, type MonthTotal } from './api';
 import { Choice } from './Choice';
 import { addMonths, monthName, thisMonth } from './dates';
 import { MonthEntries } from './EntryList';
@@ -183,10 +183,14 @@ function Details({
           </details>
         </>
       )}
-      <Load<MonthSpending[]> path={`spending/${month}/${envelope.id}`}>
+      <Load<MonthTotal[]> path={`spending/${month}/${envelope.id}`}>
         {(months) =>
-          months.some(({ spent }) => spent !== 0) && (
-            <MonthBars page={`envelope/${envelope.id}`} months={months} />
+          months.some(({ total }) => total !== 0) && (
+            <MonthBars
+              title="Spent each month"
+              page={`envelope/${envelope.id}`}
+              months={months}
+            />
           )
         }
       </Load>

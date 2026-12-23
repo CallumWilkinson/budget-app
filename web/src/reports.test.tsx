@@ -4,13 +4,13 @@ import { fill, open, press, rows, serve } from './test-setup';
 
 describe('spending report', () => {
   const months = [
-    { month: '2026-11-01', spent: 5000 },
-    { month: '2026-12-01', spent: 20049 },
+    { month: '2026-11-01', total: 5000 },
+    { month: '2026-12-01', total: 20049 },
   ];
 
   it('Given two months, When their spending is reported, Then each has its amount, its height and a link', async () => {
     // Given
-    serve({ 'GET spending/2026-12': { months, envelopes: [] } });
+    serve({ 'GET spending/2026-12': { months, balances: [], envelopes: [] } });
 
     // When
     open('spending/2026-12');
@@ -27,6 +27,34 @@ describe('spending report', () => {
     ).toEqual([
       ['$50Nov', 'calc(24.9389% - 0.374083rem)', '#/spending/2026-11', false],
       ['$200Dec', 'calc(100% - 1.5rem)', '#/spending/2026-12', true],
+    ]);
+  });
+
+  it('Given accounts that once owed money, When the month is reported, Then their total at the end of each month shows', async () => {
+    // Given
+    const balances = [
+      { month: '2026-11-01', total: -25000 },
+      { month: '2026-12-01', total: 100000 },
+    ];
+    serve({
+      'GET spending/2026-12': { months: [], balances, envelopes: [] },
+    });
+
+    // When
+    open('spending/2026-12');
+    const heading = await screen.findByText('In all accounts after each month');
+
+    // Then
+    expect(
+      [
+        ...(heading.parentElement?.querySelectorAll<HTMLElement>('li') ?? []),
+      ].map((bar) => [
+        bar.textContent,
+        bar.querySelector<HTMLElement>('[style]')?.style.height,
+      ]),
+    ).toEqual([
+      ['-$250Nov', 'calc(0% + 0rem)'],
+      ['$1,000Dec', 'calc(100% - 1.5rem)'],
     ]);
   });
 
@@ -80,7 +108,7 @@ describe('spending report', () => {
       'GET budget/2026-12': {
         envelopes: [{ id: 'e1', name: 'Food', isArchived: true }],
       },
-      'GET spending/2026-12/e1': [{ month: '2026-12-01', spent: 0 }],
+      'GET spending/2026-12/e1': [{ month: '2026-12-01', total: 0 }],
     });
 
     // When
@@ -96,6 +124,7 @@ describe('spending report', () => {
     serve({
       'GET spending/2026-12': {
         months: [],
+        balances: [],
         envelopes: [
           { id: 'e1', name: 'Rent', spent: 18000, spentMonthBefore: 17000 },
           { id: 'e2', name: 'Fun', spent: -500, spentMonthBefore: 0 },
@@ -120,6 +149,7 @@ describe('spending report', () => {
         income: 245000,
         spent: 200000,
         months: [],
+        balances: [],
         envelopes: [],
       },
     });
@@ -136,7 +166,7 @@ describe('spending report', () => {
 
   it('Given no spending, When it is reported, Then it says so', async () => {
     // Given
-    serve({ 'GET spending/2026-12': { months, envelopes: [] } });
+    serve({ 'GET spending/2026-12': { months, balances: [], envelopes: [] } });
 
     // When
     open('spending/2026-12');

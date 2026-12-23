@@ -1,32 +1,33 @@
-import type { MonthSpending } from './api';
+import type { MonthTotal } from './api';
 import { shortMonthName } from './dates';
 import { formatDollars } from './money';
 
 interface Props {
+  title: string;
   /** The page that each month links to, such as 'spending' or 'envelope/e1'. */
   page: string;
-  months: MonthSpending[];
+  months: MonthTotal[];
 }
 
-/** What was spent in each month, with the last one standing out. */
-export function MonthBars({ page, months }: Props) {
-  const most = Math.max(...months.map(({ spent }) => spent), 1);
+/** An amount for each month, with the last one standing out. */
+export function MonthBars({ title, page, months }: Props) {
+  const most = Math.max(...months.map(({ total }) => total), 1);
 
   return (
     <section className="card">
-      <h2>Spent each month</h2>
+      <h2>{title}</h2>
       <ol className="bars">
-        {months.map(({ month, spent }, index) => (
+        {months.map(({ month, total }, index) => (
           <li key={month}>
             <a
               href={`#/${page}/${month.slice(0, 7)}`}
               aria-current={index === months.length - 1 ? 'page' : undefined}
             >
               <div>
-                <small>{formatDollars(spent)}</small>
+                <small>{formatDollars(total)}</small>
                 <div
                   style={{
-                    height: `calc(${String(Math.max(spent / most, 0))} * (100% - 1.5rem))`,
+                    height: `calc(${String(Math.max(total / most, 0))} * (100% - 1.5rem))`,
                   }}
                 />
               </div>
