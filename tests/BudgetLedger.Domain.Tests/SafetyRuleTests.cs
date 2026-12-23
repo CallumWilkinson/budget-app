@@ -31,6 +31,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
         TakeBack = 6,
         Move = 7,
         Correct = 8,
+        SameAsLastMonth = 9,
     }
 
     [Fact]
@@ -137,6 +138,9 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 break;
             case ActionKind.Correct:
                 ledger.CorrectBalance(entryId, account, action.Amount, Today);
+                break;
+            case ActionKind.SameAsLastMonth:
+                ledger.AssignSameAsLastMonth(date, Today);
                 break;
             default:
                 throw new InvalidOperationException($"No action for {action.Kind}.");

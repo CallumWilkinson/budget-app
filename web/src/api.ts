@@ -19,6 +19,8 @@ export interface Envelope {
 export interface Budget {
   unassigned: number;
   canAssign: number;
+  /** What it takes to give each envelope with nothing yet the same as last month. */
+  sameAsLastMonth: number;
   envelopes: Envelope[];
 }
 

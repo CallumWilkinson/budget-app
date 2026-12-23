@@ -197,6 +197,26 @@ public sealed class Ledger
         Record(new MoneyAssigned(envelopeId, FirstDayOf(month), amount));
     }
 
+    /// <summary>What each envelope got last month, for those that haven't got anything yet this month.</summary>
+    /// <param name="month">Any day in this month.</param>
+    public IReadOnlyList<(Guid EnvelopeId, Money Amount)> SameAsLastMonth(DateOnly month) =>
+        Envelopes
+            .Where(envelope => !envelope.IsArchived && Assigned(envelope.Id, month) == Money.Zero)
+            .Select(envelope => (envelope.Id, Amount: Assigned(envelope.Id, FirstDayOf(month).AddMonths(-1))))
+            .Where(last => last.Amount.Cents > 0)
+            .ToList();
+
+    public void AssignSameAsLastMonth(DateOnly month, DateOnly today)
+    {
+        var amounts = SameAsLastMonth(month);
+        RefuseWhen(amounts.Count == 0, "Last month has nothing left to copy.");
+
+        foreach (var (envelopeId, amount) in amounts)
+        {
+            Assign(envelopeId, month, amount, today);
+        }
+    }
+
     public void TakeBack(Guid envelopeId, DateOnly month, Money amount, DateOnly today)
     {
         CheckBudgeting(month, amount, today);

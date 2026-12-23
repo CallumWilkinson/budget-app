@@ -8,6 +8,9 @@ public sealed class BudgetCommands(ILedgerStore ledgers, TimeProvider clock)
     public Task AssignAsync(Guid householdId, Guid envelopeId, DateOnly month, Money amount, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.Assign(envelopeId, month, amount, clock.Today()), cancellationToken);
 
+    public Task AssignSameAsLastMonthAsync(Guid householdId, DateOnly month, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.AssignSameAsLastMonth(month, clock.Today()), cancellationToken);
+
     public Task TakeBackAsync(Guid householdId, Guid envelopeId, DateOnly month, Money amount, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.TakeBack(envelopeId, month, amount, clock.Today()), cancellationToken);
 

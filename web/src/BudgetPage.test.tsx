@@ -29,6 +29,7 @@ function budget(changes: object) {
     'GET budget/2026-12': {
       unassigned: 10000,
       canAssign: 10000,
+      sameAsLastMonth: 0,
       envelopes: [groceries, fun, old],
       ...changes,
     },
@@ -47,6 +48,34 @@ describe('the month’s budget', () => {
     expect(
       await screen.findByRole('link', { name: 'Add an account' }),
     ).toHaveAttribute('href', '#/accounts');
+  });
+
+  it('Given a new month, When it gets the same as last month, Then that is sent', async () => {
+    // Given
+    const sent = serve(budget({ sameAsLastMonth: 6000 }));
+    open('budget/2026-12');
+
+    // When
+    await press('Assign $60.00, the same as last month');
+
+    // Then
+    expect((await saved(sent)).map(({ path }) => path)).toEqual([
+      'budget/2026-12/same-as-last-month',
+    ]);
+  });
+
+  it('Given nothing to copy from last month, When the budget opens, Then it doesn’t offer to', async () => {
+    // Given
+    serve(budget({}));
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(
+      screen.queryByRole('button', { name: /last month/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('Given envelopes, When the budget opens, Then each shows what is left and overspending stands out', async () => {

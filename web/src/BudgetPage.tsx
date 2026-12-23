@@ -36,6 +36,12 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
   return (
     <>
       <ReadyToAssign budget={budget} />
+      {budget.sameAsLastMonth > 0 && (
+        <ActionForm
+          button={`Assign ${formatMoney(budget.sameAsLastMonth)}, the same as last month`}
+          action={() => send(`budget/${month}/same-as-last-month`)}
+        />
+      )}
       {budget.envelopes.length === 0 && (
         <p>
           An envelope is what some of your money is for, such as groceries or

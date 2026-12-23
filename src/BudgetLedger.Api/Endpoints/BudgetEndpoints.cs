@@ -16,6 +16,9 @@ public static class BudgetEndpoints
         budget.MapPost("/assign", (Month month, EnvelopeAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.AssignAsync(user.HouseholdId(), money.EnvelopeId, month.FirstDay, money.Amount, cancellationToken));
 
+        budget.MapPost("/same-as-last-month", (Month month, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
+            commands.AssignSameAsLastMonthAsync(user.HouseholdId(), month.FirstDay, cancellationToken));
+
         budget.MapPost("/take-back", (Month month, EnvelopeAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.TakeBackAsync(user.HouseholdId(), money.EnvelopeId, month.FirstDay, money.Amount, cancellationToken));
 
