@@ -25,6 +25,7 @@ import { createQueries } from './queries';
 import { useRoute } from './route';
 import { PutAwayPage } from './PutAwayPage';
 import { SharePage } from './SharePage';
+import { ShareOutPage } from './ShareOutPage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
 import { SplitPage } from './SplitPage';
@@ -172,6 +173,8 @@ function Page({
       return <PasswordPage />;
     case 'share':
       return <SharePage />;
+    case 'share-out':
+      return <ShareOutPage month={monthOf(first)} />;
     case 'join':
       return (
         <main>

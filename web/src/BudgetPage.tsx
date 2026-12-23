@@ -3,6 +3,7 @@ import { BillsDue } from './BillsDue';
 import { send, type Account, type Budget, type Envelope } from './api';
 import { monthName, thisMonth } from './dates';
 import { Field } from './Field';
+import { groupNames } from './groups';
 import { Load } from './Load';
 import { formatMoney } from './money';
 import { MonthHeading } from './MonthHeading';
@@ -53,6 +54,11 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
   return (
     <>
       <ReadyToAssign budget={budget} />
+      {budget.canAssign > 0 && budget.envelopes.length > 1 && (
+        <a className="button" href={`#/share-out/${month}`}>
+          Share it out
+        </a>
+      )}
       {month === thisMonth() && <BillsDue envelopes={budget.envelopes} />}
       {month === thisMonth() &&
         overspent > 0 &&
@@ -155,15 +161,6 @@ function ReadyToAssign({ budget }: { budget: Budget }) {
         </small>
       )}
     </section>
-  );
-}
-
-/** Every group in use, by name, with '' last for the envelopes that are in none. */
-function groupNames(envelopes: Envelope[]): string[] {
-  const names = new Set(envelopes.map((each) => each.group));
-
-  return [...names].sort((a, b) =>
-    a && b ? a.localeCompare(b) : b.length - a.length,
   );
 }
 

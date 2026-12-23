@@ -280,6 +280,17 @@ public sealed class Ledger
         Record(new MoneyAssigned(envelopeId, FirstDayOf(month), amount));
     }
 
+    /// <summary>Puts money in several envelopes, or in none when one of them is refused.</summary>
+    /// <param name="amounts">How much to put in each.</param>
+    /// <param name="month">Any day in the month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void AssignMany(IReadOnlyList<(Guid EnvelopeId, Money Amount)> amounts, DateOnly month, DateOnly today)
+    {
+        RefuseWhen(amounts.DistinctBy(each => each.EnvelopeId).Count() < amounts.Count, "Give each envelope one amount.");
+
+        AssignEach(amounts, month, today);
+    }
+
     /// <summary>What each envelope got last month, for those that haven't got anything yet this month.</summary>
     /// <param name="month">Any day in this month.</param>
     public IReadOnlyList<(Guid EnvelopeId, Money Amount)> SameAsLastMonth(DateOnly month) =>

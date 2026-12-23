@@ -118,6 +118,38 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_100Dollars_When_MoreIsSharedOut_Then_NoEnvelopeGetsAny()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+
+        // When
+        await SendForAnswerAsync(browser, "budget/2026-01/assign-many", new { envelopes = new[] { new { envelopeId = groceries, amount = 60_00 }, new { envelopeId = fun, amount = 60_00 } } });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Unassigned.Should().Be(100_00);
+    }
+
+    [Fact]
+    public async Task Given_100Dollars_When_ItIsSharedOut_Then_ItIsSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+
+        // When
+        await DoAsync(browser, "budget/2026-01/assign-many", new { envelopes = new[] { new { envelopeId = groceries, amount = 60_00 }, new { envelopeId = fun, amount = 30_00 }, null } });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Unassigned.Should().Be(10_00);
+    }
+
+    [Fact]
     public async Task Given_100Dollars_When_FiveRequestsEachAssign30AtOnce_Then_OnlyThreeSucceed()
     {
         // Given

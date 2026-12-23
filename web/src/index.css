@@ -122,6 +122,35 @@ dd {
   background-color: var(--short);
 }
 
+.sticky {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background-image: none;
+}
+
+.sticky strong {
+  font-size: 1.5rem;
+}
+
+/* Keeps a field that is moved to from hiding under it. */
+.sticky + form input {
+  scroll-margin-top: 7rem;
+}
+
+fieldset.group {
+  padding: 0;
+  border: 0;
+}
+
+fieldset.group legend {
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
 .card,
 main > details,
 section + details,

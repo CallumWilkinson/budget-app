@@ -80,6 +80,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByText('Overspent').waitFor();
     await check('Budget');
+    await page.goto('/#/share-out');
+    await page.getByLabel(/^Groceries/).waitFor();
+    await check('Share out money');
+    await page.getByRole('link', { name: /^‹/ }).click();
     await page.getByRole('link', { name: 'Bills and pay' }).click();
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Amount, or your best guess').fill('500');

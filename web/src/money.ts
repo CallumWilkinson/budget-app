@@ -17,16 +17,25 @@ export function formatDollars(cents: number): string {
 }
 
 export function parseCents(text: string): number {
+  const cents = centsIn(text);
+
+  if (cents === null) {
+    throw new Problem('Enter an amount such as 12.50.');
+  }
+
+  return cents;
+}
+
+/** What somebody typed in cents, or null when it isn't an amount. */
+export function centsIn(text: string): number | null {
   // Commas only where thousands go, so that "12,50" is never read as $1,250.
   const dollarsAndCents = /^-?\$?(\d{1,3}(,\d{3})+|\d{1,10})?(\.\d{1,2})?$/;
   const typed = text.trim();
   const digits = typed.replace(/[$,]/g, '');
 
-  if (!dollarsAndCents.test(typed) || !/\d/.test(digits)) {
-    throw new Problem('Enter an amount such as 12.50.');
-  }
-
-  return Math.round(Number(digits) * 100);
+  return dollarsAndCents.test(typed) && /\d/.test(digits)
+    ? Math.round(Number(digits) * 100)
+    : null;
 }
 
 /** Reads what was typed in BalanceFields. */
