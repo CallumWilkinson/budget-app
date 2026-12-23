@@ -31,6 +31,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | --- | --- |
 | Build with warnings as errors, nullable, analyzers, code style | .NET SDK, `dotnet format` |
 | Unit, architecture and integration tests | xUnit, AwesomeAssertions, NetArchTest, Testcontainers |
+| Domain uses no clock, randomness, files or floating point | architecture test on the compiled code (Mono.Cecil) |
 | 90% line and branch coverage on Domain and Application | coverlet |
 | 80% mutation score on Domain | Stryker.NET |
 | BDD test names, Given/When/Then, one assertion per test | `scripts/check_test_conventions.py` |
