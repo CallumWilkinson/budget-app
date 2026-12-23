@@ -2,7 +2,7 @@
 # The single source of truth for quality gates. CI runs exactly these steps.
 # Quality gates are frozen after Milestone 0: never weaken them without Callum's approval.
 #
-# Usage: scripts/check.sh [all|conventions|secrets|backend|mutation|frontend|e2e]...
+# Usage: scripts/check.sh [all|conventions|secrets|workflows|backend|mutation|frontend|e2e]...
 # Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration and e2e tests).
 set -euo pipefail
 
@@ -30,6 +30,14 @@ secrets() {
     echo "::error::The secret scan did not read the git history, so it proves nothing."
     return 1
   fi
+}
+
+workflows() {
+  step "GitHub workflows: mistakes (actionlint) and unsafe settings (zizmor)"
+  docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  python3 -m venv artifacts/zizmor
+  artifacts/zizmor/bin/pip install --quiet --disable-pip-version-check --require-hashes --requirement scripts/zizmor-requirements.txt
+  artifacts/zizmor/bin/zizmor --offline --no-progress --strict-collection --no-config .
 }
 
 backend() {
@@ -94,11 +102,11 @@ e2e() {
 }
 
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions secrets backend mutation frontend e2e)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions secrets workflows backend mutation frontend e2e)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | secrets | backend | mutation | frontend | e2e) "$suite" ;;
+    conventions | secrets | workflows | backend | mutation | frontend | e2e) "$suite" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done
