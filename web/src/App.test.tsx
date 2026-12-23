@@ -746,6 +746,73 @@ describe('accounts', () => {
     ).toEqual(['Out', 'In']);
   });
 
+  it('Given every kind of entry, When the account opens, Then it says what came in and went out', async () => {
+    // Given
+    const change = { date: '2026-12-05', accountId: 'a1' };
+    const away = { ...change, kind: 'Transfer', toAccountId: 'a2' };
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-12': [
+        { ...change, id: 'x1', kind: 'Income', amount: 100000 },
+        { ...change, id: 'x2', kind: 'Spending', amount: 2000 },
+        { ...change, id: 'x3', kind: 'Refund', amount: 300 },
+        { ...away, id: 'x4', amount: 40 },
+        { ...away, id: 'x5', accountId: 'a2', toAccountId: 'a1', amount: 50 },
+        { ...change, id: 'x6', kind: 'Correction', amount: -6 },
+        { ...change, id: 'x7', kind: 'Income', accountId: 'a2', amount: 9 },
+      ],
+    });
+
+    // When
+    open('account/a1');
+
+    // Then
+    expect(await screen.findByText(/came in and/)).toHaveTextContent(
+      '$1,003.50 came in and $20.46 went out.',
+    );
+  });
+
+  it('Given only pay, When the account opens, Then nothing went out', async () => {
+    // Given
+    const pay = { kind: 'Income', date: '2026-12-05', accountId: 'a1' };
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-12': [{ ...pay, id: 'x1', amount: 100000 }],
+    });
+
+    // When
+    open('account/a1');
+
+    // Then
+    expect(await screen.findByText(/came in and/)).toHaveTextContent(
+      '$1,000.00 came in and $0.00 went out.',
+    );
+  });
+
+  it('Given an account, When the month before is chosen, Then its entries show', async () => {
+    // Given
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-11': [
+        {
+          id: 'x1',
+          kind: 'Spending',
+          date: '2026-11-05',
+          amount: 100,
+          description: 'Old shoes',
+          accountId: 'a1',
+        },
+      ],
+    });
+    open('account/a1');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('November 2026'));
+
+    // Then
+    expect(await screen.findByText('Old shoes')).toBeVisible();
+  });
+
   it('Given an account that doesn’t match the bank, When the bank’s balance is typed, Then it is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [everyday] });
