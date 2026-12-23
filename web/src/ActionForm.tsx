@@ -1,0 +1,38 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+
+interface Props {
+  button: string;
+  done?: string;
+  action: (read: (field: string) => string) => Promise<void>;
+  children?: ReactNode;
+}
+
+/** A form that does one thing, then refreshes everything on screen, or says why it was refused. */
+export function ActionForm({ button, done, action, children }: Props) {
+  const queries = useQueryClient();
+  const { mutate, isPending, isSuccess, error } = useMutation({
+    mutationFn: async (form: HTMLFormElement) => {
+      const fields = new FormData(form);
+      await action((field) => fields.get(field) as string);
+      form.reset();
+      await queries.invalidateQueries();
+    },
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        mutate(event.currentTarget);
+      }}
+    >
+      {children}
+      {error && <p role="alert">{error.message}</p>}
+      {done && isSuccess && <p role="status">{done}</p>}
+      <button type="submit" disabled={isPending}>
+        {button}
+      </button>
+    </form>
+  );
+}

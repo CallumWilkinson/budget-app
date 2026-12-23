@@ -1,0 +1,113 @@
+import { ActionForm } from './ActionForm';
+import { send, type Account, type Budget, type Envelope } from './api';
+import { monthName } from './dates';
+import { Field } from './Field';
+import { Load } from './Load';
+import { formatMoney } from './money';
+import { MonthHeading } from './MonthHeading';
+
+export function BudgetPage({ month }: { month: string }) {
+  return (
+    <main>
+      <title>{`${monthName(month)} · Budget Ledger`}</title>
+      <MonthHeading page="budget" month={month} />
+      <Load<Account[]> path="accounts">
+        {(accounts) =>
+          accounts.length === 0 ? (
+            <section className="card">
+              <h2>Start with an account</h2>
+              <p>Add the account your money is in, then share it out here.</p>
+              <a className="button" href="#/accounts">
+                Add an account
+              </a>
+            </section>
+          ) : (
+            <Load<Budget> path={`budget/${month}`}>
+              {(budget) => <MonthBudget month={month} budget={budget} />}
+            </Load>
+          )
+        }
+      </Load>
+    </main>
+  );
+}
+
+function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
+  return (
+    <>
+      <ReadyToAssign budget={budget} />
+      {budget.envelopes.length === 0 && (
+        <p>
+          An envelope is what some of your money is for, such as groceries or
+          rent. Create your first one.
+        </p>
+      )}
+      <ul className="rows">
+        {budget.envelopes.map((envelope) => (
+          <li key={envelope.id}>
+            <EnvelopeRow month={month} envelope={envelope} />
+          </li>
+        ))}
+      </ul>
+      <details open={budget.envelopes.length === 0}>
+        <summary>New envelope</summary>
+        <ActionForm
+          button="Create envelope"
+          action={(read) => send('envelopes', { name: read('name') })}
+        >
+          <Field label="Name" name="name" maxLength={100} autoComplete="off" />
+        </ActionForm>
+      </details>
+    </>
+  );
+}
+
+function ReadyToAssign({ budget }: { budget: Budget }) {
+  const usedLater = budget.unassigned - budget.canAssign;
+
+  return (
+    <section className={budget.canAssign < 0 ? 'hero short' : 'hero'}>
+      <strong>{formatMoney(budget.canAssign)}</strong>
+      <span>
+        {budget.canAssign < 0
+          ? 'too much assigned: take some back'
+          : 'ready to assign'}
+      </span>
+      {usedLater > 0 && (
+        <small>
+          {formatMoney(usedLater)} more is set aside for later months
+        </small>
+      )}
+    </section>
+  );
+}
+
+function EnvelopeRow({
+  month,
+  envelope,
+}: {
+  month: string;
+  envelope: Envelope;
+}) {
+  const available = envelope.carriedOver + envelope.assigned;
+  const isOverspent = envelope.left < 0;
+
+  return (
+    <a
+      className={isOverspent ? 'row short' : 'row'}
+      href={`#/envelope/${envelope.id}/${month}`}
+    >
+      <span>{envelope.name}</span>
+      <strong>{formatMoney(envelope.left)}</strong>
+      <progress
+        aria-hidden="true"
+        max={Math.max(available, envelope.spent, 1)}
+        value={Math.max(envelope.spent, 0)}
+      />
+      <small>
+        {formatMoney(envelope.spent)} spent of {formatMoney(available)}
+      </small>
+      {isOverspent && <small>Overspent</small>}
+    </a>
+  );
+}
