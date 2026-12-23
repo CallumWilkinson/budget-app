@@ -1,11 +1,10 @@
 # Quality gates: frozen after Milestone 0. Do not weaken without Callum's approval.
 # Every job calls scripts/check.sh so CI and local runs are identical.
-# PRs merge only when the final "quality-gate" job passes (see CLAUDE.md).
+# PRs merge only when the final "quality-gate" job, frozen-gates and commit-messages pass (see CLAUDE.md).
 name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
   schedule:
@@ -32,12 +31,6 @@ jobs:
         with:
           fetch-depth: 0 # gitleaks scans every commit
       - run: scripts/check.sh conventions secrets
-      - name: Frozen quality-gate files need Callum's gates-approved label
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: origin/${{ github.base_ref }}
-          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'gates-approved') }}
-        run: scripts/check_frozen_gates.sh "$BASE_REF" "$APPROVED"
 
   backend:
     timeout-minutes: 20
