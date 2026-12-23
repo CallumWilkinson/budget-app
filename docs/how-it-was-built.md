@@ -4,7 +4,7 @@ Budget Ledger was written by AI agents (Claude Code), directed by Callum Wilkins
 
 ## The idea: check the result, not the author
 
-Reading every line is the usual safety net for code. Here the safety net is a set of automated gates that every change must pass before it can reach the main branch. An agent can't argue with a gate, get tired of it or forget it.
+Reading every line is the usual safety net for code. Here the safety net is a set of automated gates that every change must pass before it is merged. An agent can't argue with a gate, get tired of it or forget it.
 
 1. **Agree on the outcome.** Each milestone lists what should be true when it is done, in plain English.
 2. **Test the behaviour.** The agent turns those points into tests that read as sentences: given this, when that happens, then this is the result.
@@ -55,4 +55,5 @@ The code is in four layers that only depend inwards. [The decision records](adr)
 
 - **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time.
 - **The automatic review comment is unreliable.** It sometimes finishes without saying anything, so a fresh agent's review stands in for it.
+- **GitHub can't lock the main branch.** That needs a paid plan for a private repository, so the merge script refuses unchecked changes and the alarm reports any that get past it, but nothing stops them at the door.
 - **Gates can't judge taste.** They can't tell whether a screen is pleasant or a feature is worth having. That is still a person's job.
