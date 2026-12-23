@@ -1,3 +1,4 @@
+using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Ledgers;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
@@ -22,6 +23,11 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
 
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
     {
+        // Marten checks its tables on first use, over a second connection. That has to happen before waiting for a turn:
+        // if enough requests are waiting to use up every connection, the one whose turn it is could never get its second.
+        await store.Storage.Database.EnsureStorageExistsAsync(typeof(IEvent), cancellationToken);
+        await store.Storage.Database.EnsureStorageExistsAsync(typeof(Entry), cancellationToken);
+
         await using var session = store.LightweightSession();
         await session.BeginTransactionAsync(cancellationToken);
         await WaitForTurnAsync(session, householdId, cancellationToken);

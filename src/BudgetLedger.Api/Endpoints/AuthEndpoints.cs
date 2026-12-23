@@ -65,7 +65,8 @@ public static class AuthEndpoints
     }
 
     private static bool IsEmail(string text) =>
-        text.Length <= _longestEmail && !text.Any(char.IsControl) && new EmailAddressAttribute().IsValid(text);
+        // Plain ASCII only: Identity treats some look-alike letters as the same email, which would give one email several turns.
+        text.Length <= _longestEmail && text.All(letter => letter is > ' ' and <= '~') && new EmailAddressAttribute().IsValid(text);
 
     internal sealed record Credentials(string Email, string Password);
 

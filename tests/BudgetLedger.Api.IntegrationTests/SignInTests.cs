@@ -194,6 +194,8 @@ public sealed class SignInTests(PostgresApiFactory factory) : HouseholdTestBase(
 
     [Theory]
     [InlineData("not-an-email", Password, "Enter a valid email address.")]
+    [InlineData("\u212Aelvin@example.com", Password, "Enter a valid email address.")]
+    [InlineData("a\uFFFEb@example.com", Password, "Enter a valid email address.")]
     [InlineData("someone@example.com", "too short", "Passwords must be at least 12 characters.")]
     public async Task Given_InvalidDetails_When_SigningUp_Then_ItIsRefusedWithTheReason(string email, string password, string reason)
     {
