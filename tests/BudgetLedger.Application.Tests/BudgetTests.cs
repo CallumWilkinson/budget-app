@@ -1,4 +1,5 @@
 using BudgetLedger.Application.Budgets;
+using BudgetLedger.Application.Envelopes;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
 
@@ -7,6 +8,48 @@ namespace BudgetLedger.Application.Tests;
 public sealed class BudgetTests : ApplicationTestBase
 {
     private static readonly DateOnly TwelfthOfFebruary = new(2026, 2, 12);
+
+    [Fact]
+    public async Task Given_NoEnvelopes_When_SeveralAreCreated_Then_EachIsInItsGroup()
+    {
+        // Given
+        NewEnvelope[] usual = [new("Rent", "Home"), new("Groceries", "Day to day")];
+
+        // When
+        await Envelopes.CreateManyAsync(Household, usual, CancellationToken.None);
+
+        // Then
+        (await GetMonthBudgetAsync(February)).Envelopes.Select(envelope => new NewEnvelope(envelope.Name, envelope.Group))
+            .Should().BeEquivalentTo(usual);
+    }
+
+    [Fact]
+    public async Task Given_AnEnvelope_When_SeveralAreCreatedWithItsNameAmongThem_Then_NoneIs()
+    {
+        // Given
+        await CreateEnvelopeAsync("Groceries");
+
+        // When
+        await AttemptAsync(() => Envelopes.CreateManyAsync(Household, [new("Rent", "Home"), new("groceries", "Home")], CancellationToken.None));
+
+        // Then
+        (await GetMonthBudgetAsync(February)).Envelopes.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(51, true)]
+    public async Task Given_ManyEnvelopes_When_CreatedAtOnce_Then_OnlyFiftyAreAllowed(int count, bool isRefused)
+    {
+        // Given
+        var many = Enumerable.Range(1, count).Select(number => new NewEnvelope($"Number {number}", "")).ToList();
+
+        // When
+        var refusal = await AttemptAsync(() => Envelopes.CreateManyAsync(Household, many, CancellationToken.None));
+
+        // Then
+        refusal.Should().Be(isRefused ? "You can create up to 50 envelopes at a time." : null);
+    }
 
     [Fact]
     public async Task Given_MoneyAndEnvelopes_When_Budgeted_Then_EachStepIsSaved()

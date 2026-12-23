@@ -6,6 +6,19 @@ namespace BudgetLedger.Api.IntegrationTests;
 public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
 {
     [Fact]
+    public async Task Given_ANewHousehold_When_ItCreatesSeveralEnvelopes_Then_AllAreInTheBudget()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        await DoAsync(browser, "envelopes/many", new { envelopes = new[] { new { name = "Rent", group = "Home" }, new { name = "Groceries", group = "Day to day" } } });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Envelopes.Select(envelope => envelope.Name).Should().Equal("Groceries", "Rent");
+    }
+
+    [Fact]
     public async Task Given_AnEmptyBudget_When_ExamplesAreAdded_Then_TheyAreSaved()
     {
         // Given

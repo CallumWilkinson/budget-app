@@ -54,6 +54,54 @@ describe('the month’s budget', () => {
     expect((await saved(sent)).map(({ path }) => path)).toEqual(['examples']);
   });
 
+  it('Given no envelopes, When some of the usual ones are unticked, Then only the others are created', async () => {
+    // Given
+    const sent = serve(budget({ envelopes: [] }));
+    open();
+    await screen.findByLabelText('Rent or mortgage');
+
+    // When
+    for (const name of ['Rent or mortgage', 'Electricity', 'Groceries']) {
+      fireEvent.click(screen.getByLabelText(name));
+    }
+    await press('Create these envelopes');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'envelopes/many',
+        body: {
+          envelopes: [
+            { name: 'Phone and internet', group: 'Home' },
+            { name: 'Transport', group: 'Day to day' },
+            { name: 'Eating out', group: 'Day to day' },
+            { name: 'Emergency fund', group: 'Savings' },
+            { name: 'Holiday', group: 'Savings' },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('Given no envelopes, When every usual one is unticked, Then it asks for at least one', async () => {
+    // Given
+    serve(budget({ envelopes: [] }));
+    open();
+    await screen.findByLabelText('Rent or mortgage');
+
+    // When
+    for (const box of screen.getAllByRole('checkbox')) {
+      fireEvent.click(box);
+    }
+    await press('Create these envelopes');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tick at least one.',
+    );
+  });
+
   it('Given example money, When it is cleared, Then that is sent', async () => {
     // Given
     const sent = serve(budget({ isExample: true }));

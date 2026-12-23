@@ -130,7 +130,7 @@ test('Given an account opened today, When looking back to a typed earlier day, T
   await page.getByRole('link', { name: 'Look back to a date' }).click();
 
   // When
-  await page.getByLabel('Day').pressSequentially('10042025');
+  await page.getByLabel('Day', { exact: true }).pressSequentially('10042025');
   await page.getByRole('button', { name: 'Show' }).click();
 
   // Then

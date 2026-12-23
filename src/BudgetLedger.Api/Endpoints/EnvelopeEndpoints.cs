@@ -13,6 +13,9 @@ public static class EnvelopeEndpoints
         envelopes.MapPost("/", async (Named envelope, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             new Created(await commands.CreateAsync(user.HouseholdId(), envelope.Name, cancellationToken)));
 
+        envelopes.MapPost("/many", (NewEnvelopes many, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
+            commands.CreateManyAsync(user.HouseholdId(), [.. many.Envelopes.OfType<NewEnvelope>()], cancellationToken));
+
         envelopes.MapPut("/{id:guid}/name", (Guid id, Named renamed, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.RenameAsync(user.HouseholdId(), id, renamed.Name, cancellationToken));
 
@@ -28,6 +31,8 @@ public static class EnvelopeEndpoints
         envelopes.MapPost("/{id:guid}/restore", (Guid id, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.RestoreAsync(user.HouseholdId(), id, cancellationToken));
     }
+
+    internal sealed record NewEnvelopes(IReadOnlyList<NewEnvelope?> Envelopes);
 
     internal sealed record NewGoal(Money Goal, DateOnly? By);
 }
