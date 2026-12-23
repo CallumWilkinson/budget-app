@@ -1,4 +1,4 @@
-import type { SpendingReport } from './api';
+import type { Entry, SpendingReport } from './api';
 import { addMonths, monthName } from './dates';
 import { Load } from './Load';
 import { formatMoney } from './money';
@@ -29,6 +29,9 @@ export function SpendingPage({ month }: { month: string }) {
                 envelopes={envelopes}
               />
             )}
+            <Load<Entry[]> path={`entries/${month}`}>
+              {(entries) => <Places entries={entries} />}
+            </Load>
             <MonthBars
               title="In all accounts after each month"
               page="spending"
@@ -68,6 +71,72 @@ function LastsFor({ money, usual }: { money: number; usual: number }) {
 
 function count(amount: number, what: string): string {
   return `${String(amount)} ${what}${amount === 1 ? '' : 's'}`;
+}
+
+const mostPlaces = 5;
+
+/** Where the most was spent, going by what the entries say. Numbers don't count, because banks add receipt numbers. */
+function Places({ entries }: { entries: Entry[] }) {
+  const places = new Map<
+    string,
+    { name: string; spent: number; times: number }
+  >();
+
+  for (const { kind, description, amount } of entries) {
+    const words = description
+      .replace(/\P{L}+/gu, ' ')
+      .trim()
+      .toLowerCase();
+
+    if (words && (kind === 'Spending' || kind === 'Refund')) {
+      const place = places.get(words) ?? {
+        name: description,
+        spent: 0,
+        times: 0,
+      };
+      places.set(words, {
+        ...place,
+        spent: place.spent + (kind === 'Spending' ? amount : -amount),
+        times: place.times + 1,
+      });
+    }
+  }
+
+  const top = [...places.values()]
+    .filter(({ spent }) => spent > 0)
+    .sort((a, b) => b.spent - a.spent)
+    .slice(0, mostPlaces);
+
+  return (
+    top.length > 0 && (
+      <section className="group">
+        <h2>Most spent on</h2>
+        <ul className="rows">
+          {top.map(({ name, spent, times }) => (
+            <li key={name}>
+              <a
+                className="row"
+                href={`#/find/${encodeURIComponent(longestWord(name))}`}
+              >
+                <span>{name}</span>
+                <strong>{formatMoney(spent)}</strong>
+                <small>
+                  {times === 1 ? '1 entry' : `${String(times)} entries`}
+                </small>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  );
+}
+
+/** What to look for to find every entry like it, however each one writes its numbers and punctuation. */
+function longestWord(name: string): string {
+  return name
+    .split(/\P{L}+/u)
+    .reduce((longest, word) => (word.length > longest.length ? word : longest));
 }
 
 export function Kept({ income, spent }: { income: number; spent: number }) {
