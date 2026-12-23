@@ -102,7 +102,10 @@ function ChooseRows({
 }) {
   return (
     <>
-      <p>Say what each line was for, then import them all at once.</p>
+      <p>
+        Say what each line was for, then import them all at once. Money out has
+        a minus. If it doesn’t, this file can’t be used.
+      </p>
       <ActionForm
         button="Import"
         action={async (read) => {

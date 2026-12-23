@@ -14,6 +14,7 @@ public static class BankFile
     public const int MostRows = 2000;
 
     private const int _mostCharacters = 1_000_000;
+    private const int _mostColumns = 100;
 
     private static readonly string[] DateFormats = ["d/M/yyyy", "d/M/yy", "yyyy-M-d", "d-M-yyyy", "d MMM yyyy", "d MMM yy", "d-MMM-yyyy", "d-MMM-yy", "yyyyMMdd"];
 
@@ -23,6 +24,7 @@ public static class BankFile
         RefuseWhen(csv.Length > _mostCharacters || csv.Count(letter => letter == '\n') > 2 * MostRows, $"That file is too big. Download up to {MostRows} transactions at a time from your bank.");
         var lines = Split(csv);
         RefuseWhen(lines.Count == 0, "That file is empty.");
+        RefuseWhen(lines.Any(cells => cells.Length > _mostColumns), "That file has too many columns to be from a bank.");
 
         var hasNames = lines[0].All(cell => ReadDate(cell) is null);
         var rows = lines.Skip(hasNames ? 1 : 0).ToList();
@@ -123,6 +125,8 @@ public static class BankFile
 
         return (received, paid) switch
         {
+            // Perhaps the amount is in a column that this doesn't know about, such as cheques.
+            _ when moneyIn.Length + moneyOut.Length == 0 => null,
             ({ Cents: >= 0 }, { Cents: 0 }) => received,
             ({ Cents: 0 }, { } spent) => new Money(-Math.Abs(spent.Cents)),
             _ => null,
@@ -148,7 +152,7 @@ public static class BankFile
     /// <param name="description">What the bank wrote.</param>
     private static string Tidy(string description)
     {
-        var words = description.Split([.. description.Where(char.IsControl), ' '], StringSplitOptions.RemoveEmptyEntries);
+        var words = string.Concat(description.Select(letter => char.IsControl(letter) ? ' ' : letter)).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
         return Shorten(string.Join(' ', words), Ledger.LongestDescription);
     }

@@ -169,6 +169,7 @@ public sealed class BankFileTests
     [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,,lots", "This line of the file can't be read: 05/03/2026,Aldi,,lots")]
     [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,4.50,3.00", "This line of the file can't be read: 05/03/2026,Aldi,4.50,3.00")]
     [InlineData("Date,Details,Debit,Credit\n05/03/2026,Aldi,,-3.00", "This line of the file can't be read: 05/03/2026,Aldi,,-3.00")]
+    [InlineData("Date,Details,Cheque,Debit,Credit\n05/03/2026,Aldi,4.50,,", "This line of the file can't be read: 05/03/2026,Aldi,4.50,,")]
     [InlineData("05/03/2026,-1.00,\"Al\"di", "This line of the file can't be read: 05/03/2026,-1.00,\"Al\"di")]
     public void Given_AFileThatIsNotUsable_When_Read_Then_ItSaysWhy(string csv, string reason)
     {
@@ -206,6 +207,19 @@ public sealed class BankFileTests
 
         // Then
         read.Should().Throw<RefusedException>().WithMessage("That file is too big. Download up to 2000 transactions at a time from your bank.");
+    }
+
+    [Fact]
+    public void Given_HundredsOfColumns_When_Read_Then_ItIsRefused()
+    {
+        // Given
+        var csv = "05/03/2026,-1.00,Aldi" + new string(',', 98);
+
+        // When
+        var read = () => BankFile.Read(csv);
+
+        // Then
+        read.Should().Throw<RefusedException>().WithMessage("That file has too many columns to be from a bank.");
     }
 
     [Fact]
