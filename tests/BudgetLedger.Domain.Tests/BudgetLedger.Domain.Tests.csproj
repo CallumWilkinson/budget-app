@@ -5,6 +5,9 @@
     <ThresholdType>line,branch</ThresholdType>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="CsCheck" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\BudgetLedger.Domain\BudgetLedger.Domain.csproj" />
   </ItemGroup>
 </Project>
