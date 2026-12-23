@@ -140,9 +140,7 @@ describe('signing in', () => {
     open();
 
     // Then
-    expect(
-      await screen.findByRole('alert', {}, { timeout: 2000 }),
-    ).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Can’t reach the server. Check your connection and try again.',
     );
   });
@@ -501,7 +499,7 @@ describe('getting around', () => {
     // Given
     serve({ 'GET accounts': new Error('Network down') });
     open('accounts');
-    await screen.findByRole('alert', {}, { timeout: 2000 });
+    await screen.findByRole('alert');
     serve({ 'GET accounts': [everyday] });
 
     // When

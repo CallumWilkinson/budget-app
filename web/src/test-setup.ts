@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
+import {
+  onlineManager,
+  QueryClientProvider,
+  timeoutManager,
+} from '@tanstack/react-query';
 import {
   cleanup,
   configure,
@@ -15,6 +19,14 @@ import { createQueries } from './queries';
 configure({
   asyncUtilTimeout: 500,
   getElementError: (message) => new Error(message ?? 'Not found.'),
+});
+
+// The app waits a moment before it asks a lost server again. Tests don't need to.
+timeoutManager.setTimeoutProvider({
+  setTimeout: (callback, delay) => setTimeout(callback, delay / 100),
+  clearTimeout,
+  setInterval,
+  clearInterval,
 });
 
 interface Sent {
@@ -109,7 +121,10 @@ export async function rows(): Promise<(string | null)[]> {
 
 /** Waits for the app to send its first change, then returns everything it sent. */
 export async function saved(sent: Sent[]): Promise<Sent[]> {
-  await vi.waitUntil(() => sent.length > 0, { timeout: 500 });
+  await vi.waitUntil(() => sent.length > 0, {
+    timeout: 500,
+    interval: 5,
+  });
 
   return sent;
 }
