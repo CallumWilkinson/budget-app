@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when a commit on main isn't exactly what a pull request's checks tested and passed.
-# GitHub can't lock main on the free plan (ADR 0005), so merge-alarm.yml runs this after every push to main.
+# merge-alarm.yml runs this after every push to main, in case a commit gets past GitHub's lock on main (ADR 0010).
 # Usage: scripts/check_merge.sh <commit-on-main>
 set -euo pipefail
 

@@ -1,5 +1,5 @@
 # Quality gates: frozen after Milestone 0. Do not weaken without Callum's approval.
-# Every job calls scripts/check.sh so CI and local runs are identical.
+# Every job except codeql calls scripts/check.sh so CI and local runs are identical.
 # PRs merge only when the final "quality-gate" job, frozen-gates and commit-messages pass (see CLAUDE.md).
 name: CI
 
@@ -97,10 +97,49 @@ jobs:
           path: web/playwright-report/
           if-no-files-found: ignore
 
+  # GitHub's security scanner. It follows data through the code, for example from a request into a database query.
+  codeql:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # shows the findings on the repository's Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, csharp, javascript-typescript, python]
+    env:
+      # On a PR, CodeQL would otherwise report only findings on changed lines, and main could turn red after the merge.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: matrix.language == 'csharp'
+        with:
+          global-json-file: global.json
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'csharp' && 'manual' || 'none' }}
+          queries: security-extended
+      - run: dotnet build BudgetLedger.slnx
+        if: matrix.language == 'csharp'
+      - id: analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      - name: Fail on any finding
+        env:
+          RESULTS: ${{ steps.analyze.outputs.sarif-output }}
+        run: |
+          findings=$(jq -r '.runs[].results[] | "::error::\(.ruleId) in \(.locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)"): \(.message.text | gsub("\n"; " "))"' "$RESULTS"/*.sarif)
+          echo "${findings:-No findings.}"
+          [ -z "$findings" ]
+
   quality-gate:
     timeout-minutes: 5
     if: always()
-    needs: [conventions-and-secrets, backend, mutation, frontend, e2e]
+    needs: [conventions-and-secrets, backend, mutation, frontend, e2e, codeql]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to pass

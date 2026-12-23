@@ -22,9 +22,9 @@ An event-sourced envelope budgeting app ("budget-ledger"): mobile-first, Austral
 
 ## How the work runs
 
-- A Claude Code Project with a coordinator and cloud threads; the GitHub repository has the Claude GitHub App installed. GitHub auto-merge isn't available on a private repository on the free plan (ADR 0005).
+- A Claude Code Project with a coordinator and cloud threads; the GitHub repository has the Claude GitHub App installed. The repository is public (Callum, 2026-12-24).
 - Milestone check-ins: Claude posts a plain-English plan before each milestone and waits for Callum's go-ahead.
-- Within a milestone, threads open small PRs that merge only when the `quality-gate`, `frozen-gates` and `commit-messages` CI checks pass. The repository is private on the free plan, so Claude merges green PRs itself (ADR 0005).
+- Within a milestone, threads open small PRs that merge only when the `quality-gate`, `frozen-gates` and `commit-messages` CI checks pass. A ruleset on `main` enforces that, and Claude merges its own green PRs (ADR 0010).
 - At milestone end, Claude posts a phone-friendly summary with no code.
 - Project threads read `CLAUDE.md` but ignore `.claude/settings.json` hooks, so enforcement lives in GitHub Actions.
 - Use one workflow skill pack at a time; packs such as pstack, superpowers and gstack have conflicting instructions.
@@ -39,14 +39,14 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - At least 90% coverage on Domain and Application.
 - Stryker.NET mutation score at least 80% on Domain.
 - Web: TypeScript strict, ESLint with zero warnings, Prettier, Vitest.
-- Security: Dependabot, no vulnerable packages, no committed secrets. CodeQL was planned but can't run on a private repository on GitHub's free plan; all .NET security analyzers stand in for it (ADR 0005).
+- Security: Dependabot, no vulnerable packages, no committed secrets. CodeQL fails on any finding, next to all .NET security analyzers (ADR 0010).
 - Before each PR: run `scripts/check.sh` plus a fresh-subagent review of the diff.
 - Added before the freeze (Callum, 2026-12-19): Meziantou.Analyzer and Roslynator on all C# projects; dependency-cruiser layer rules, Knip and StrykerJS (at least 80%) on the frontend; Claude Code GitHub Action PR review with the code-review plugin on Callum's subscription token (advisory).
 - Added after the Milestone 0 audit (Callum, 2026-12-20): the frozen-file guard also runs from main's copy as `frozen-gates`; more files are frozen, including `CLAUDE.md` and `.claude/`; project files may hold only references; in-code gate opt-outs fail; the test-convention checker sees every test; workflow actions are pinned to exact commits; Dependabot proposes minor and patch updates only; Opus leads the Claude PR review.
 - Added 2026-12-21 (Callum): PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), checked as `commit-messages`; Dependabot's use `build` and `ci`.
 - Added 2026-12-23 (Callum): checks that ran nothing fail; tests that can't fail are refused; removing a test needs a written reason; this file and the architecture tests are frozen; an approval expires when the PR changes, and only Callum's own label counts; actionlint and zizmor check the workflow files (ADR 0006).
 - Added at the start of Milestone 1: CsCheck property tests on Domain, and a Trivy scan of the API and web images that fails on high or critical vulnerabilities with a published fix.
-- Planned for Milestone 3: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped because it targets public repositories.
+- Planned for Milestone 3: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped while the repository was private.
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 
 ## Milestones

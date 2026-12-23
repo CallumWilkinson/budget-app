@@ -46,7 +46,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | Project files hold only references, so they can't override build settings | `scripts/check_project_files.py` |
 | No in-code opt-outs from coverage, mutation testing, analyzers, ESLint, TypeScript, Knip or the secret scan | `scripts/check_escape_hatches.py`, ESLint `noInlineConfig` |
 | GitHub workflows have no mistakes or unsafe settings | actionlint, zizmor |
-| Security: static analysis, vulnerable packages, leaked secrets | .NET security analyzers, NuGet audit, npm audit, gitleaks, Dependabot |
+| Security: static analysis, vulnerable packages, leaked secrets | CodeQL (in CI only), .NET security analyzers, NuGet audit, npm audit, gitleaks, Dependabot |
 
 ## Run it
 

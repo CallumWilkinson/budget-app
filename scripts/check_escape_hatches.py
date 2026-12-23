@@ -31,8 +31,8 @@ TYPESCRIPT = [
     (re.compile(r"\b(istanbul|c8|v8)\s+ignore\b"), "excludes code from coverage"),
     (re.compile(r"@(public|beta|alias)\b"), "hides an unused export from Knip"),
 ]
-# The compiler treats files with these names as generated and skips analyzers on them.
-GENERATED_CS_NAME = re.compile(r"(\.(g|g\.i|designer|generated)\.cs$)|(^|/)TemporaryGeneratedFile_[^/]*$", re.I)
+# The compiler treats .cs files with these names as generated and skips analyzers on them. CodeQL skips minified files.
+GENERATED_NAME = re.compile(r"([.-]min\.[cm]?js$)|(\.(g|g\.i|designer|generated)\.cs$)|(^|/)TemporaryGeneratedFile_[^/]*$", re.I)
 
 
 def rules_for(name: str) -> list[tuple[re.Pattern[str], str]]:
@@ -46,7 +46,7 @@ def rules_for(name: str) -> list[tuple[re.Pattern[str], str]]:
 def main() -> int:
     listing = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     tracked = [name for name in listing.split("\0") if name]
-    problems = [f"{name}: this file name marks it as generated, so analyzers skip it" for name in tracked if GENERATED_CS_NAME.search(name)]
+    problems = [f"{name}: this file name marks it as generated, so security or code analysis skips it" for name in tracked if GENERATED_NAME.search(name)]
     for name in tracked:
         if name == SELF:
             continue

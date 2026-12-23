@@ -1,5 +1,6 @@
-# Turns main red when a commit lands without passing the checks, because GitHub can't refuse it on the free plan
-# (ADR 0005). Then scripts/merge_pr.sh merges nothing more until it is dealt with.
+# Turns main red when a commit lands without passing the checks. GitHub's lock on main goes by a check's name, which a
+# PR can fake, so this looks at the runs themselves (ADR 0010). Then scripts/merge_pr.sh merges nothing more until it
+# is dealt with.
 # Its own workflow, because ci.yml cancels its run for an older commit when a newer one arrives.
 name: Merge alarm
 

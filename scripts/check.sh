@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The single source of truth for quality gates. CI runs exactly these steps.
+# The single source of truth for quality gates. CI runs exactly these steps, plus CodeQL.
 # Quality gates are frozen after Milestone 0: never weaken them without Callum's approval.
 #
 # Usage: scripts/check.sh [all|conventions|secrets|workflows|backend|mutation|frontend|e2e]...
