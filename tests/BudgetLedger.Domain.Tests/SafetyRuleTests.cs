@@ -146,7 +146,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 ledger.AssignSameAsLastMonth(date, Today);
                 break;
             case ActionKind.SetGoal:
-                ledger.SetGoal(envelope, action.Amount);
+                ledger.SetGoal(envelope, action.Amount, null, Today);
                 break;
             case ActionKind.AssignToGoals:
                 ledger.AssignToGoals(date, Today);

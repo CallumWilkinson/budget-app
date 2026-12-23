@@ -33,7 +33,7 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
         var spent = ledger.Spent(envelope.Id, month);
         var left = ledger.EnvelopeBalance(envelope.Id, month);
 
-        return new EnvelopeBudget(envelope.Id, envelope.Name, left - assigned + spent, assigned, spent, left, ledger.CanTakeFrom(envelope.Id, month), envelope.IsArchived, envelope.Goal, needs, envelope.Group);
+        return new EnvelopeBudget(envelope.Id, envelope.Name, left - assigned + spent, assigned, spent, left, ledger.CanTakeFrom(envelope.Id, month), envelope.IsArchived, envelope.Goal, envelope.GoalBy, needs, envelope.Group);
     }
 
     private static bool HasAnyMoney(EnvelopeBudget envelope) =>

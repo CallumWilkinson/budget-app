@@ -51,7 +51,7 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
       {month === thisMonth() && <BillsDue envelopes={budget.envelopes} />}
       {hasGoals && (
         <ActionForm
-          button={`Assign ${formatMoney(budget.neededForGoals)} to reach every goal`}
+          button={`Assign ${formatMoney(budget.neededForGoals)} for every goal`}
           action={() => send(`budget/${month}/goals`)}
         />
       )}

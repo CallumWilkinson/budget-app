@@ -17,7 +17,7 @@ public static class EnvelopeEndpoints
             commands.RenameAsync(user.HouseholdId(), id, renamed.Name, cancellationToken));
 
         envelopes.MapPut("/{id:guid}/goal", (Guid id, NewGoal goal, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
-            commands.SetGoalAsync(user.HouseholdId(), id, goal.Goal, cancellationToken));
+            commands.SetGoalAsync(user.HouseholdId(), id, goal.Goal, goal.By, cancellationToken));
 
         envelopes.MapPut("/{id:guid}/group", (Guid id, Named group, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.GroupAsync(user.HouseholdId(), id, group.Name, cancellationToken));
@@ -26,5 +26,5 @@ public static class EnvelopeEndpoints
             commands.ArchiveAsync(user.HouseholdId(), id, cancellationToken));
     }
 
-    internal sealed record NewGoal(Money Goal);
+    internal sealed record NewGoal(Money Goal, DateOnly? By);
 }

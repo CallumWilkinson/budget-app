@@ -13,8 +13,10 @@ export interface Envelope {
   spent: number;
   left: number;
   canTake: number;
-  /** What to put in every month, or 0 for no goal. */
+  /** What to put in, or 0 for no goal. */
   goal: number;
+  /** The first day of the month to have the goal by the end of, or null to put it in every month. */
+  goalBy: string | null;
   /** What is still missing this month. */
   needs: number;
   /** What it is shown under, or '' for no group. */

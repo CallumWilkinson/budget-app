@@ -10,6 +10,7 @@ const groceries = {
   left: 3450,
   canTake: 3450,
   goal: 0,
+  goalBy: null,
   needs: 0,
   group: '',
   isArchived: false,
@@ -126,7 +127,7 @@ describe('the month’s budget', () => {
     open('budget/2026-12');
 
     // When
-    await press('Assign $15.00 to reach every goal');
+    await press('Assign $15.00 for every goal');
 
     // Then
     expect((await saved(sent)).map(({ path }) => path)).toEqual([
@@ -147,7 +148,7 @@ describe('the month’s budget', () => {
       screen
         .getAllByRole('button', { name: /^Assign/ })
         .map((button) => button.textContent),
-    ).toEqual(['Assign $15.00 to reach every goal']);
+    ).toEqual(['Assign $15.00 for every goal']);
   });
 
   it('Given goals not reached yet, When the budget opens, Then each envelope says what is missing', async () => {
@@ -381,16 +382,117 @@ describe('one envelope', () => {
     // Given
     const sent = serve(budget({}));
     open('envelope/e1/2026-12');
-    fireEvent.click(await screen.findByText('Set a monthly goal'));
+    fireEvent.click(await screen.findByText('Set a goal'));
 
     // When
-    await fill('Put in every month, or 0 for no goal', '600');
+    await fill('How much, or 0 for no goal', '600');
     fireEvent.click(await screen.findByText('Save goal'));
 
     // Then
     expect(await saved(sent)).toEqual([
-      { method: 'PUT', path: 'envelopes/e1/goal', body: { goal: 60000 } },
+      {
+        method: 'PUT',
+        path: 'envelopes/e1/goal',
+        body: { goal: 60000, by: null },
+      },
     ]);
+  });
+
+  it('Given an envelope, When a goal is set for July, Then that month is sent', async () => {
+    // Given
+    const sent = serve(budget({}));
+    open('envelope/e1/2026-12');
+
+    // When
+    await fill('How much, or 0 for no goal', '3000');
+    await fill('When', '2027-07');
+    await press('Save goal');
+
+    // Then
+    expect((await saved(sent)).map((each) => each.body)).toEqual([
+      { goal: 300000, by: '2027-07-01' },
+    ]);
+  });
+
+  it('Given a goal for a month, When its envelope opens, Then the month shows and is chosen', async () => {
+    // Given
+    const holiday = { ...groceries, goal: 300000, goalBy: '2027-07-01' };
+    serve(budget({ envelopes: [holiday] }));
+
+    // When
+    open('envelope/e1/2026-12');
+    const heading = await screen.findByText(/^Goal/);
+
+    // Then
+    expect([
+      heading.textContent,
+      heading.parentElement?.querySelector('select')?.value,
+    ]).toEqual(['Goal: $3,000.00 by the end of July 2027', '2027-07']);
+  });
+
+  it('Given a goal for a month that has passed, When its envelope opens, Then when to have it has to be chosen again', async () => {
+    // Given
+    const holiday = { ...groceries, goal: 300000, goalBy: '2026-11-01' };
+    serve(budget({ envelopes: [holiday] }));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(await screen.findByLabelText('When')).toHaveDisplayValue(
+      'Choose when',
+    );
+  });
+
+  it('Given a goal, When its month can be chosen, Then this month is first and five years are offered', async () => {
+    // Given
+    serve(budget({}));
+
+    // When
+    open('envelope/e1/2026-12');
+    const choices = (await screen.findByLabelText('When')).children;
+
+    // Then
+    expect([
+      choices.length,
+      choices[0]?.textContent,
+      choices[1]?.textContent,
+      choices[60]?.textContent,
+    ]).toEqual([
+      61,
+      'Put it in every month',
+      'Have it by the end of December 2026',
+      'Have it by the end of November 2031',
+    ]);
+  });
+
+  it('Given a goal not reached yet, When its envelope opens this month, Then it says what is missing', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...groceries, goal: 60000, needs: 25000 }] }));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(await screen.findByText(/more is needed/)).toHaveTextContent(
+      '$250.00 more is needed for this envelope’s goal',
+    );
+  });
+
+  it('Given a goal an old month missed, When its envelope opens for that month, Then nothing is asked for', async () => {
+    // Given
+    const missed = { envelopes: [{ ...groceries, goal: 60000, needs: 25000 }] };
+    serve({
+      'GET budget/2026-11': missed,
+      'GET spending/2026-11/e1': [],
+    });
+
+    // When
+    open('envelope/e1/2026-11');
+    await screen.findByText(/ready to assign/);
+
+    // Then
+    expect(screen.queryByText(/more is needed/)).toBeNull();
   });
 
   it('Given an envelope without a goal, When it opens, Then the box is empty, ready to type in', async () => {
@@ -402,7 +504,7 @@ describe('one envelope', () => {
 
     // Then
     expect(
-      await screen.findByLabelText('Put in every month, or 0 for no goal'),
+      await screen.findByLabelText('How much, or 0 for no goal'),
     ).toHaveValue('');
   });
 

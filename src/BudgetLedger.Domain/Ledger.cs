@@ -11,6 +11,7 @@ public sealed class Ledger
     public const int LongestName = 100;
     public const int LongestDescription = 200;
     public const int MonthsAhead = 12;
+    public const int LongestGoalInYears = 30;
 
     /// <summary>The largest single amount. It keeps totals far from the point where cents stop fitting in a number.</summary>
     public static readonly Money LargestAmount = Money.FromDollars(1_000_000_000m);
@@ -129,16 +130,22 @@ public sealed class Ledger
         Record(new EnvelopeRenamed(envelope.Id, NewEnvelopeName(id, name)));
     }
 
-    /// <summary>Sets what the household wants to put in an envelope every month.</summary>
+    /// <summary>Sets what the household wants to put in an envelope every month, or to have in it by the end of some month.</summary>
     /// <param name="id">The envelope.</param>
     /// <param name="goal">The amount, or $0 for no goal.</param>
-    public void SetGoal(Guid id, Money goal)
+    /// <param name="by">Any day in the month to have it by the end of, or nothing to put it in every month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void SetGoal(Guid id, Money goal, DateOnly? by, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
         RefuseWhen(goal.IsNegative, "A goal can't be less than $0.");
         RefuseWhen(goal.Cents > LargestAmount.Cents, "That amount is too large.");
 
-        Record(new EnvelopeGoalSet(envelope.Id, goal));
+        var byMonth = by is { } day ? FirstDayOf(day) : (DateOnly?)null;
+        RefuseWhen(byMonth < FirstDayOf(today), "A goal can't be for a month that has passed.");
+        RefuseWhen(byMonth > today.AddYears(LongestGoalInYears), $"A goal can be up to {LongestGoalInYears} years ahead.");
+
+        Record(new EnvelopeGoalSet(envelope.Id, goal, byMonth));
     }
 
     /// <summary>Puts an envelope in a group with others, such as "Home".</summary>
@@ -258,14 +265,37 @@ public sealed class Ledger
     public IReadOnlyList<(Guid EnvelopeId, Money Amount)> NeededForGoals(DateOnly month) =>
         Envelopes
             .Where(envelope => !envelope.IsArchived && envelope.Goal != Money.Zero)
-            .Select(envelope => (envelope.Id, Amount: envelope.Goal - Assigned(envelope.Id, month)))
+            .Select(envelope => (envelope.Id, Amount: NeededForGoal(envelope, month)))
             .Where(needed => needed.Amount.Cents > 0)
             .ToList();
+
+    private Money NeededForGoal(Envelope envelope, DateOnly month)
+    {
+        var assigned = Assigned(envelope.Id, month);
+
+        if (envelope.GoalBy is not { } by)
+        {
+            return envelope.Goal - assigned;
+        }
+
+        var monthsLeft = ((by.Year - month.Year) * 12) + by.Month - month.Month + 1;
+        var missing = envelope.Goal - EnvelopeBalance(envelope.Id, FirstDayOf(month).AddMonths(-1));
+
+        // Once that month has passed, or it has enough, there is nothing to ask for.
+        if (monthsLeft < 1 || missing.Cents <= assigned.Cents)
+        {
+            return Money.Zero;
+        }
+
+        // An equal share for every month that is left, rounded up so that the last month never needs more.
+        // More than enough at the start isn't shared, because all of it makes up for money taken out this month.
+        return new Money(Math.Min(missing.Cents, (missing.Cents + monthsLeft - 1) / monthsLeft)) - assigned;
+    }
 
     public void AssignToGoals(DateOnly month, DateOnly today)
     {
         var amounts = NeededForGoals(month);
-        RefuseWhen(amounts.Count == 0, "Every goal is already reached.");
+        RefuseWhen(amounts.Count == 0, "No goal needs more money this month.");
 
         AssignEach(amounts, month, today);
     }
@@ -566,7 +596,7 @@ public sealed class Ledger
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Name = e.Name };
                 break;
             case EnvelopeGoalSet e:
-                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal };
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal, GoalBy = e.GoalBy };
                 break;
             case EnvelopeGrouped e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Group = e.Group };

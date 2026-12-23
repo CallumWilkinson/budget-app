@@ -75,6 +75,8 @@ public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
             ledger.GroupEnvelope(envelopes[name], group);
         }
 
+        ledger.SetGoal(envelopes["Holiday"], Money.FromDollars(3000m), today.AddMonths(6), today);
+
         for (var count = 0; count < _months; count++)
         {
             var month = firstMonth.AddMonths(count);
