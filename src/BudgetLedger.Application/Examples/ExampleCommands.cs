@@ -100,7 +100,7 @@ public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
         {
             var thisMonth = firstMonth.AddMonths(_months - 1).AddDays(bill.Day - 1);
             var due = thisMonth <= today ? thisMonth.AddMonths(1) : thisMonth;
-            ledger.AddBill(clock.NewId(), bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, due, BillFrequency.Monthly, today);
+            ledger.AddBill(new Bill(clock.NewId(), bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, due, BillFrequency.Monthly), today);
         }
     }
 }

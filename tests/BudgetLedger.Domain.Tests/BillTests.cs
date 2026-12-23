@@ -66,7 +66,7 @@ public sealed class BillTests : LedgerTestBase
         var ledger = Ledger.Replay([Opened(Everyday, 0m), Created(Groceries)]);
 
         // When
-        ledger.AddBill(RentBill, " Rent ", Everyday, Groceries, Dollars(500m), firstDue, BillFrequency.Monthly, Today);
+        ledger.AddBill(new Bill(RentBill, " Rent ", Everyday, Groceries, Dollars(500m), firstDue, BillFrequency.Monthly), Today);
 
         // Then
         ledger.NewEvents.Should().Equal(new BillAdded(RentBill, "Rent", Everyday, Groceries, Dollars(500m), firstDue, BillFrequency.Monthly));
@@ -84,7 +84,7 @@ public sealed class BillTests : LedgerTestBase
         var ledger = Ledger.Replay([Opened(Everyday, 0m), Created(Groceries), Bill(January, BillFrequency.Monthly)]);
 
         // When
-        var add = () => ledger.AddBill(Guid.NewGuid(), name, Everyday, Groceries, new Money(cents), DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), BillFrequency.Monthly, Today);
+        var add = () => ledger.AddBill(new Bill(Guid.NewGuid(), name, Everyday, Groceries, new Money(cents), DateOnly.Parse(date, System.Globalization.CultureInfo.InvariantCulture), BillFrequency.Monthly), Today);
 
         // Then
         add.Should().Throw<RefusedException>().WithMessage(reason);
@@ -97,7 +97,7 @@ public sealed class BillTests : LedgerTestBase
         var ledger = Ledger.Replay([Opened(Everyday, 0m), Created(Groceries)]);
 
         // When
-        var add = () => ledger.AddBill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, (BillFrequency)5, Today);
+        var add = () => ledger.AddBill(new Bill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, (BillFrequency)5), Today);
 
         // Then
         add.Should().Throw<RefusedException>().WithMessage("Choose how often the bill comes.");
@@ -110,7 +110,7 @@ public sealed class BillTests : LedgerTestBase
         var ledger = Ledger.Replay([Opened(Everyday, 0m), new AccountClosed(Everyday), Created(Groceries)]);
 
         // When
-        var add = () => ledger.AddBill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, BillFrequency.Monthly, Today);
+        var add = () => ledger.AddBill(new Bill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, BillFrequency.Monthly), Today);
 
         // Then
         add.Should().Throw<RefusedException>().WithMessage("That account doesn't exist or is closed.");
@@ -123,10 +123,95 @@ public sealed class BillTests : LedgerTestBase
         var ledger = Ledger.Replay([Opened(Everyday, 0m), Created(Groceries), new EnvelopeArchived(Groceries)]);
 
         // When
-        var add = () => ledger.AddBill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, BillFrequency.Monthly, Today);
+        var add = () => ledger.AddBill(new Bill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, BillFrequency.Monthly), Today);
 
         // Then
         add.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
+    }
+
+    [Fact]
+    public void Given_APaidBill_When_ItIsChanged_Then_ItStartsAgainFromItsNewDate()
+    {
+        // Given
+        var ledger = LedgerWithRentDue(February, new BillPaid(RentBill, Entry, Dollars(500m)), Created(Fun));
+        var changed = new Bill(RentBill, "Rent", Everyday, Fun, Dollars(550m), new DateOnly(2026, 3, 5), BillFrequency.Fortnightly);
+
+        // When
+        ledger.ChangeBill(changed with { Name = " Rent " }, March, Today);
+
+        // Then
+        ledger.Bills.Should().Equal(changed);
+    }
+
+    [Fact]
+    public void Given_ABillForThe31st_When_ItsAmountIsChangedInFebruary_Then_ItIsStillDueOnThe31stInMarch()
+    {
+        // Given
+        var ledger = LedgerWithRentDue(new DateOnly(2026, 1, 31), new BillSkipped(RentBill));
+        var endOfFebruary = new DateOnly(2026, 2, 28);
+
+        // When
+        ledger.ChangeBill(new Bill(RentBill, "Rent", Everyday, Groceries, Dollars(550m), endOfFebruary, BillFrequency.Monthly), endOfFebruary, Today);
+        ledger.SkipBill(RentBill, endOfFebruary, Today);
+
+        // Then
+        ledger.Bills.Single().Due.Should().Be(new DateOnly(2026, 3, 31));
+    }
+
+    [Fact]
+    public void Given_ABill_When_OnlyHowOftenItComesIsChanged_Then_ItCountsFromItsNextDate()
+    {
+        // Given
+        var ledger = LedgerWithRentDue(January, new BillSkipped(RentBill));
+
+        // When
+        ledger.ChangeBill(new Bill(RentBill, "Rent", Everyday, Groceries, Dollars(500m), February, BillFrequency.Weekly), February, Today);
+
+        // Then
+        ledger.Bills.Single().Due.Should().Be(February);
+    }
+
+    [Fact]
+    public void Given_ABillThatIsVeryLate_When_OnlyItsNameIsChanged_Then_ItsDateIsKept()
+    {
+        // Given
+        var due = new DateOnly(2024, 1, 1);
+        var ledger = LedgerWithRentDue(due);
+
+        // When
+        ledger.ChangeBill(new Bill(RentBill, "Home", Everyday, Groceries, Dollars(500m), due, BillFrequency.Monthly), due, Today);
+
+        // Then
+        ledger.NewEvents.Should().Equal(new BillChanged(RentBill, "Home", Everyday, Groceries, Dollars(500m), due, BillFrequency.Monthly));
+    }
+
+    [Theory]
+    [InlineData("2026-02-01", "2027-02-21", _outsideAYear)]
+    [InlineData("2026-01-01", "2026-02-02", "That bill was already paid, skipped or changed.")]
+    public void Given_ABillDueInFebruary_When_ItIsChangedToAnImpossibleDateOrFromAnOldPage_Then_ItIsRefused(string due, string next, string reason)
+    {
+        // Given
+        var ledger = LedgerWithRentDue(February);
+        var changed = new Bill(RentBill, "Rent", Everyday, Groceries, Dollars(500m), DateOnly.Parse(next, System.Globalization.CultureInfo.InvariantCulture), BillFrequency.Monthly);
+
+        // When
+        var change = () => ledger.ChangeBill(changed, DateOnly.Parse(due, System.Globalization.CultureInfo.InvariantCulture), Today);
+
+        // Then
+        change.Should().Throw<RefusedException>().WithMessage(reason);
+    }
+
+    [Fact]
+    public void Given_ABill_When_ItIsChangedToCostNothing_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = LedgerWithRentDue(February);
+
+        // When
+        var change = () => ledger.ChangeBill(new Bill(RentBill, "Rent", Everyday, Groceries, Money.Zero, February, BillFrequency.Monthly), February, Today);
+
+        // Then
+        change.Should().Throw<RefusedException>().WithMessage("The amount must be more than $0.");
     }
 
     [Fact]
@@ -167,7 +252,7 @@ public sealed class BillTests : LedgerTestBase
         var pay = () => ledger.PayBill(Guid.NewGuid(), RentBill, February, Dollars(500m), February, Today);
 
         // Then
-        pay.Should().Throw<RefusedException>().WithMessage("That bill was already paid or skipped.");
+        pay.Should().Throw<RefusedException>().WithMessage("That bill was already paid, skipped or changed.");
     }
 
     [Fact]

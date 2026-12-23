@@ -1,5 +1,6 @@
 import { ActionForm } from './ActionForm';
 import { frequencies, send, type Bill } from './api';
+import { BillForm } from './BillForm';
 import { dayName, today } from './dates';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
@@ -21,11 +22,12 @@ export function BillPage({ id, due }: Props) {
           const bill = bills.find((each) => each.id === id && each.due === due);
 
           return bill ? (
-            <Details key={id} bill={bill} />
+            // Starts again when newer values arrive, so that the form never mixes them with old ones.
+            <Details key={JSON.stringify(bill)} bill={bill} />
           ) : (
             <p>
-              This one was already paid, skipped or stopped. Your bills show
-              what is due next.
+              This one was already paid, skipped, changed or stopped. Your bills
+              show what is due next.
             </p>
           );
         }}
@@ -73,6 +75,21 @@ function Details({ bill }: { bill: Bill }) {
           it, skip this one instead.
         </p>
       </section>
+      <details>
+        <summary>Change this bill</summary>
+        <BillForm
+          button="Save bill"
+          bill={bill}
+          save={async (changed) => {
+            await send(
+              `bills/${bill.id}`,
+              { due: bill.due, ...changed },
+              'PUT',
+            );
+            goTo('bills');
+          }}
+        />
+      </details>
       <details>
         <summary>Skip or stop</summary>
         <p>Skipping moves the bill to its next date and records no payment.</p>
