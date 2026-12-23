@@ -19,6 +19,7 @@ public sealed class Ledger
     private readonly Dictionary<Guid, Account> _accounts = [];
     private readonly Dictionary<Guid, Envelope> _envelopes = [];
     private readonly Dictionary<Guid, Bill> _bills = [];
+    private readonly Dictionary<Guid, Guid?> _splits = [];
     private readonly List<Posting> _postings = [];
     private readonly List<LedgerEvent> _newEvents = [];
 
@@ -182,12 +183,21 @@ public sealed class Ledger
         Record(new IncomeRecorded(entryId, accountId, amount, date, Description(description)));
     }
 
-    public void RecordSpending(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today)
+    /// <summary>Records money that left an account and an envelope.</summary>
+    /// <param name="entryId">Identifies the entry.</param>
+    /// <param name="accountId">The account it was paid from.</param>
+    /// <param name="envelopeId">The envelope it was paid from.</param>
+    /// <param name="amount">What it cost.</param>
+    /// <param name="date">When the money moved.</param>
+    /// <param name="description">What the household wrote about it.</param>
+    /// <param name="today">Today's date for the household.</param>
+    /// <param name="splitId">The same for every part of one purchase that is split between envelopes.</param>
+    public void RecordSpending(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today, Guid? splitId = null)
     {
         CheckEntry(entryId, amount, date, today, accountId);
         ActiveEnvelopeWith(envelopeId);
 
-        Record(new SpendingRecorded(entryId, accountId, envelopeId, amount, date, Description(description)));
+        Record(new SpendingRecorded(entryId, accountId, envelopeId, amount, date, Description(description), splitId));
     }
 
     public void RecordRefund(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today)
@@ -221,6 +231,10 @@ public sealed class Ledger
 
         Record(new BalanceCorrected(entryId, accountId, change, today));
     }
+
+    /// <summary>The split purchase that an entry is or was part of, if any.</summary>
+    /// <param name="entryId">The entry, which may be undone.</param>
+    public Guid? SplitOf(Guid entryId) => _splits.GetValueOrDefault(entryId);
 
     /// <summary>Takes back an income, spending, refund, transfer or correction that was a mistake.</summary>
     /// <param name="entryId">The entry to take back.</param>
@@ -557,6 +571,7 @@ public sealed class Ledger
             case SpendingRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, Money.Zero - e.Amount);
                 PostToEnvelope(e.EntryId, e.EnvelopeId, e.Date, Money.Zero - e.Amount);
+                _splits[e.EntryId] = e.SplitId;
                 break;
             case RefundRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
@@ -571,16 +586,6 @@ public sealed class Ledger
                 break;
             case EntryUndone e:
                 _postings.RemoveAll(posting => posting.EntryId == e.EntryId);
-                break;
-            case MoneyAssigned e:
-                PostToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);
-                break;
-            case MoneyTakenBack e:
-                PostToEnvelope(null, e.EnvelopeId, e.Month, Money.Zero - e.Amount);
-                break;
-            case MoneyMoved e:
-                PostToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
-                PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
                 break;
             default:
                 ApplyToEnvelopes(happened);
@@ -606,6 +611,16 @@ public sealed class Ledger
                 break;
             case EnvelopeArchived e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = true };
+                break;
+            case MoneyAssigned e:
+                PostToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);
+                break;
+            case MoneyTakenBack e:
+                PostToEnvelope(null, e.EnvelopeId, e.Month, Money.Zero - e.Amount);
+                break;
+            case MoneyMoved e:
+                PostToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
+                PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
                 break;
             default:
                 ApplyToBills(happened);

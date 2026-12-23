@@ -24,6 +24,7 @@ import { useRoute } from './route';
 import { SharePage } from './SharePage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
+import { SplitPage } from './SplitPage';
 
 const tabs = [
   { page: 'budget', name: 'Budget' },
@@ -137,6 +138,8 @@ function Page({
       return <ImportPage accountId={String(first)} />;
     case 'add':
       return <AddPage />;
+    case 'split':
+      return <SplitPage />;
     case 'fix':
       return <FixPage id={String(second)} month={monthOf(first)} />;
     case 'again':

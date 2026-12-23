@@ -20,6 +20,9 @@ export function AddPage() {
         )}
       </Load>
       <EntryForm />
+      <p>
+        <a href="#/split">Split a purchase between envelopes</a>
+      </p>
     </main>
   );
 }

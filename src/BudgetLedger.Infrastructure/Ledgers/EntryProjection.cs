@@ -19,7 +19,7 @@ internal sealed partial class EntryProjection : EventProjection
                 operations.Store(new Entry(income.EntryId, e.StreamId, EntryKind.Income, income.Date, income.Amount, income.Description, income.AccountId));
                 break;
             case SpendingRecorded spending:
-                operations.Store(new Entry(spending.EntryId, e.StreamId, EntryKind.Spending, spending.Date, spending.Amount, spending.Description, spending.AccountId, EnvelopeId: spending.EnvelopeId));
+                operations.Store(new Entry(spending.EntryId, e.StreamId, EntryKind.Spending, spending.Date, spending.Amount, spending.Description, spending.AccountId, EnvelopeId: spending.EnvelopeId, SplitId: spending.SplitId));
                 break;
             case RefundRecorded refund:
                 operations.Store(new Entry(refund.EntryId, e.StreamId, EntryKind.Refund, refund.Date, refund.Amount, refund.Description, refund.AccountId, EnvelopeId: refund.EnvelopeId));
