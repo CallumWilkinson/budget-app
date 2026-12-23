@@ -1,13 +1,15 @@
+using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Ledgers;
 using BudgetLedger.Domain;
 
 namespace BudgetLedger.Application.Reports;
 
 /// <summary>
-/// Query: what was spent, less refunds, in a month and the five before it.
+/// Query: what came in during a month, and what was spent, less refunds, in it and the five before it.
 /// </summary>
+/// <param name="entries">The list of entries.</param>
 /// <param name="ledgers">Where ledgers are kept.</param>
-public sealed class GetSpendingReport(ILedgerStore ledgers)
+public sealed class GetSpendingReport(IEntryReader entries, ILedgerStore ledgers)
 {
     private const int _months = 6;
 
@@ -26,6 +28,11 @@ public sealed class GetSpendingReport(ILedgerStore ledgers)
             .OrderByDescending(envelope => envelope.Spent.Cents)
             .ToList();
 
-        return new SpendingReport(months, envelopes);
+        var inMonth = await entries.ListAsync(householdId, month, month.AddMonths(1).AddDays(-1), cancellationToken);
+        var income = inMonth
+            .Where(entry => entry.Kind is EntryKind.Income)
+            .Aggregate(Money.Zero, (total, entry) => total + entry.Amount);
+
+        return new SpendingReport(income, months[^1].Spent, months, envelopes);
     }
 }

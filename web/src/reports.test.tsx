@@ -51,6 +51,27 @@ describe('spending report', () => {
     ]);
   });
 
+  it('Given pay and spending, When the month is reported, Then it says how much was kept', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        income: 245000,
+        spent: 200000,
+        months: [],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+    await screen.findByText('Kept');
+
+    // Then
+    expect(document.querySelector('dl')).toHaveTextContent(
+      'Came in$2,450.00Went out$2,000.00Kept$450.00',
+    );
+  });
+
   it('Given no spending, When it is reported, Then it says so', async () => {
     // Given
     serve({ 'GET spending/2026-12': { months, envelopes: [] } });

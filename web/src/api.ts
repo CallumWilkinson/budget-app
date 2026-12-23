@@ -56,6 +56,8 @@ export interface BankRow {
 }
 
 export interface SpendingReport {
+  income: number;
+  spent: number;
   months: { month: string; spent: number }[];
   envelopes: {
     id: string;
