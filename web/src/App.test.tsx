@@ -997,6 +997,15 @@ describe('adding entries', () => {
     },
   };
 
+  /** The same answers when Groceries holds this many cents. */
+  function withLeft(left: number) {
+    const envelopes = [
+      { id: 'e1', name: 'Groceries', left, isArchived: false },
+    ];
+
+    return { ...answers, 'GET budget/2026-12': { envelopes } };
+  }
+
   function had(...descriptions: string[]) {
     return descriptions.map((description, index) => ({
       id: description + String(index),
@@ -1154,6 +1163,69 @@ describe('adding entries', () => {
         },
       },
     ]);
+  });
+
+  it('Given an envelope, When it is chosen, Then it says what it has left', async () => {
+    // Given
+    serve(withLeft(13530));
+    open('add');
+
+    // When
+    await fill('Envelope', 'e1');
+
+    // Then
+    expect(screen.getByText(/^Groceries has/)).toHaveTextContent(
+      'Groceries has $135.30 left',
+    );
+  });
+
+  it('Given an envelope with nothing left, When more is spent, Then it says what is overspent now', async () => {
+    // Given
+    serve(withLeft(0));
+    open('add');
+    await fill('Amount', '2.60');
+    await fill('Envelope', 'e1');
+    await screen.findByText('Groceries has $0.00 left');
+    serve(withLeft(-260));
+
+    // When
+    await press('Save');
+
+    // Then
+    expect(await screen.findByText(/is overspent/)).toHaveTextContent(
+      'Groceries is overspent by $2.60',
+    );
+  });
+
+  it('Given a chosen envelope, When it turns out to be income and then spending after all, Then no envelope is chosen or named', async () => {
+    // Given
+    serve(withLeft(13530));
+    open('add');
+    await fill('Envelope', 'e1');
+
+    // When
+    fireEvent.click(screen.getByLabelText('Income'));
+    fireEvent.click(screen.getByLabelText('Spending'));
+
+    // Then
+    expect([
+      screen.getByLabelText<HTMLSelectElement>('Envelope').value,
+      screen.queryByText(/^Groceries has/),
+    ]).toEqual(['', null]);
+  });
+
+  it('Given an entry like before, When it is added again, Then its envelope says what it has left', async () => {
+    // Given
+    const [milk] = had('Milk');
+    serve({ ...withLeft(13530), 'GET entries/2026-12': [milk] });
+
+    // When
+    open('again/2026-12/Milk0');
+
+    // Then
+    expect(await screen.findByText(/^Groceries has/)).toHaveTextContent(
+      'Groceries has $135.30 left',
+    );
   });
 
   it('Given an entry, When it has been saved, Then the form is empty and says so', async () => {
