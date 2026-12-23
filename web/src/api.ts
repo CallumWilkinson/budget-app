@@ -101,7 +101,5 @@ async function reasonFor(response: Response): Promise<string> {
     return problem.detail;
   }
 
-  return response.status === 401
-    ? 'You’re signed out. Reload the page to sign in again.'
-    : 'Something went wrong. Try again.';
+  return 'Something went wrong. Try again.';
 }

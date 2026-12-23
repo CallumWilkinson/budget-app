@@ -175,6 +175,22 @@ describe('signing in', () => {
     expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
   });
 
+  it('Given money on the screen, When somebody signs out in another tab, Then it disappears without being touched', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    const otherTab = new BroadcastChannel('signed-out');
+
+    // When
+    otherTab.postMessage(null);
+    await screen.findByRole('button', { name: 'Sign in' });
+    otherTab.close();
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
   it('Given somebody else signed in from another tab, When this one is looked at again, Then the first one’s money is gone', async () => {
     // Given
     serve({ 'GET accounts': [everyday] });
@@ -346,6 +362,24 @@ describe('getting around', () => {
     );
   });
 
+  it('Given a save whose answer never came, When it had been saved, Then the screen shows it', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+    open('accounts');
+    await fill('Name', 'Everyday');
+    await fill('How much', '1000');
+    serve({
+      'GET accounts': [everyday],
+      'POST accounts': new Error('Network down'),
+    });
+
+    // When
+    await press('Add account');
+
+    // Then
+    expect(await rows()).toEqual(['Everyday$1,000.00']);
+  });
+
   it('Given a form, When its button is tapped twice, Then it is saved once', async () => {
     // Given
     const sent = serve({ 'GET accounts': [] });
@@ -380,7 +414,7 @@ describe('getting around', () => {
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
   });
 
-  it('Given the sign-in expired, When something is saved, Then it says to sign in again', async () => {
+  it('Given the sign-in expired, When something is saved, Then it asks to sign in again', async () => {
     // Given
     serve({ 'GET accounts': [], 'POST accounts': refusal(401) });
     open('accounts');
@@ -391,9 +425,9 @@ describe('getting around', () => {
     await press('Add account');
 
     // Then
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You’re signed out. Reload the page to sign in again.',
-    );
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument();
   });
 });
 

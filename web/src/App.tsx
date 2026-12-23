@@ -23,6 +23,9 @@ const tabs = [
   { page: 'activity', name: 'Activity' },
 ];
 
+/** Tells the app's other tabs, which would otherwise keep showing money until they are next used. */
+const signedOut = new BroadcastChannel('signed-out');
+
 export function App() {
   const queries = useQueryClient();
   const { data: person, error } = useQuery({
@@ -30,12 +33,19 @@ export function App() {
     queryFn: getPerson,
   });
 
+  useEffect(() => {
+    signedOut.onmessage = () => {
+      queries.setQueryData(['auth/me'], null);
+    };
+  }, [queries]);
+
   if (person) {
     return (
       <SignedIn
         key={person.email}
         onSignedOut={() => {
           queries.setQueryData(['auth/me'], null);
+          signedOut.postMessage(null);
         }}
       />
     );

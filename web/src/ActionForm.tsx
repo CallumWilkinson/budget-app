@@ -18,8 +18,9 @@ export function ActionForm({ button, done, action, children }: Props) {
       const fields = new FormData(form);
       await action((field) => fields.get(field) as string);
       form.reset();
-      await queries.invalidateQueries();
     },
+    // Even after a failure, because the server may have saved it before the connection dropped.
+    onSettled: () => queries.invalidateQueries(),
   });
 
   return (
