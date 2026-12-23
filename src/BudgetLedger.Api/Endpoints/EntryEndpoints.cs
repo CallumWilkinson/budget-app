@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Domain;
 
@@ -11,7 +12,11 @@ public static class EntryEndpoints
         var entries = api.MapGroup("/entries");
 
         entries.MapGet("/{month}", (Month month, ClaimsPrincipal user, ListEntries query, CancellationToken cancellationToken) =>
-            query.ExecuteAsync(user.HouseholdId(), month.FirstDay, cancellationToken));
+            query.ExecuteAsync(user.HouseholdId(), month.FirstDay, month.FirstDay.AddMonths(1).AddDays(-1), cancellationToken));
+
+        entries.MapGet("/export", async (ClaimsPrincipal user, ExportEntries query, CancellationToken cancellationToken) =>
+            // Excel only reads accents correctly when the file starts with a byte order mark.
+            Results.File(Encoding.UTF8.GetBytes($"\uFEFF{await query.ExecuteAsync(user.HouseholdId(), cancellationToken)}"), "text/csv", "budget.csv"));
 
         entries.MapPost("/income", async (NewIncome entry, ClaimsPrincipal user, EntryCommands commands, CancellationToken cancellationToken) =>
             new Created(await commands.RecordIncomeAsync(user.HouseholdId(), entry.AccountId, entry.Amount, entry.Date, entry.Description, cancellationToken)));

@@ -45,6 +45,24 @@ public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBas
     }
 
     [Fact]
+    public async Task Given_TwoHouseholds_When_OneDownloadsItsEntries_Then_TheFileHoldsOnlyItsOwn()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        using var stranger = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var theirs = await OpenAccountAsync(stranger, "Theirs", 100_00);
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 50_00, date = "2026-01-15", description = "Caf\u00e9" });
+        await AddAsync(stranger, "entries/income", new { accountId = theirs, amount = 1_00, date = "2026-01-15", description = "Secret" });
+
+        // When
+        var file = await DownloadAsync(browser, "entries/export");
+
+        // Then
+        file.Should().Be(new Download("text/csv", "budget.csv", "\uFEFFDate,Kind,Amount,Description,Account,To account,Envelope\r\n2026-01-15,Income,50.00,\"Caf\u00e9\",\"Everyday\",\"\",\"\""));
+    }
+
+    [Fact]
     public async Task Given_AnEntry_When_Undone_Then_ItLeavesTheList()
     {
         // Given

@@ -41,6 +41,9 @@ export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
       <a className="button" href="#/share">
         Share this budget
       </a>
+      <a className="button" href="/api/entries/export" download>
+        Download everything as a spreadsheet
+      </a>
       <ActionForm
         button="Sign out"
         action={async () => {

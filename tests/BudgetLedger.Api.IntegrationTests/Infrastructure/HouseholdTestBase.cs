@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 
 namespace BudgetLedger.Api.IntegrationTests.Infrastructure;
 
@@ -103,12 +104,22 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         return found!;
     }
 
+    protected static async Task<Download> DownloadAsync(HttpClient browser, string path)
+    {
+        using var response = await browser.GetAsync(new Uri($"/api/{path}", UriKind.Relative));
+        var headers = response.Content.Headers;
+
+        return new Download(headers.ContentType?.MediaType, headers.ContentDisposition?.FileName, Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync()));
+    }
+
     protected static async Task<HttpStatusCode> GetStatusAsync(HttpClient browser, string path)
     {
         using var response = await browser.GetAsync(new Uri($"/api/{path}", UriKind.Relative));
 
         return response.StatusCode;
     }
+
+    protected sealed record Download(string? Type, string? Name, string Text);
 
     private sealed record InviteRow(string Invite);
 
