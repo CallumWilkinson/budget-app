@@ -6,21 +6,29 @@ Rules for any agent working in this repository. Read `docs/spec.md` for scope an
 
 Callum runs this project from his phone and does not read code. Quality comes from automated gates, not human review. Explain results in plain English, without code, when talking to him.
 
+## Planning work
+
+- Each milestone plan lists plain-English "done when" points for Callum to approve, and tests are written from those points.
+- Each milestone includes one planted bug: a test PR, never merged, that shows the gates or the review still catch a real mistake.
+- At most one feature thread and one improvement thread run at a time.
+- Send Callum decisions as one list, each with a recommendation, not one at a time.
+
 ## Before you open a PR
 
 1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs, apart from the `frozen-gates` and `commit-messages` checks, which need the PR itself.
-2. Ask a fresh subagent to review the diff for correctness, security and simplicity. Fix what it finds.
-3. Keep PRs small: one concern each.
-4. Write the PR title and every commit message as a Conventional Commit: `type(scope): description`, where the lowercase scope is optional and the type is `feat` (new behaviour), `fix` (bug fix), `docs`, `refactor`, `test`, `perf`, `style` (formatting only), `build` (dependencies, project and build files), `ci` (workflows and gate scripts), `chore` (anything else) or `revert`. Put `!` before the colon for a breaking change, for example `feat(domain)!: split accounts into envelopes`. A revert is `revert: <original title>`, not git's default `Revert "..."`. The `commit-messages` check (`scripts/check_commit_messages.sh`) enforces it, because the squash merge puts the title, or a lone commit's message, on main.
+2. For a bug fix, write the test first and put its failure without the fix in the PR description.
+3. Ask a fresh subagent to review the diff for correctness, security and simplicity. Give it the requirement, not your explanation, and have it write down the results it expects before it reads the diff. Fix what it finds.
+4. Keep PRs small: one concern each. Keep a PR a draft until it is finished, because the Claude review reads only its first ready version.
+5. Write the PR title and every commit message as a Conventional Commit: `type(scope): description`, where the lowercase scope is optional and the type is `feat` (new behaviour), `fix` (bug fix), `docs`, `refactor`, `test`, `perf`, `style` (formatting only), `build` (dependencies, project and build files), `ci` (workflows and gate scripts), `chore` (anything else) or `revert`. Put `!` before the colon for a breaking change, for example `feat(domain)!: split accounts into envelopes`. A revert is `revert: <original title>`, not git's default `Revert "..."`. The `commit-messages` check (`scripts/check_commit_messages.sh`) enforces it, because the squash merge puts the title, or a lone commit's message, on main.
 
 ## Merging
 
 The repository is private on GitHub's free plan, so GitHub can't require checks before merging (ADR 0005). Callum has asked Claude to merge its own PRs under this rule:
 
-- Squash merge a PR only when the `quality-gate`, `frozen-gates` and `commit-messages` checks on its latest commit have all passed. `frozen-gates` runs main's copy of the frozen-file guard, so a PR can't switch it off by editing the guard or the workflows. Never merge on red, pending or skipped, and never merge a PR whose checks were cancelled.
-- Never push directly to `main`.
-- Dependabot PRs: `.github/dependabot.yml` asks only for minor and patch updates, grouped by ecosystem. Claude may squash-merge one under the same rule. An update to the workflow actions changes a frozen file, so it also needs the `gates-approved` label. Never merge a major-version update without Callum's approval.
-- If the `Claude review` check ran on the PR, wait for it to finish before merging, then address every finding it posted (fix it, or reply with why it doesn't apply). If it failed (for example, Callum's usage limit was reached), tell Callum and merge only if `quality-gate`, `frozen-gates` and `commit-messages` are green. It reviews the first ready version of a PR only. Its check also shows green when it skipped (for example on Dependabot PRs, drafts, PRs that change the review workflow, or without its token), so only its comment on the PR shows that it reviewed.
+- Merge with `scripts/merge_pr.sh <PR number> <commit>`, giving the full SHA of the commit that was reviewed and tested. It squash merges only that commit, only when its `quality-gate`, `frozen-gates` and `commit-messages` checks have all passed, and only when the branch contains all of main. Never merge any other way, never on red, pending, skipped or cancelled checks, and never push directly to `main`.
+- If main turns red, fixing it comes before everything else, and nothing else merges until it is green. The script needs `--fixes-main` to merge that fix.
+- Dependabot PRs belong to the improvement thread, or to the next thread that starts when there isn't one. Claude may merge a minor or patch update under the same rule; one that changes a frozen file, such as the workflow actions, also needs the `gates-approved` label. Close an update that is a major version or isn't supported by our other tools, and say why. Never merge a major version without Callum's approval.
+- Wait for the `Claude review` check to finish, then address every finding it posted (fix it, or reply with why it doesn't apply). Only its comment on the PR shows that it reviewed: red means that it failed or said nothing, and green or skipped without a comment means that it didn't run (drafts, Dependabot PRs, no token). Rerun a red one once. If there is still no comment, the fresh subagent review from before the PR stands in for it. After any later push, including one that fixes findings, have a fresh subagent review what changed, so that every line you merge was reviewed. Tell Callum if his usage limit is the cause.
 
 ## Ask Callum first
 
