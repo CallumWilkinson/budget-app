@@ -1,3 +1,4 @@
+using BudgetLedger.Application.Budgets;
 using BudgetLedger.Domain;
 
 namespace BudgetLedger.Application.Tests;
@@ -99,5 +100,31 @@ public sealed class ExampleTests : ApplicationTestBase
         (await ListBillsAsync()).Select(bill => (bill.Name, bill.Due)).Should().Equal(
             ("Phone and internet", new DateOnly(2026, 3, 8)),
             ("Rent", new DateOnly(2026, 4, 1)));
+    }
+
+    [Fact]
+    public async Task Given_ExampleMoney_When_TheBudgetIsRead_Then_ItSaysThatItIsAnExample()
+    {
+        // Given
+        var month = FirstOfMarch;
+
+        // When
+        await AddExamplesAsync();
+
+        // Then
+        (await GetMonthBudgetAsync(month)).IsExample.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_ExampleMoney_When_ItIsCleared_Then_TheBudgetIsLikeNew()
+    {
+        // Given
+        await AddExamplesAsync();
+
+        // When
+        await ClearExamplesAsync();
+
+        // Then
+        (await GetMonthBudgetAsync(FirstOfMarch)).Should().BeEquivalentTo(new MonthBudget(Money.Zero, Money.Zero, Money.Zero, Money.Zero, [], IsExample: false));
     }
 }

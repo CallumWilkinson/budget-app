@@ -113,7 +113,8 @@ public sealed class BudgetTests : ApplicationTestBase
             CanAssign: new Money(8500),
             SameAsLastMonth: Money.Zero,
             NeededForGoals: Money.Zero,
-            [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false, Goal: Money.Zero, Needs: Money.Zero, Group: "")]));
+            [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false, Goal: Money.Zero, Needs: Money.Zero, Group: "")],
+            IsExample: false));
     }
 
     [Fact]

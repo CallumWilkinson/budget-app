@@ -53,6 +53,32 @@ describe('the month’s budget', () => {
     expect((await saved(sent)).map(({ path }) => path)).toEqual(['examples']);
   });
 
+  it('Given example money, When it is cleared, Then that is sent', async () => {
+    // Given
+    const sent = serve(budget({ isExample: true }));
+    open('budget/2026-12');
+
+    // When
+    await press('Clear it and start my own');
+
+    // Then
+    expect((await saved(sent)).map(({ path }) => path)).toEqual([
+      'examples/clear',
+    ]);
+  });
+
+  it('Given their own money, When the budget opens, Then it can’t be cleared', async () => {
+    // Given
+    serve(budget({ isExample: false }));
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(screen.queryByText('This is example money')).toBeNull();
+  });
+
   it('Given no accounts, When the budget opens, Then it leads to adding one', async () => {
     // Given
     serve({ 'GET accounts': [] });

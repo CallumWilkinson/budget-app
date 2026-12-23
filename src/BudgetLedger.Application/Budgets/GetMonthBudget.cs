@@ -22,7 +22,7 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
 
         var sameAsLastMonth = Total(ledger.SameAsLastMonth(month).Select(last => last.Amount));
 
-        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes);
+        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes, ledger.IsExample);
     }
 
     private static Money Total(IEnumerable<Money> amounts) => amounts.Aggregate(Money.Zero, (total, amount) => total + amount);

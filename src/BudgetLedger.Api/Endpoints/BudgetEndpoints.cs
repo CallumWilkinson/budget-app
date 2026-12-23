@@ -9,8 +9,11 @@ public static class BudgetEndpoints
 {
     public static void MapBudgetEndpoints(this IEndpointRouteBuilder api)
     {
-        api.MapPost("/examples", (ClaimsPrincipal user, ExampleCommand command, CancellationToken cancellationToken) =>
-            command.ExecuteAsync(user.HouseholdId(), cancellationToken));
+        api.MapPost("/examples", (ClaimsPrincipal user, ExampleCommands commands, CancellationToken cancellationToken) =>
+            commands.AddAsync(user.HouseholdId(), cancellationToken));
+
+        api.MapPost("/examples/clear", (ClaimsPrincipal user, ExampleCommands commands, CancellationToken cancellationToken) =>
+            commands.ClearAsync(user.HouseholdId(), cancellationToken));
 
         var budget = api.MapGroup("/budget/{month}");
 

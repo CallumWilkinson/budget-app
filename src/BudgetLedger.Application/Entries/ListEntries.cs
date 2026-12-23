@@ -17,6 +17,8 @@ public sealed class ListEntries(IEntryReader entries, ILedgerStore ledgers)
         var envelopeNames = ledger.Envelopes.ToDictionary(envelope => envelope.Id, envelope => envelope.Name);
 
         return found
+            // Somebody may have cleared the budget since the entries were read.
+            .Where(entry => accountNames.ContainsKey(entry.AccountId))
             .Select(entry => new EntrySummary(
                 entry.Id,
                 entry.Kind,

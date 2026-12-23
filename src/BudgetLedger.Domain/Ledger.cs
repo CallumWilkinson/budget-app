@@ -21,6 +21,9 @@ public sealed class Ledger
     private readonly List<Posting> _postings = [];
     private readonly List<LedgerEvent> _newEvents = [];
 
+    /// <summary>Whether it was filled with a made-up household's money, for looking around.</summary>
+    public bool IsExample { get; private set; }
+
     /// <summary>What happened since the ledger was rebuilt, ready to be saved.</summary>
     public IReadOnlyList<LedgerEvent> NewEvents => _newEvents;
 
@@ -78,6 +81,21 @@ public sealed class Ledger
     /// <param name="month">Any day in the month.</param>
     public Money CanTakeFrom(Guid envelopeId, DateOnly month) =>
         LowestFrom(month, later => EnvelopeBalance(envelopeId, later));
+
+    public void StartExample()
+    {
+        RefuseWhen(_accounts.Count > 0 || _envelopes.Count > 0, "Example money can only go into an empty budget.");
+
+        Record(new ExampleStarted());
+    }
+
+    /// <summary>Empties a budget that started as an example, so that the household can start its own.</summary>
+    public void ClearExample()
+    {
+        RefuseWhen(!IsExample, "Only example money can be cleared.");
+
+        Record(new BudgetCleared());
+    }
 
     public void OpenAccount(Guid id, string name, Money openingBalance, DateOnly openedOn, DateOnly today)
     {
@@ -446,6 +464,16 @@ public sealed class Ledger
     {
         switch (happened)
         {
+            case ExampleStarted:
+                IsExample = true;
+                break;
+            case BudgetCleared:
+                IsExample = false;
+                _accounts.Clear();
+                _envelopes.Clear();
+                _bills.Clear();
+                _postings.Clear();
+                break;
             case AccountOpened e:
                 _accounts.Add(e.AccountId, new Account(e.AccountId, e.Name, e.OpenedOn));
                 PostToAccount(null, e.AccountId, e.OpenedOn, e.OpeningBalance);

@@ -85,7 +85,9 @@ public abstract class ApplicationTestBase
         new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: false, CancellationToken.None);
 
     protected Task AddExamplesAsync(DateOnly? today = null) =>
-        new ExampleCommand(_ledgers, today is { } day ? new FixedClock(new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)) : Clock).ExecuteAsync(Household, CancellationToken.None);
+        new ExampleCommands(_ledgers, today is { } day ? new FixedClock(new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)) : Clock).AddAsync(Household, CancellationToken.None);
+
+    protected Task ClearExamplesAsync() => new ExampleCommands(_ledgers, Clock).ClearAsync(Household, CancellationToken.None);
 
     protected Task ImportAsync(Guid accountId, params ImportRow[] rows) =>
         new ImportCommand(_ledgers, Clock).ExecuteAsync(Household, accountId, rows, CancellationToken.None);

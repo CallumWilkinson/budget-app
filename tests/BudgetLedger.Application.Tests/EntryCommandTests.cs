@@ -112,4 +112,17 @@ public sealed class EntryCommandTests : ApplicationTestBase
             new EntrySummary(transfer.Id, EntryKind.Transfer, February, FiveDollars, "Save", "Everyday", "Savings", null, everyday, savings, null),
             new EntrySummary(spending.Id, EntryKind.Spending, February, FiveDollars, "Shop", "Everyday", null, "Food", everyday, null, envelope));
     }
+
+    [Fact]
+    public async Task Given_ABudgetClearedAfterItsEntriesWereRead_When_TheyAreListed_Then_NoneShow()
+    {
+        // Given
+        var spending = new Entry(Guid.NewGuid(), Household, EntryKind.Spending, February, FiveDollars, "Shop", Guid.NewGuid(), EnvelopeId: Guid.NewGuid());
+
+        // When
+        var entries = await ListEntriesAsync(spending);
+
+        // Then
+        entries.Should().BeEmpty();
+    }
 }

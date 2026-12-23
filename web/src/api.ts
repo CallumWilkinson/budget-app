@@ -28,6 +28,8 @@ export interface Budget {
   /** What it takes to give each envelope with nothing yet the same as last month. */
   sameAsLastMonth: number;
   neededForGoals: number;
+  /** Whether it is made-up money, which can be cleared. */
+  isExample: boolean;
   envelopes: Envelope[];
 }
 
