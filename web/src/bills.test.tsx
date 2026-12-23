@@ -8,6 +8,7 @@ describe('bills', () => {
     amount: 7950,
     due: '2026-12-31',
     every: 'Monthly',
+    leftThisMonth: 7950,
     account: 'Everyday',
     envelope: 'Home',
     accountId: 'a1',
@@ -20,6 +21,7 @@ describe('bills', () => {
     amount: 60000,
     due: '2026-12-23',
     every: 'Weekly',
+    leftThisMonth: 120000,
   };
   const accounts = [
     { id: 'a1', name: 'Everyday', openedOn: '2026-01-01', balance: 0 },
@@ -55,6 +57,31 @@ describe('bills', () => {
       'Rent$600.00Every weekWas due Wed, 23 Dec',
       'Internet$79.50Every monthDue Thu, 24 Dec',
     ]);
+  });
+
+  it('Given bills due this month, When bills are opened, Then it says what is still to pay', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [rent, internet] });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(await screen.findByText(/Still to pay/)).toHaveTextContent(
+      'Still to pay by Thu, 31 Dec: $1,279.50',
+    );
+  });
+
+  it('Given only bills due later, When bills are opened, Then nothing is still to pay', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [{ ...internet, leftThisMonth: 0 }] });
+
+    // When
+    open('bills');
+    await rows();
+
+    // Then
+    expect(screen.queryByText(/Still to pay/)).not.toBeInTheDocument();
   });
 
   it('Given a late bill, When bills are opened, Then only that one stands out', async () => {

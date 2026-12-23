@@ -15,13 +15,19 @@ public sealed record Bill(Guid Id, string Name, Guid AccountId, Guid EnvelopeId,
 {
     /// <summary>When it is due next. Counting from the first time keeps a bill for the 31st at the end of every month.</summary>
     /// <exception cref="NotSupportedException">A newer version of the app saved a frequency that this one doesn't know.</exception>
-    public DateOnly Due => Every switch
+    public DateOnly Due => DueAfter(Settled);
+
+    /// <summary>How many more times it is due, up to and including a day.</summary>
+    /// <param name="last">The last day that counts.</param>
+    public int TimesDueBy(DateOnly last) => Enumerable.Range(Settled, int.MaxValue - Settled).TakeWhile(times => DueAfter(times) <= last).Count();
+
+    private DateOnly DueAfter(int times) => Every switch
     {
-        BillFrequency.Weekly => FirstDue.AddDays(7 * Settled),
-        BillFrequency.Fortnightly => FirstDue.AddDays(14 * Settled),
-        BillFrequency.Monthly => FirstDue.AddMonths(Settled),
-        BillFrequency.Quarterly => FirstDue.AddMonths(3 * Settled),
-        BillFrequency.Yearly => FirstDue.AddYears(Settled),
+        BillFrequency.Weekly => FirstDue.AddDays(7 * times),
+        BillFrequency.Fortnightly => FirstDue.AddDays(14 * times),
+        BillFrequency.Monthly => FirstDue.AddMonths(times),
+        BillFrequency.Quarterly => FirstDue.AddMonths(3 * times),
+        BillFrequency.Yearly => FirstDue.AddYears(times),
         _ => throw new NotSupportedException($"Unknown frequency {Every}."),
     };
 }

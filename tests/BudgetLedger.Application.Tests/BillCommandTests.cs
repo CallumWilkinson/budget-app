@@ -17,7 +17,7 @@ public sealed class BillCommandTests : ApplicationTestBase
         var bills = await ListBillsAsync();
 
         // Then
-        bills.Should().Equal(new BillSummary(id, "Rent", Money.FromDollars(500m), February, BillFrequency.Monthly, "Everyday", "Home", account, envelope));
+        bills.Should().Equal(new BillSummary(id, "Rent", Money.FromDollars(500m), February, BillFrequency.Monthly, Money.FromDollars(1_000m), "Everyday", "Home", account, envelope));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class BillCommandTests : ApplicationTestBase
         await Bills.ChangeAsync(Household, new Bill(id, "Rent", rent.AccountId, rent.EnvelopeId, Money.FromDollars(550m), FirstOfMarch, BillFrequency.Weekly), February, CancellationToken.None);
 
         // Then
-        (await ListBillsAsync()).Should().Equal(rent with { Amount = Money.FromDollars(550m), Due = FirstOfMarch, Every = BillFrequency.Weekly });
+        (await ListBillsAsync()).Should().Equal(rent with { Amount = Money.FromDollars(550m), Due = FirstOfMarch, Every = BillFrequency.Weekly, LeftThisMonth = Money.FromDollars(2_750m) });
     }
 
     [Fact]

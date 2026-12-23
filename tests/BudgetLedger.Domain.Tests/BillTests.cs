@@ -38,6 +38,23 @@ public sealed class BillTests : LedgerTestBase
         due.Should().Throw<NotSupportedException>().WithMessage("Unknown frequency 9.");
     }
 
+    [Theory]
+    [InlineData("2026-02-28", 0)]
+    [InlineData("2026-03-01", 1)]
+    [InlineData("2026-03-28", 4)]
+    [InlineData("2026-03-29", 5)]
+    public void Given_AWeeklyBillDueOnTheFirstOfMarch_When_AskedHowOftenItIsStillDue_Then_TheLastDayCounts(string last, int expected)
+    {
+        // Given
+        var ledger = Ledger.Replay([Bill(new DateOnly(2026, 2, 22), BillFrequency.Weekly), new BillSkipped(RentBill)]);
+
+        // When
+        var times = ledger.Bills.Single().TimesDueBy(DateOnly.Parse(last, System.Globalization.CultureInfo.InvariantCulture));
+
+        // Then
+        times.Should().Be(expected);
+    }
+
     [Fact]
     public void Given_SeveralBills_When_Listed_Then_TheOneDueNextIsFirstAndNamesBreakTies()
     {
