@@ -1,11 +1,3 @@
-// The server decides what "today" is in Melbourne, so the app does too, wherever the phone is.
-const melbourneDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Australia/Melbourne',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
 const longMonth = new Intl.DateTimeFormat('en-AU', {
   timeZone: 'UTC',
   month: 'long',
@@ -21,7 +13,7 @@ const shortDay = new Intl.DateTimeFormat('en-AU', {
 
 /** Today as 2026-12-31. */
 export function today(): string {
-  return melbourneDate.format(new Date());
+  return new Date().toISOString().slice(0, 10);
 }
 
 /** This month as 2026-12. */
