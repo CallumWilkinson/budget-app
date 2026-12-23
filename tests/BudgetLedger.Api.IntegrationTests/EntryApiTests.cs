@@ -1,0 +1,77 @@
+using BudgetLedger.Api.IntegrationTests.Infrastructure;
+
+namespace BudgetLedger.Api.IntegrationTests;
+
+public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
+{
+    [Fact]
+    public async Task Given_EachKindOfEntry_When_TheMonthIsListed_Then_TheyAreNewestFirstWithNames()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var savings = await OpenAccountAsync(browser, "Savings", 0);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 50_00, date = "2026-01-01", description = "Pay" });
+        await AddAsync(browser, "entries/refund", new { accountId = everyday, envelopeId = groceries, amount = 3_00, date = "2026-01-31", description = "Milk" });
+        await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 20_00, date = "2026-01-10", description = "Shop" });
+        await AddAsync(browser, "entries/transfer", new { fromAccountId = everyday, toAccountId = savings, amount = 10_00, date = "2026-01-10", description = "Save" });
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 9_00, date = "2026-02-01", description = "Next month" });
+
+        // When
+        var entries = await GetAsync<EntryRow[]>(browser, "entries/2026-01");
+
+        // Then
+        entries.Should().Equal(
+            new EntryRow("Refund", new DateOnly(2026, 1, 31), 3_00, "Milk", "Everyday", null, "Groceries"),
+            new EntryRow("Transfer", new DateOnly(2026, 1, 10), 10_00, "Save", "Everyday", "Savings", null),
+            new EntryRow("Spending", new DateOnly(2026, 1, 10), 20_00, "Shop", "Everyday", null, "Groceries"),
+            new EntryRow("Income", new DateOnly(2026, 1, 1), 50_00, "Pay", "Everyday", null, null));
+    }
+
+    [Fact]
+    public async Task Given_AnEntry_When_Undone_Then_ItLeavesTheList()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var mistake = await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 50_00, date = "2026-01-15", description = "Mistake" });
+
+        // When
+        await DoAsync(browser, $"entries/{mistake}/undo", new { });
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, "entries/2026-01")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_AnEntry_When_Undone_Then_TheAccountIsAsItWasBefore()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var mistake = await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 50_00, date = "2026-01-15", description = "Mistake" });
+
+        // When
+        await DoAsync(browser, $"entries/{mistake}/undo", new { });
+
+        // Then
+        (await GetAsync<AccountRow[]>(browser, "accounts")).Should().Equal(new AccountRow("Everyday", 100_00));
+    }
+
+    [Fact]
+    public async Task Given_TwoHouseholds_When_OneListsEntries_Then_ItNeverSeesTheOthers()
+    {
+        // Given
+        using var neighbours = await SignUpAsync();
+        var privateAccount = await OpenAccountAsync(neighbours, "Private", 100_00);
+        await AddAsync(neighbours, "entries/income", new { accountId = privateAccount, amount = 50_00, date = "2026-01-15", description = "Private" });
+        using var browser = await SignUpAsync();
+
+        // When
+        var entries = await GetAsync<EntryRow[]>(browser, "entries/2026-01");
+
+        // Then
+        entries.Should().BeEmpty();
+    }
+}

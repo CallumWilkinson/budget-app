@@ -1,0 +1,175 @@
+using System.Net;
+using BudgetLedger.Api.IntegrationTests.Infrastructure;
+
+namespace BudgetLedger.Api.IntegrationTests;
+
+public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
+{
+    [Fact]
+    public async Task Given_PayAndSpending_When_TheMonthIsReadLater_Then_TheSavedBudgetAddsUp()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 1000_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 2000_00, date = "2026-01-15", description = "Pay" });
+        await DoAsync(browser, "budget/2026-01/assign", new { envelopeId = groceries, amount = 500_00 });
+        await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 430_00, date = "2026-01-20", description = "Shop" });
+
+        // When
+        var february = await GetAsync<BudgetRow>(browser, "budget/2026-02");
+
+        // Then
+        february.Should().BeEquivalentTo(new BudgetRow(2500_00, 2500_00, [new EnvelopeRow("Groceries", 70_00, 0, 0, 70_00, 70_00)]));
+    }
+
+    [Fact]
+    public async Task Given_TwoEnvelopes_When_MoneyIsMovedAndTakenBack_Then_TheMonthShowsWhereItIs()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await DoAsync(browser, "budget/2026-01/assign", new { envelopeId = groceries, amount = 60_00 });
+
+        // When
+        await DoAsync(browser, "budget/2026-01/move", new { fromEnvelopeId = groceries, toEnvelopeId = fun, amount = 25_00 });
+        await DoAsync(browser, "budget/2026-01/take-back", new { envelopeId = groceries, amount = 5_00 });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Should().BeEquivalentTo(new BudgetRow(
+            45_00,
+            45_00,
+            [new EnvelopeRow("Fun", 0, 25_00, 0, 25_00, 25_00), new EnvelopeRow("Groceries", 0, 30_00, 0, 30_00, 30_00)]));
+    }
+
+    [Fact]
+    public async Task Given_TooLittleMoney_When_MoreIsAssigned_Then_TheAnswerSaysWhy()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+
+        // When
+        var answer = await SendForAnswerAsync(browser, "budget/2026-01/assign", new { envelopeId = groceries, amount = 100_01 });
+
+        // Then
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "You don't have that much unassigned money."));
+    }
+
+    [Fact]
+    public async Task Given_100Dollars_When_FiveRequestsEachAssign30AtOnce_Then_OnlyThreeSucceed()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+
+        // When
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => SendForStatusAsync(browser, "budget/2026-01/assign", new { envelopeId = groceries, amount = 30_00 })));
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Unassigned.Should().Be(10_00);
+    }
+
+    [Fact]
+    public async Task Given_ANewHousehold_When_ItsFirstAccountsAreOpenedAtOnce_Then_AllAreSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        await Task.WhenAll(Enumerable.Range(1, 5).Select(number => OpenAccountAsync(browser, $"Account {number}", number)));
+
+        // Then
+        (await GetAsync<AccountRow[]>(browser, "accounts")).Should().Equal(
+            new AccountRow("Account 1", 1),
+            new AccountRow("Account 2", 2),
+            new AccountRow("Account 3", 3),
+            new AccountRow("Account 4", 4),
+            new AccountRow("Account 5", 5));
+    }
+
+    [Fact]
+    public async Task Given_TwoHouseholds_When_OneListsAccounts_Then_ItNeverSeesTheOthers()
+    {
+        // Given
+        using var neighbours = await SignUpAsync();
+        await OpenAccountAsync(neighbours, "Private", 100_00);
+        using var browser = await SignUpAsync();
+
+        // When
+        var accounts = await GetAsync<AccountRow[]>(browser, "accounts");
+
+        // Then
+        accounts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_AnotherHouseholdsAccount_When_MoneyIsSentToIt_Then_ItIsRefused()
+    {
+        // Given
+        using var neighbours = await SignUpAsync();
+        var privateAccount = await OpenAccountAsync(neighbours, "Private", 100_00);
+        using var browser = await SignUpAsync();
+
+        // When
+        var answer = await SendForAnswerAsync(browser, "entries/income", new { accountId = privateAccount, amount = 1, date = "2026-01-15", description = "" });
+
+        // Then
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "That account doesn't exist or is closed."));
+    }
+
+    [Fact]
+    public async Task Given_ARequestWithAMissingField_When_Sent_Then_ItIsABadRequest()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        var status = await SendForStatusAsync(browser, "accounts", new { name = "Everyday" });
+
+        // Then
+        status.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("budget/2026-13")]
+    [InlineData("budget/january")]
+    [InlineData("entries/2026-1")]
+    public async Task Given_SomethingThatIsNotAMonth_When_Requested_Then_ItIsABadRequest(string path)
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        var status = await GetStatusAsync(browser, path);
+
+        // Then
+        status.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Given_AccountsAndEnvelopes_When_RenamedOrClosed_Then_ListsFollow()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 5_00);
+        var old = await OpenAccountAsync(browser, "Old", 0);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        var unused = await CreateEnvelopeAsync(browser, "Unused");
+
+        // When
+        await RenameAsync(browser, $"accounts/{everyday}", "Bills");
+        await DoAsync(browser, $"accounts/{old}/close", new { });
+        await RenameAsync(browser, $"envelopes/{groceries}", "Food");
+        await DoAsync(browser, $"envelopes/{unused}/archive", new { });
+
+        // Then
+        string.Join(", ", (await GetAsync<AccountRow[]>(browser, "accounts")).Select(account => account.Name)
+            .Concat((await GetAsync<BudgetRow>(browser, "budget/2026-01")).Envelopes.Select(envelope => envelope.Name)))
+            .Should().Be("Bills, Food");
+    }
+}

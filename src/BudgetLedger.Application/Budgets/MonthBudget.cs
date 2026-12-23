@@ -1,0 +1,11 @@
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Application.Budgets;
+
+/// <summary>
+/// The household's budget for one month.
+/// </summary>
+/// <param name="Unassigned">Money in accounts at the end of the month that is in no envelope.</param>
+/// <param name="CanAssign">How much of it isn't already used by a later month.</param>
+/// <param name="Envelopes">Every envelope in use that month, in name order.</param>
+public sealed record MonthBudget(Money Unassigned, Money CanAssign, IReadOnlyList<EnvelopeBudget> Envelopes);

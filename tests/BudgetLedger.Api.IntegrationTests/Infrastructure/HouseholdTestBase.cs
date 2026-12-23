@@ -1,0 +1,92 @@
+using System.Net;
+using System.Net.Http.Json;
+
+namespace BudgetLedger.Api.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// Signs up households and talks to the API the way the web app does. Every amount is in cents.
+/// </summary>
+/// <param name="factory">The API under test.</param>
+public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBase<PostgresApiFactory>(factory)
+{
+    protected const string Password = "correct horse battery";
+
+    protected static readonly DateOnly OpeningDay = new(2026, 1, 1);
+
+    private readonly PostgresApiFactory _factory = factory;
+
+    protected static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
+
+    protected HttpClient NewBrowser() => _factory.CreateClient();
+
+    protected async Task<HttpClient> SignUpAsync(string? email = null)
+    {
+        var browser = NewBrowser();
+        using var response = await SendAsync(browser, "auth/register", new { email = email ?? NewEmail(), password = Password });
+        response.EnsureSuccessStatusCode();
+
+        return browser;
+    }
+
+    protected static Task<HttpResponseMessage> SendAsync(HttpClient browser, string path, object body) =>
+        browser.PostAsJsonAsync(new Uri($"/api/{path}", UriKind.Relative), body);
+
+    protected static async Task<HttpStatusCode> SendForStatusAsync(HttpClient browser, string path, object body)
+    {
+        using var response = await SendAsync(browser, path, body);
+
+        return response.StatusCode;
+    }
+
+    protected static async Task<Answer> SendForAnswerAsync(HttpClient browser, string path, object body)
+    {
+        using var response = await SendAsync(browser, path, body);
+        var problem = await response.Content.ReadFromJsonAsync<Problem>();
+
+        return new Answer(response.StatusCode, problem?.Detail);
+    }
+
+    protected static async Task DoAsync(HttpClient browser, string path, object body)
+    {
+        using var response = await SendAsync(browser, path, body);
+        response.EnsureSuccessStatusCode();
+    }
+
+    protected static async Task RenameAsync(HttpClient browser, string path, string name)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/{path}/name", UriKind.Relative), new { name });
+        response.EnsureSuccessStatusCode();
+    }
+
+    protected static async Task<Guid> AddAsync(HttpClient browser, string path, object body)
+    {
+        using var response = await SendAsync(browser, path, body);
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<CreatedRow>();
+
+        return created!.Id;
+    }
+
+    protected static Task<Guid> OpenAccountAsync(HttpClient browser, string name, long cents) =>
+        AddAsync(browser, "accounts", new { name, openingBalance = cents, openedOn = OpeningDay });
+
+    protected static Task<Guid> CreateEnvelopeAsync(HttpClient browser, string name) => AddAsync(browser, "envelopes", new { name });
+
+    protected static async Task<T> GetAsync<T>(HttpClient browser, string path)
+    {
+        var found = await browser.GetFromJsonAsync<T>(new Uri($"/api/{path}", UriKind.Relative));
+
+        return found!;
+    }
+
+    protected static async Task<HttpStatusCode> GetStatusAsync(HttpClient browser, string path)
+    {
+        using var response = await browser.GetAsync(new Uri($"/api/{path}", UriKind.Relative));
+
+        return response.StatusCode;
+    }
+
+    private sealed record CreatedRow(Guid Id);
+
+    private sealed record Problem(string? Detail);
+}

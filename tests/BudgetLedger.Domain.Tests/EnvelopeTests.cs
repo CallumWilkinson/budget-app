@@ -125,6 +125,19 @@ public sealed class EnvelopeTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_AnOverspentEnvelope_When_Archived_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries), Spent(Groceries, 5m, February)]);
+
+        // When
+        var archive = () => ledger.ArchiveEnvelope(Groceries, Today);
+
+        // Then
+        archive.Should().Throw<RefusedException>().WithMessage("Groceries can only be archived when it holds $0.");
+    }
+
+    [Fact]
     public void Given_AnEnvelopeEmptiedThisMonth_When_Archived_Then_LastMonthsLeftoverDoesNotMatter()
     {
         // Given

@@ -8,6 +8,7 @@
     <GlobalPackageReference Include="Roslynator.Analyzers" Version="5.1.0" />
   </ItemGroup>
   <ItemGroup>
+    <PackageVersion Include="Marten" Version="9.64.2" />
     <PackageVersion Include="Npgsql" Version="10.0.4" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <PackageVersion Include="CsCheck" Version="5.0.2" />
