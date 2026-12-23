@@ -3,6 +3,7 @@ import type { Entry } from './api';
 import { EntryList } from './EntryList';
 import { Field } from './Field';
 import { Load } from './Load';
+import { formatMoney } from './money';
 import { goTo } from './route';
 
 /** The server sends this many at most. */
@@ -39,6 +40,7 @@ export function FindPage({ text }: { text: string }) {
             ) : (
               <>
                 {entries.length === most && <p>Only the newest {most} show.</p>}
+                <Spent entries={entries} />
                 <EntryList entries={entries} />
               </>
             )
@@ -47,4 +49,14 @@ export function FindPage({ text }: { text: string }) {
       )}
     </main>
   );
+}
+
+function Spent({ entries }: { entries: Entry[] }) {
+  const spent = entries.reduce(
+    (total, { kind, amount }) =>
+      total + (kind === 'Spending' ? amount : kind === 'Refund' ? -amount : 0),
+    0,
+  );
+
+  return spent > 0 && <p>You spent {formatMoney(spent)} on these.</p>;
 }

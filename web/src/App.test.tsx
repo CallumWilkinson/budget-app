@@ -1497,6 +1497,39 @@ describe('activity', () => {
     ).toBeInTheDocument();
   });
 
+  it('Given spending, a refund and other money that was found, When they show, Then the page says what the spending came to after refunds', async () => {
+    // Given
+    serve({
+      'GET entries/find?text=milk': [
+        { ...spending, id: 'a', amount: 2550 },
+        { ...spending, id: 'b', amount: 1000 },
+        { ...spending, id: 'c', kind: 'Refund', amount: 300 },
+        { ...spending, id: 'd', kind: 'Income', amount: 5000 },
+        { ...spending, id: 'e', kind: 'Transfer', amount: 7000 },
+      ],
+    });
+
+    // When
+    open('find/milk');
+
+    // Then
+    expect(
+      await screen.findByText('You spent $32.50 on these.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given only money that came in, When it is found, Then the page says nothing about spending', async () => {
+    // Given
+    serve({ 'GET entries/find?text=pay': [{ ...spending, kind: 'Income' }] });
+
+    // When
+    open('find/pay');
+    await screen.findByRole('listitem');
+
+    // Then
+    expect(screen.queryByText(/You spent/)).not.toBeInTheDocument();
+  });
+
   it('Given as many entries as the server sends, When they show, Then a note says that there may be more', async () => {
     // Given
     serve({ 'GET entries/find?text=milk': found(100) });
