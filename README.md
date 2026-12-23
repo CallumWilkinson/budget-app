@@ -6,6 +6,16 @@ An event-sourced envelope budgeting app for one household, in Australian dollars
 
 It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/how-it-was-built.md](docs/how-it-was-built.md) for how that works, and [docs/spec.md](docs/spec.md) for the full brief.
 
+## What it does
+
+- **Budget:** share your money out between envelopes, in groups if you like, move it between them, and see what is ready to assign. Fill a new month the same as the last one, or set monthly goals and reach them all with one tap.
+- **Record:** add spending, income, refunds and transfers. Fix or undo a mistake, add an entry again, or find one from any month.
+- **Bills:** list what you pay regularly. The budget reminds you a week before each one is due.
+- **Bank:** import your bank's CSV file. The app suggests envelopes, spots what is already there, and lets you correct an account that doesn't match the bank.
+- **Look back:** see where the money went over six months, what came in and went out, or the whole budget as it stood on any day.
+- **Share:** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
+- **Keep:** download every entry as a spreadsheet, and add the app to your phone's home screen.
+
 ## Architecture
 
 ```mermaid
@@ -83,3 +93,4 @@ docs/      spec, ADRs and repository settings
 2. API and persistence: Marten, projections, endpoints, sign-in (done)
 3. Frontend: accounts, quick-add transaction, month view, move money (done)
 4. Showcase: bank CSV import, "as of" history view, spending report (done); Fly.io deploy (ready, see [docs/launch.md](docs/launch.md))
+5. Extras: sharing with a link, goals, groups, regular bills, finding and fixing entries, downloads (done)

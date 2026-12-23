@@ -85,4 +85,19 @@ public sealed class ExampleTests : ApplicationTestBase
         // Then
         await add.Should().ThrowAsync<RefusedException>().WithMessage("Example money can only go into an empty budget.");
     }
+
+    [Fact]
+    public async Task Given_TheFifthOfAMonth_When_ExamplesAreAdded_Then_EachBillIsDueNextAfterToday()
+    {
+        // Given
+        var today = new DateOnly(2026, 3, 5);
+
+        // When
+        await AddExamplesAsync(today);
+
+        // Then
+        (await ListBillsAsync()).Select(bill => (bill.Name, bill.Due)).Should().Equal(
+            ("Phone and internet", new DateOnly(2026, 3, 8)),
+            ("Rent", new DateOnly(2026, 4, 1)));
+    }
 }
