@@ -128,6 +128,60 @@ describe('bills', () => {
     ).toEqual(['row short', 'row']);
   });
 
+  it('Given bills that come at different times, When bills are opened, Then it says what they cost in a month and a year', async () => {
+    // Given
+    const one = { ...internet, amount: 100 };
+    serve({
+      ...answers,
+      'GET bills': [
+        { ...one, id: 'w', every: 'Weekly' },
+        { ...one, id: 'f', every: 'Fortnightly' },
+        { ...one, id: 'm', every: 'Monthly' },
+        { ...one, id: 'q', every: 'Quarterly' },
+        { ...one, id: 'y', every: 'Yearly' },
+      ],
+    });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(await screen.findByText(/^Your bills come/)).toHaveTextContent(
+      /^Your bills come to about \$7\.92 a month, or \$95\.00 a year\.$/,
+    );
+  });
+
+  it('Given bills and regular income, When bills are opened, Then it says how much of the income they take', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET bills': [
+        { ...internet, amount: 10000 },
+        { ...pay, amount: 13900, every: 'Fortnightly' },
+      ],
+    });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(await screen.findByText(/^Your bills come/)).toHaveTextContent(
+      'or $1,200.00 a year. That is 33% of your regular income.',
+    );
+  });
+
+  it('Given only regular income, When bills are opened, Then no cost shows', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [pay] });
+
+    // When
+    open('bills');
+    await screen.findByRole('link', { name: /^Pay/ });
+
+    // Then
+    expect(screen.queryByText(/^Your bills come/)).toBeNull();
+  });
+
   it('Given no bills, When bills are opened, Then it says what they are for', async () => {
     // Given
     serve(answers);
