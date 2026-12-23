@@ -1,25 +1,130 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchAppInfo } from './api';
+import {
+  QueryClientProvider,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { AccountPage } from './AccountPage';
+import { AccountsPage } from './AccountsPage';
+import { ActivityPage } from './ActivityPage';
+import { AddPage } from './AddPage';
+import { get, Problem } from './api';
+import { BudgetPage } from './BudgetPage';
+import { thisMonth } from './dates';
+import { EnvelopePage } from './EnvelopePage';
+import { createQueries } from './queries';
+import { useRoute } from './route';
+import { SignIn } from './SignIn';
+
+const tabs = [
+  { page: 'budget', name: 'Budget' },
+  { page: 'accounts', name: 'Accounts' },
+  { page: 'add', name: 'Add' },
+  { page: 'activity', name: 'Activity' },
+];
+
+/** Tells the app's other tabs, which would otherwise keep showing money until they are next used. */
+const signedOut = new BroadcastChannel('signed-out');
 
 export function App() {
-  const { data, isPending, isError } = useQuery({
-    queryKey: ['app-info'],
-    queryFn: fetchAppInfo,
+  const queries = useQueryClient();
+  const { data: person, error } = useQuery({
+    queryKey: ['auth/me'],
+    queryFn: getPerson,
   });
 
+  useEffect(() => {
+    signedOut.onmessage = () => {
+      queries.setQueryData(['auth/me'], null);
+    };
+  }, [queries]);
+
+  if (person) {
+    return (
+      <SignedIn
+        key={person.email}
+        onSignedOut={() => {
+          queries.setQueryData(['auth/me'], null);
+          signedOut.postMessage(null);
+        }}
+      />
+    );
+  }
+
   return (
-    <main>
-      <h1>budget-ledger</h1>
-      <section className="card" aria-live="polite">
-        {isPending && <p className="muted">Connecting…</p>}
-        {isError && <p className="status-error">Can’t reach the server.</p>}
-        {data && (
-          <p>
-            Connected to <strong>{data.name}</strong>. Budgeting in{' '}
-            <strong>{data.currency}</strong>.
-          </p>
-        )}
-      </section>
+    <main className="sign-in">
+      {error && <p role="alert">{error.message}</p>}
+      {person === null && <SignIn />}
+      {person === undefined && !error && <p className="muted">Loading…</p>}
     </main>
   );
+}
+
+/** Who is signed in, or null when nobody is. */
+async function getPerson(): Promise<{ email: string } | null> {
+  try {
+    return await get<{ email: string }>('auth/me');
+  } catch (error) {
+    if (error instanceof Problem && error.status === 401) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+/** Everything one person sees. It keeps its own copy of their data, so that the next person can never see it. */
+function SignedIn({ onSignedOut }: { onSignedOut: () => void }) {
+  const [queries] = useState(() => createQueries(onSignedOut));
+  const route = useRoute();
+  const address = route.join('/');
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [address]);
+
+  return (
+    <QueryClientProvider client={queries}>
+      <Page route={route} onSignedOut={onSignedOut} />
+      <nav aria-label="Main">
+        {tabs.map(({ page, name }) => (
+          <a
+            key={page}
+            href={`#/${page}`}
+            aria-current={route[0] === page ? 'page' : undefined}
+          >
+            {name}
+          </a>
+        ))}
+      </nav>
+    </QueryClientProvider>
+  );
+}
+
+function Page({
+  route: [page, first, second],
+  onSignedOut,
+}: {
+  route: string[];
+  onSignedOut: () => void;
+}) {
+  switch (page) {
+    case 'accounts':
+      return <AccountsPage onSignedOut={onSignedOut} />;
+    case 'account':
+      return <AccountPage id={String(first)} />;
+    case 'add':
+      return <AddPage />;
+    case 'activity':
+      return <ActivityPage month={monthOf(first)} />;
+    case 'envelope':
+      return <EnvelopePage id={String(first)} month={monthOf(second)} />;
+    default:
+      return <BudgetPage month={monthOf(first)} />;
+  }
+}
+
+/** The month in the address, or this month when there is none or it isn't one. */
+function monthOf(text: string | undefined): string {
+  return text && /^\d{4}-(0[1-9]|1[0-2])$/.test(text) ? text : thisMonth();
 }

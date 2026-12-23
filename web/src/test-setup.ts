@@ -1,6 +1,98 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { App } from './App';
+import { createQueries } from './queries';
+
+interface Sent {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+beforeEach(() => {
+  // 11 AM on 24 December in Melbourne, when it is still 23 December in most of the world.
+  vi.useFakeTimers({
+    toFake: ['Date'],
+    now: new Date('2026-12-24T00:00:00Z'),
+  });
+  window.location.hash = '';
+  vi.stubGlobal('scrollTo', vi.fn());
+});
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
+
+/** An answer that is an error, with a reason when the server gives one. */
+export function refusal(status: number, detail?: string): Response {
+  return new Response(JSON.stringify({ detail }), { status });
+}
+
+/**
+ * Stands in for the server. Answers are looked up by method and path, such as 'GET accounts'.
+ * Returns the list of changes the app sends.
+ */
+export function serve(answers: Record<string, unknown>): Sent[] {
+  const sent: Sent[] = [];
+  const all: Record<string, unknown> = {
+    'GET auth/me': { email: 'callum@example.com' },
+    ...answers,
+  };
+
+  vi.stubGlobal('fetch', (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? 'GET';
+    const path = url.replace('/api/', '');
+
+    if (method !== 'GET') {
+      sent.push({ method, path, body: JSON.parse(init.body as string) });
+    }
+
+    const answer = all[`${method} ${path}`];
+
+    if (answer instanceof Error) {
+      return Promise.reject(answer);
+    }
+
+    return Promise.resolve(
+      answer instanceof Response
+        ? answer.clone()
+        : Response.json(answer ?? null),
+    );
+  });
+
+  return sent;
+}
+
+/** Opens the app at an address such as 'budget/2026-12'. */
+export function open(path = ''): void {
+  window.location.hash = path && `#/${path}`;
+  const client = createQueries();
+
+  render(createElement(QueryClientProvider, { client }, createElement(App)));
+}
+
+export async function fill(label: string, value: string): Promise<void> {
+  fireEvent.change(await screen.findByLabelText(label), { target: { value } });
+}
+
+export async function press(button: string): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: button }));
+}
+
+/** The text of every row in a list, in order. */
+export async function rows(): Promise<(string | null)[]> {
+  const found = await screen.findAllByRole('listitem');
+
+  return found.map((row) => row.textContent);
+}
+
+/** Waits for the app to send its first change, then returns everything it sent. */
+export async function saved(sent: Sent[]): Promise<Sent[]> {
+  await vi.waitUntil(() => sent.length > 0);
+
+  return sent;
+}

@@ -1,111 +1,824 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { App } from './App';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
 
-function renderApp() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+const everyday = {
+  id: 'a1',
+  name: 'Everyday',
+  openedOn: '2026-12-01',
+  balance: 100000,
+};
 
-  render(
-    <QueryClientProvider client={client}>
-      <App />
-    </QueryClientProvider>,
-  );
-}
-
-describe('App', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('Given the API is up, When the page loads, Then it shows the app name and currency', async () => {
+describe('signing in', () => {
+  it('Given nobody is signed in, When the app opens, Then it asks for an email and password', async () => {
     // Given
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          Response.json({ name: 'budget-ledger', currency: 'AUD' }),
-        ),
-      ),
-    );
+    serve({ 'GET auth/me': refusal(401) });
 
     // When
-    renderApp();
+    open();
 
     // Then
     expect(
-      await screen.findByText(/budgeting in/i, { selector: 'p' }),
-    ).toHaveTextContent('Connected to budget-ledger. Budgeting in AUD.');
-  });
-
-  it('Given the API is down, When the page loads, Then it says the server is unreachable', async () => {
-    // Given
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))),
-    );
-
-    // When
-    renderApp();
-
-    // Then
-    expect(
-      await screen.findByText('Can’t reach the server.'),
+      await screen.findByRole('button', { name: 'Sign in' }),
     ).toBeInTheDocument();
   });
 
-  it('Given the API has not answered yet, When the page loads, Then it shows it is connecting', () => {
+  it('Given somebody with an account, When they sign in, Then their details are sent', async () => {
     // Given
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise<Response>(() => undefined)),
-    );
+    const sent = serve({ 'GET auth/me': refusal(401) });
+    open();
 
     // When
-    renderApp();
+    await fill('Email', 'callum@example.com');
+    await fill('Password', 'correct horse battery');
+    await press('Sign in');
 
     // Then
-    expect(screen.getByText('Connecting…')).toBeInTheDocument();
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'auth/login',
+        body: {
+          email: 'callum@example.com',
+          password: 'correct horse battery',
+        },
+      },
+    ]);
   });
 
-  it('Given the API is up, When the page has loaded, Then it no longer says it is connecting', async () => {
+  it('Given somebody new, When they create an account, Then it is a sign-up that is sent', async () => {
     // Given
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          Response.json({ name: 'budget-ledger', currency: 'AUD' }),
-        ),
-      ),
-    );
+    const sent = serve({ 'GET auth/me': refusal(401) });
+    open();
 
     // When
-    renderApp();
-    await screen.findByText(/budgeting in/i);
+    await press('Create a new account');
+    await fill('Email', 'new@example.com');
+    await fill('Password (at least 12 characters)', 'correct horse battery');
+    await press('Create account');
 
     // Then
-    expect(screen.queryByText('Connecting…')).not.toBeInTheDocument();
+    expect((await saved(sent)).map(({ path }) => path)).toEqual([
+      'auth/register',
+    ]);
   });
 
-  it('Given the API is up, When the page has loaded, Then it shows no error', async () => {
+  it('Given somebody on the sign-up form, When they already have an account, Then they can go back to signing in', async () => {
     // Given
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          Response.json({ name: 'budget-ledger', currency: 'AUD' }),
-        ),
-      ),
-    );
+    serve({ 'GET auth/me': refusal(401) });
+    open();
+    await press('Create a new account');
 
     // When
-    renderApp();
-    await screen.findByText(/budgeting in/i);
+    await press('I already have an account');
+
+    // Then
+    expect(await screen.findByLabelText('Password')).toHaveAttribute(
+      'autocomplete',
+      'current-password',
+    );
+  });
+
+  it('Given a wrong password, When signing in, Then the server’s reason shows', async () => {
+    // Given
+    serve({
+      'GET auth/me': refusal(401),
+      'POST auth/login': refusal(401, 'That didn’t match.'),
+    });
+    open();
+
+    // When
+    await fill('Email', 'callum@example.com');
+    await fill('Password', 'wrong');
+    await press('Sign in');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That didn’t match.',
+    );
+  });
+
+  it('Given somebody signs out, When another person signs in on the same phone, Then the first one’s money never shows', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    serve({ 'GET auth/me': refusal(401), 'GET accounts': refusal(401) });
+    await press('Sign out');
+    await screen.findByLabelText('Password');
+    serve({ 'GET accounts': refusal(500) });
+
+    // When
+    await fill('Email', 'somebody.else@example.com');
+    await fill('Password', 'correct horse battery');
+    await press('Sign in');
+    await screen.findByRole('heading', { name: 'Accounts' });
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
+  it('Given somebody signed in, When they sign out, Then the server is told', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+
+    // When
+    await press('Sign out');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'POST', path: 'auth/logout', body: {} },
+    ]);
+  });
+
+  it('Given the server can’t be reached, When the app opens, Then it says so', async () => {
+    // Given
+    serve({ 'GET auth/me': new Error('Network down') });
+
+    // When
+    open();
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Can’t reach the server. Check your connection and try again.',
+    );
+  });
+
+  it('Given somebody signed out in another tab, When this one refreshes, Then it asks them to sign in', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday], 'GET entries/2026-12': refusal(401) });
+    open('accounts');
+    await screen.findByText('Everyday');
+
+    // When
+    window.location.hash = '#/activity';
 
     // Then
     expect(
-      screen.queryByText('Can’t reach the server.'),
-    ).not.toBeInTheDocument();
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Given the connection drops, When signing out, Then no money is left on the screen', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    const lost = new Error('Network down');
+    serve({ 'GET auth/me': lost, 'GET accounts': lost });
+
+    // When
+    await press('Sign out');
+    await screen.findByRole('button', { name: 'Sign in' });
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
+  it('Given money on the screen, When somebody signs out in another tab, Then it disappears without being touched', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    const otherTab = new BroadcastChannel('signed-out');
+
+    // When
+    otherTab.postMessage(null);
+    await screen.findByRole('button', { name: 'Sign in' });
+    otherTab.close();
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
+  it('Given somebody else signed in from another tab, When this one is looked at again, Then the first one’s money is gone', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    serve({
+      'GET auth/me': { email: 'somebody.else@example.com' },
+      'GET accounts': [],
+    });
+
+    // When
+    fireEvent(document, new Event('visibilitychange', { bubbles: true }));
+    await screen.findByText('$0.00');
+
+    // Then
+    expect(screen.queryByText('Everyday')).not.toBeInTheDocument();
+  });
+
+  it('Given the server is slow, When the app opens, Then it says it is loading', () => {
+    // Given
+    vi.stubGlobal('fetch', () => new Promise(() => undefined));
+
+    // When
+    open();
+
+    // Then
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
+  });
+});
+
+describe('getting around', () => {
+  it('Given no address, When the app opens, Then it shows this month’s budget', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open();
+
+    // Then
+    expect(
+      await screen.findByRole('link', { current: 'page' }),
+    ).toHaveAccessibleName('Budget');
+  });
+
+  it('Given an address with something that isn’t a month, When it opens, Then it shows this month', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('budget/2026-13');
+
+    // Then
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'December 2026',
+    );
+  });
+
+  it('Given an earlier month in the address, When it opens, Then it shows that month', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('budget/2026-09');
+
+    // Then
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'September 2026',
+    );
+  });
+
+  it('Given any page, When it opens, Then the four tabs lead to the main pages', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open();
+    const tabs = await screen.findByRole('navigation');
+
+    // Then
+    expect(
+      [...tabs.querySelectorAll('a')].map((tab) => [
+        tab.textContent,
+        tab.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Budget', '#/budget'],
+      ['Accounts', '#/accounts'],
+      ['Add', '#/add'],
+      ['Activity', '#/activity'],
+    ]);
+  });
+
+  it('Given December, When the arrows are read, Then they lead to the months either side', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('budget/2026-12');
+    await screen.findByRole('heading', { level: 1 });
+
+    // Then
+    expect([
+      screen.getByRole('link', { name: 'November 2026' }).getAttribute('href'),
+      screen.getByRole('link', { name: 'January 2027' }).getAttribute('href'),
+    ]).toEqual(['#/budget/2026-11', '#/budget/2027-01']);
+  });
+
+  it('Given one page, When the address changes, Then the other page shows', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'GET entries/2026-12': [] });
+    open('accounts');
+    await screen.findByRole('heading', { name: 'Accounts' });
+
+    // When
+    window.location.hash = '#/activity';
+
+    // Then
+    expect(
+      await screen.findByText('Nothing recorded this month.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given a page can’t load, When it opens, Then it says why', async () => {
+    // Given
+    serve({ 'GET accounts': refusal(500) });
+
+    // When
+    open('accounts');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Try again.',
+    );
+  });
+
+  it('Given something already on screen, When it can’t be refreshed, Then it stays and says so', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+    open('accounts');
+    await screen.findByText('Everyday');
+    serve({ 'GET accounts': refusal(500) });
+
+    // When
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    await press('Add account');
+    const alert = await screen.findByRole('alert');
+
+    // Then
+    expect([alert.textContent, await rows()]).toEqual([
+      'Something went wrong. Try again.',
+      ['Everyday$1,000.00'],
+    ]);
+  });
+
+  it('Given the connection drops, When something is saved, Then it warns that it may have been saved', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'POST accounts': new Error('Network down') });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    await press('Add account');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The connection dropped, so this may already be done. Check before you try again.',
+    );
+  });
+
+  it('Given a save whose answer never came, When it had been saved, Then the screen shows it', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+    open('accounts');
+    await fill('Name', 'Everyday');
+    await fill('How much', '1000');
+    serve({
+      'GET accounts': [everyday],
+      'POST accounts': new Error('Network down'),
+    });
+
+    // When
+    await press('Add account');
+
+    // Then
+    expect(await rows()).toEqual(['Everyday$1,000.00']);
+  });
+
+  it('Given a form, When its button is tapped twice, Then it is saved once', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+    await fill('Name', 'Savings');
+    await fill('How much', '5');
+    const form = screen.getByLabelText('How much').closest('form');
+
+    // When
+    act(() => {
+      form?.requestSubmit();
+      form?.requestSubmit();
+    });
+
+    // Then
+    expect(await saved(sent)).toHaveLength(1);
+  });
+
+  it('Given a page scrolled down, When another page opens, Then it starts at the top', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'GET entries/2026-12': [] });
+    open('accounts');
+    await screen.findByRole('heading', { name: 'Accounts' });
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+
+    // When
+    window.location.hash = '#/activity';
+    await screen.findByText('Nothing recorded this month.');
+
+    // Then
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+  });
+
+  it('Given the sign-in expired, When something is saved, Then it asks to sign in again', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'POST accounts': refusal(401) });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Everyday');
+    await fill('How much', '5');
+    await press('Add account');
+
+    // Then
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('accounts', () => {
+  it('Given two accounts, When listed, Then each balance shows', async () => {
+    // Given
+    serve({
+      'GET accounts': [
+        everyday,
+        { ...everyday, id: 'a2', name: 'Card', balance: -25050 },
+      ],
+    });
+
+    // When
+    open('accounts');
+
+    // Then
+    expect(await rows()).toEqual(['Everyday$1,000.00', 'Card-$250.50']);
+  });
+
+  it('Given an account that holds money and one that owes it, When listed, Then the total takes the debt off', async () => {
+    // Given
+    serve({
+      'GET accounts': [
+        everyday,
+        { ...everyday, id: 'a2', name: 'Card', balance: -25050 },
+      ],
+    });
+
+    // When
+    open('accounts');
+
+    // Then
+    expect(await screen.findByText('$749.50')).toBeInTheDocument();
+  });
+
+  it('Given a new account, When added, Then its name, balance and today’s date are sent', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Everyday');
+    await fill('How much', '1,000');
+    await press('Add account');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'accounts',
+        body: {
+          name: 'Everyday',
+          openingBalance: 100000,
+          openedOn: '2026-12-24',
+        },
+      },
+    ]);
+  });
+
+  it('Given a credit card, When added, Then what it owes is sent as a negative balance', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Card');
+    await fill('This account', 'yes');
+    await fill('How much', '250.50');
+    await press('Add account');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      openingBalance: -25050,
+    });
+  });
+
+  it('Given a credit card, When what it owes is typed with a minus, Then it is still owed', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Card');
+    await fill('This account', 'yes');
+    await fill('How much', '-250.50');
+    await press('Add account');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      openingBalance: -25050,
+    });
+  });
+
+  it('Given an amount that isn’t one, When added, Then nothing is sent and the form says why', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [] });
+    open('accounts');
+
+    // When
+    await fill('Name', 'Everyday');
+    await fill('How much', 'lots');
+    await press('Add account');
+    const reason = await screen.findByRole('alert');
+
+    // Then
+    expect([reason.textContent, sent]).toEqual([
+      'Enter an amount such as 12.50.',
+      [],
+    ]);
+  });
+
+  it('Given an account, When renamed, Then the new name is sent', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [everyday] });
+    open('account/a1');
+
+    // When
+    await fill('New name', 'Bills');
+    await press('Rename');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'accounts/a1/name', body: { name: 'Bills' } },
+    ]);
+  });
+
+  it('Given an account, When closed, Then the app goes back to the list', async () => {
+    // Given
+    const sent = serve({ 'GET accounts': [everyday] });
+    open('account/a1');
+
+    // When
+    await press('Close account');
+    await screen.findByRole('heading', { name: 'Accounts' });
+
+    // Then
+    expect(sent).toEqual([
+      { method: 'POST', path: 'accounts/a1/close', body: {} },
+    ]);
+  });
+
+  it('Given an address of a closed account, When opened, Then it says it is closed', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+
+    // When
+    open('account/old');
+
+    // Then
+    expect(
+      await screen.findByText('This account is closed.'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('adding entries', () => {
+  const answers = {
+    'GET accounts': [everyday, { ...everyday, id: 'a2', name: 'Savings' }],
+    'GET budget/2026-12': {
+      unassigned: 0,
+      canAssign: 0,
+      envelopes: [
+        { id: 'e1', name: 'Groceries', isArchived: false },
+        { id: 'e2', name: 'Old', isArchived: true },
+      ],
+    },
+  };
+
+  it('Given spending, When saved, Then the envelope, account, amount and date are sent', async () => {
+    // Given
+    const sent = serve(answers);
+    open('add');
+
+    // When
+    await fill('Amount', '25.50');
+    await fill('Envelope', 'e1');
+    await fill('Description (optional)', 'Milk');
+    await press('Save');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'entries/spending',
+        body: {
+          amount: 2550,
+          date: '2026-12-24',
+          description: 'Milk',
+          accountId: 'a1',
+          envelopeId: 'e1',
+        },
+      },
+    ]);
+  });
+
+  it('Given income, When saved, Then no envelope is sent', async () => {
+    // Given
+    const sent = serve(answers);
+    open('add');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('Income'));
+    await fill('Amount', '2000');
+    await fill('Account', 'a2');
+    await press('Save');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'entries/income',
+        body: {
+          amount: 200000,
+          date: '2026-12-24',
+          description: '',
+          accountId: 'a2',
+        },
+      },
+    ]);
+  });
+
+  it('Given a refund, When saved, Then it goes back to its envelope', async () => {
+    // Given
+    const sent = serve(answers);
+    open('add');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('Refund'));
+    await fill('Amount', '3');
+    await fill('Envelope', 'e1');
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]).toMatchObject({
+      path: 'entries/refund',
+      body: { accountId: 'a1', envelopeId: 'e1' },
+    });
+  });
+
+  it('Given a transfer, When saved, Then both accounts are sent', async () => {
+    // Given
+    const sent = serve(answers);
+    open('add');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('Transfer'));
+    await fill('Amount', '30');
+    await fill('To account', 'a2');
+    await press('Save');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'entries/transfer',
+        body: {
+          amount: 3000,
+          date: '2026-12-24',
+          description: '',
+          fromAccountId: 'a1',
+          toAccountId: 'a2',
+        },
+      },
+    ]);
+  });
+
+  it('Given an entry, When it has been saved, Then the form is empty and says so', async () => {
+    // Given
+    serve(answers);
+    open('add');
+    await fill('Amount', '25.50');
+    await fill('Envelope', 'e1');
+
+    // When
+    await press('Save');
+    const status = await screen.findByRole('status');
+
+    // Then
+    expect([
+      status.textContent,
+      screen.getByLabelText<HTMLInputElement>('Amount').value,
+    ]).toEqual(['Saved.', '']);
+  });
+
+  it('Given the server refuses an entry, When saved, Then what was typed stays', async () => {
+    // Given
+    serve({ ...answers, 'POST entries/spending': refusal(422, 'No.') });
+    open('add');
+    await fill('Amount', '25.50');
+    await fill('Envelope', 'e1');
+
+    // When
+    await press('Save');
+    const reason = await screen.findByRole('alert');
+
+    // Then
+    expect([
+      reason.textContent,
+      screen.getByLabelText<HTMLInputElement>('Amount').value,
+      screen.queryByRole('status'),
+    ]).toEqual(['No.', '25.50', null]);
+  });
+
+  it('Given an archived envelope, When choosing one, Then only those in use are offered', async () => {
+    // Given
+    serve(answers);
+
+    // When
+    open('add');
+    const envelopes = await screen.findByLabelText('Envelope');
+
+    // Then
+    expect(
+      [...envelopes.querySelectorAll('option')].map(
+        ({ textContent, disabled }) => [textContent, disabled],
+      ),
+    ).toEqual([
+      ['Choose an envelope', true],
+      ['Groceries', false],
+    ]);
+  });
+
+  it('Given no accounts, When adding, Then the app asks for an account first', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('add');
+
+    // Then
+    expect(
+      await screen.findByRole('link', { name: 'Add an account first' }),
+    ).toHaveAttribute('href', '#/accounts');
+  });
+});
+
+describe('activity', () => {
+  const spending = {
+    id: 'x1',
+    kind: 'Spending',
+    date: '2026-12-05',
+    amount: 2550,
+    description: 'Milk',
+    account: 'Everyday',
+    toAccount: null,
+    envelope: 'Groceries',
+  };
+
+  it('Given each kind of entry, When listed, Then each shows what, how much, when and where', async () => {
+    // Given
+    serve({
+      'GET entries/2026-12': [
+        spending,
+        {
+          ...spending,
+          id: 'x2',
+          kind: 'Transfer',
+          description: '',
+          toAccount: 'Savings',
+          envelope: null,
+        },
+        { ...spending, id: 'x3', kind: 'Income', envelope: null },
+      ],
+    });
+
+    // When
+    open('activity/2026-12');
+    await screen.findAllByRole('listitem');
+
+    // Then
+    expect(
+      [...document.querySelectorAll('summary')].map((row) => row.textContent),
+    ).toEqual([
+      'Milk-$25.50Sat, 5 Dec · Groceries · Everyday',
+      'Transfer$25.50Sat, 5 Dec · Everyday → Savings',
+      'Milk$25.50Sat, 5 Dec · Everyday',
+    ]);
+  });
+
+  it('Given a mistake, When undone, Then that entry is sent', async () => {
+    // Given
+    const sent = serve({ 'GET entries/2026-12': [spending] });
+    open('activity/2026-12');
+
+    // When
+    fireEvent.click(await screen.findByText('Undo this entry'));
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'POST', path: 'entries/x1/undo', body: {} },
+    ]);
   });
 });

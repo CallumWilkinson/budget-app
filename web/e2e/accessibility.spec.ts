@@ -1,0 +1,42 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { createEnvelope, openAccount, signUp, spend } from './household.ts';
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`Given ${colorScheme} mode, When every screen is checked, Then axe finds no accessibility problems`, async ({
+    page,
+  }) => {
+    // Given
+    await page.emulateMedia({ colorScheme });
+    const problems: string[] = [];
+    const check = async (screen: string) => {
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      problems.push(...violations.map(({ help }) => `${screen}: ${help}`));
+    };
+
+    // When
+    await page.goto('/');
+    await page.getByLabel('Email').waitFor();
+    await check('Sign in');
+    await signUp(page);
+    await check('Empty budget');
+    await openAccount(page, 'Everyday', '1000.00');
+    await check('Accounts');
+    await page.getByRole('link', { name: /^Everyday/ }).click();
+    await page.getByRole('button', { name: 'Close account' }).waitFor();
+    await check('Account');
+    await createEnvelope(page, 'Groceries', '20.00');
+    await check('Envelope');
+    await spend(page, 'Groceries', '45.50', 'Fruit and veg');
+    await check('Add');
+    await page.getByRole('link', { name: 'Activity', exact: true }).click();
+    await page.getByText('Fruit and veg').click();
+    await check('Activity');
+    await page.getByRole('link', { name: 'Budget', exact: true }).click();
+    await page.getByText('Overspent').waitFor();
+    await check('Budget');
+
+    // Then
+    expect(problems).toEqual([]);
+  });
+}

@@ -1,0 +1,146 @@
+import { ActionForm } from './ActionForm';
+import { send, type Budget, type Envelope } from './api';
+import { Choice } from './Choice';
+import { monthName } from './dates';
+import { Field, MoneyField } from './Field';
+import { Load } from './Load';
+import { formatMoney, parseCents } from './money';
+import { goTo } from './route';
+
+interface Props {
+  id: string;
+  month: string;
+}
+
+const unassigned = { id: 'unassigned', name: 'Back to unassigned money' };
+
+export function EnvelopePage({ id, month }: Props) {
+  return (
+    <main>
+      <a href={`#/budget/${month}`}>‹ {monthName(month)}</a>
+      <Load<Budget> path={`budget/${month}`}>
+        {(budget) => {
+          const envelope = budget.envelopes.find((each) => each.id === id);
+
+          return envelope ? (
+            <Details month={month} budget={budget} envelope={envelope} />
+          ) : (
+            <p>This envelope isn’t in use this month.</p>
+          );
+        }}
+      </Load>
+    </main>
+  );
+}
+
+function Details({
+  month,
+  budget,
+  envelope,
+}: {
+  month: string;
+  budget: Budget;
+  envelope: Envelope;
+}) {
+  const others = budget.envelopes.filter(
+    (each) => each.id !== envelope.id && !each.isArchived,
+  );
+
+  return (
+    <>
+      <title>{`${envelope.name} · Budget Ledger`}</title>
+      <h1>{envelope.name}</h1>
+      <dl className="card">
+        <dt>From last month</dt>
+        <dd>{formatMoney(envelope.carriedOver)}</dd>
+        <dt>Assigned</dt>
+        <dd>{formatMoney(envelope.assigned)}</dd>
+        <dt>Spent</dt>
+        <dd>{formatMoney(envelope.spent)}</dd>
+        <dt>Left</dt>
+        <dd>{formatMoney(envelope.left)}</dd>
+      </dl>
+      {envelope.isArchived ? (
+        <p>This envelope is archived.</p>
+      ) : (
+        <>
+          <section className="card">
+            <h2>Put money in</h2>
+            <p className="muted">
+              {formatMoney(budget.canAssign)} ready to assign
+            </p>
+            <ActionForm
+              button="Assign"
+              action={(read) =>
+                send(`budget/${month}/assign`, {
+                  envelopeId: envelope.id,
+                  amount: parseCents(read('amount')),
+                })
+              }
+            >
+              <MoneyField label="Amount to put in" />
+            </ActionForm>
+          </section>
+          <section className="card">
+            <h2>Take money out</h2>
+            <p className="muted">
+              {formatMoney(Math.max(envelope.canTake, 0))} can be moved
+            </p>
+            <ActionForm
+              button="Move"
+              action={(read) => {
+                const amount = parseCents(read('amount'));
+                const to = read('to');
+
+                return to === unassigned.id
+                  ? send(`budget/${month}/take-back`, {
+                      envelopeId: envelope.id,
+                      amount,
+                    })
+                  : send(`budget/${month}/move`, {
+                      fromEnvelopeId: envelope.id,
+                      toEnvelopeId: to,
+                      amount,
+                    });
+              }}
+            >
+              <MoneyField label="Amount to take out" />
+              <Choice label="To" name="to" options={[unassigned, ...others]} />
+            </ActionForm>
+          </section>
+          <details>
+            <summary>Rename or archive</summary>
+            <ActionForm
+              button="Rename"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/name`,
+                  { name: read('name') },
+                  'PUT',
+                )
+              }
+            >
+              <Field
+                key={envelope.name}
+                label="New name"
+                name="name"
+                maxLength={100}
+                defaultValue={envelope.name}
+              />
+            </ActionForm>
+            <p>
+              You can archive an envelope when it holds $0. Its history stays.
+            </p>
+            <ActionForm
+              button="Archive"
+              action={async () => {
+                await send(`envelopes/${envelope.id}/archive`);
+                goTo(`budget/${month}`);
+              }}
+            />
+          </details>
+        </>
+      )}
+    </>
+  );
+}

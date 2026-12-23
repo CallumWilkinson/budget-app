@@ -79,5 +79,5 @@ docs/      spec, ADRs and repository settings
 0. Foundations (done)
 1. Domain: accounts, categories and monthly budgets as events (done)
 2. API and persistence: Marten, projections, endpoints, sign-in (done)
-3. Frontend: accounts, quick-add transaction, month view, move money
+3. Frontend: accounts, quick-add transaction, month view, move money (done)
 4. Showcase: bank CSV import, "as of" history view, spending report, Fly.io deploy
