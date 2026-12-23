@@ -17,8 +17,10 @@ for check in quality-gate frozen-gates commit-messages; do
   [[ $(result "$commit" "$check") == success ]] || fail "$check hasn't passed on $commit."
 done
 [[ $(gh api "$repo/compare/main...$commit" --jq .behind_by) == 0 ]] || fail "the branch is behind main. Merge main into it and wait for the checks."
-main_result=$(result main quality-gate)
-[[ ${3:-} == --fixes-main || -z $main_result || $main_result == success ]] || fail "main is red. Fix main before merging anything else."
+for check in quality-gate merge-alarm; do
+  main_result=$(result main "$check")
+  [[ ${3:-} == --fixes-main || -z $main_result || $main_result == success ]] || fail "main is red ($check). Fix main before merging anything else."
+done
 
 # GitHub refuses the merge if the PR's latest commit is no longer this one, or if the PR is a draft.
 title=$(gh api "$repo/pulls/$number" --jq .title)

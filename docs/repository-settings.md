@@ -12,12 +12,14 @@ The repository is private on GitHub's free plan, so GitHub can't lock `main` (se
 1. Open https://github.com/callumwilkinson/budget-app/settings
 2. Under **Pull Requests**, tick **Automatically delete head branches**.
 
-## If the repository ever goes public or onto a paid plan
+## Lock main once you have GitHub Pro (free for students)
+
+Also possible if the repository ever goes public.
 
 1. Open https://github.com/callumwilkinson/budget-app/settings/rules and tap **New ruleset**, then **New branch ruleset**.
 2. Name it `protect main`, set **Enforcement status** to **Active**, and under **Target branches** add the default branch.
-3. Tick **Restrict deletions**, **Require a pull request before merging** (0 approvals), **Require status checks to pass** with the `quality-gate`, `frozen-gates` and `commit-messages` checks, and **Block force pushes**. Leave the bypass list empty, then tap **Create**.
-4. Ask Claude to add a CodeQL job to CI.
+3. Tick **Restrict deletions**, **Require a pull request before merging** (0 approvals), **Require status checks to pass** with the `quality-gate`, `frozen-gates` and `commit-messages` checks and **Require branches to be up to date before merging**, and **Block force pushes**. Leave the bypass list empty, then tap **Create**.
+4. Tell Claude. It will prove the lock works on a test PR. If the repository went public, it will also add CodeQL.
 
 ## Turn on the Claude review (uses your Claude subscription, no API costs)
 
