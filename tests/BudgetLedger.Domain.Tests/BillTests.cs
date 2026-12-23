@@ -91,6 +91,19 @@ public sealed class BillTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_AFrequencyThatDoesNotExist_When_ABillIsAdded_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 0m), Created(Groceries)]);
+
+        // When
+        var add = () => ledger.AddBill(RentBill, "Rent", Everyday, Groceries, Dollars(1m), March, (BillFrequency)5, Today);
+
+        // Then
+        add.Should().Throw<RefusedException>().WithMessage("Choose how often the bill comes.");
+    }
+
+    [Fact]
     public void Given_AClosedAccount_When_ABillIsAdded_Then_ItIsRefused()
     {
         // Given

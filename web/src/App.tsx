@@ -144,7 +144,7 @@ function Page({
     case 'bills':
       return <BillsPage />;
     case 'bill':
-      return <BillPage id={String(first)} />;
+      return <BillPage id={String(first)} due={String(second)} />;
     case 'activity':
       return <ActivityPage month={monthOf(first)} />;
     case 'find':

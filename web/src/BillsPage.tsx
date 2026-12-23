@@ -43,7 +43,10 @@ function BillRow({ bill }: { bill: Bill }) {
   const isLate = bill.due < today();
 
   return (
-    <a className={isLate ? 'row short' : 'row'} href={`#/bill/${bill.id}`}>
+    <a
+      className={isLate ? 'row short' : 'row'}
+      href={`#/bill/${bill.id}/${bill.due}`}
+    >
       <span>{bill.name}</span>
       <strong>{formatMoney(bill.amount)}</strong>
       <small>{frequencies[bill.every]}</small>

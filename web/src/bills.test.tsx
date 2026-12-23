@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { fill, open, press, rows, saved, serve } from './test-setup';
+import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
 
 describe('bills', () => {
   const internet = {
@@ -125,7 +125,7 @@ describe('bills', () => {
   it('Given a late bill, When it is paid without changes, Then it is recorded on the day it was due', async () => {
     // Given
     const sent = serve({ 'GET bills': [internet, rent] });
-    open('bill/b2');
+    open('bill/b2/2026-12-23');
 
     // When
     await press('I paid it');
@@ -143,7 +143,7 @@ describe('bills', () => {
   it('Given a bill due later, When it is paid early, Then it is recorded today', async () => {
     // Given
     const sent = serve({ 'GET bills': [internet] });
-    open('bill/b1');
+    open('bill/b1/2026-12-31');
 
     // When
     await fill('Amount paid', '80.10');
@@ -162,7 +162,7 @@ describe('bills', () => {
   it('Given a bill, When it is paid, Then the list of bills shows again', async () => {
     // Given
     serve({ 'GET bills': [internet] });
-    open('bill/b1');
+    open('bill/b1/2026-12-31');
 
     // When
     await press('I paid it');
@@ -174,7 +174,7 @@ describe('bills', () => {
   it('Given a bill, When it is skipped, Then only its date is sent', async () => {
     // Given
     const sent = serve({ 'GET bills': [internet] });
-    open('bill/b1');
+    open('bill/b1/2026-12-31');
 
     // When
     await press('Skip this one');
@@ -193,7 +193,7 @@ describe('bills', () => {
   it('Given a bill, When it is stopped, Then the list of bills shows again', async () => {
     // Given
     const sent = serve({ 'GET bills': [internet] });
-    open('bill/b1');
+    open('bill/b1/2026-12-31');
 
     // When
     await press('Stop this bill');
@@ -208,7 +208,7 @@ describe('bills', () => {
     serve({ 'GET bills': [internet] });
 
     // When
-    open('bill/b1');
+    open('bill/b1/2026-12-31');
 
     // Then
     expect(
@@ -218,15 +218,32 @@ describe('bills', () => {
     ).toBeVisible();
   });
 
+  it('Given a bill that somebody else just paid, When it is paid again, Then the page says so instead of offering the next one', async () => {
+    // Given
+    serve({ 'GET bills': [internet] });
+    open('bill/b1/2026-12-31');
+    await screen.findByText('I paid it');
+    serve({
+      'POST bills/b1/pay': refusal(422, 'That bill was already paid.'),
+      'GET bills': [{ ...internet, due: '2027-01-31' }],
+    });
+
+    // When
+    await press('I paid it');
+
+    // Then
+    expect(await screen.findByText(/^This one was already paid/)).toBeVisible();
+  });
+
   it('Given a stopped bill, When its address is opened, Then it says so', async () => {
     // Given
     serve({ 'GET bills': [internet] });
 
     // When
-    open('bill/b9');
+    open('bill/b9/2026-12-31');
 
     // Then
-    expect(await screen.findByText('This bill was stopped.')).toBeVisible();
+    expect(await screen.findByText(/^This one was already paid/)).toBeVisible();
   });
 
   it('Given bills in the next week, When the budget opens, Then it names them', async () => {

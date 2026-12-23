@@ -6,19 +6,27 @@ import { Load } from './Load';
 import { parseCents } from './money';
 import { goTo } from './route';
 
-export function BillPage({ id }: { id: string }) {
+interface Props {
+  id: string;
+  /** Which date to pay, so that the page never moves on to the next one by itself. */
+  due: string;
+}
+
+export function BillPage({ id, due }: Props) {
   return (
     <main>
       <a href="#/bills">‹ Bills</a>
       <Load<Bill[]> path="bills">
         {(bills) => {
-          const bill = bills.find((each) => each.id === id);
+          const bill = bills.find((each) => each.id === id && each.due === due);
 
           return bill ? (
-            // A new date starts the forms again, so that they never keep an amount or a day from the last one.
-            <Details key={bill.due} bill={bill} />
+            <Details key={id} bill={bill} />
           ) : (
-            <p>This bill was stopped.</p>
+            <p>
+              This one was already paid, skipped or stopped. Your bills show
+              what is due next.
+            </p>
           );
         }}
       </Load>

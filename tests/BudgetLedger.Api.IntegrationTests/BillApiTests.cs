@@ -65,16 +65,18 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
     }
 
     [Fact]
-    public async Task Given_AFrequencyThatDoesNotExist_When_ABillIsAdded_Then_ItIsABadRequest()
+    public async Task Given_AFrequencyThatDoesNotExist_When_ABillIsAdded_Then_ItIsRefused()
     {
         // Given
         using var browser = await SignUpAsync();
+        var account = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var envelope = await CreateEnvelopeAsync(browser, "Home");
 
         // When
-        var status = await SendForStatusAsync(browser, "bills", new { name = "Rent", accountId = Guid.NewGuid(), envelopeId = Guid.NewGuid(), amount = 1, firstDue = Due, every = 9 });
+        var answer = await SendForAnswerAsync(browser, "bills", new { name = "Rent", accountId = account, envelopeId = envelope, amount = 1, firstDue = Due, every = 9 });
 
         // Then
-        status.Should().Be(HttpStatusCode.BadRequest);
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "Choose how often the bill comes."));
     }
 
     /// <summary>Adds an internet bill of $75 due today, for a household with $100.</summary>

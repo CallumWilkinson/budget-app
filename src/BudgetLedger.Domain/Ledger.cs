@@ -262,6 +262,7 @@ public sealed class Ledger
         OpenAccountWith(accountId);
         ActiveEnvelopeWith(envelopeId);
         RefuseWhen(firstDue < today.AddYears(-1) || firstDue > today.AddYears(1), "The date must be within a year from today.");
+        RefuseWhen(!Enum.IsDefined(every), "Choose how often the bill comes.");
 
         Record(new BillAdded(id, NewName(name, _bills.Values.Select(bill => bill.Name)), accountId, envelopeId, amount, firstDue, every));
     }
@@ -361,8 +362,8 @@ public sealed class Ledger
 
     private Bill BillDue(Guid id, DateOnly due, DateOnly today)
     {
-        RefuseWhen(!_bills.TryGetValue(id, out var bill), "That bill was already stopped.");
-        RefuseWhen(bill!.Due != due, "That bill was already paid or skipped.");
+        var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That bill was already stopped.");
+        RefuseWhen(bill.Due != due, "That bill was already paid or skipped.");
         RefuseWhen(due > today.AddYears(1), "That bill isn't due for more than a year.");
 
         return bill;
