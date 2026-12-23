@@ -146,9 +146,10 @@ describe('signing in', () => {
 
   it('Given somebody signed out in another tab, When this one refreshes, Then it asks them to sign in', async () => {
     // Given
-    serve({ 'GET accounts': [everyday], 'GET entries/2026-12': refusal(401) });
+    serve({ 'GET accounts': [everyday] });
     open('accounts');
     await screen.findByText('Everyday');
+    serve({ 'GET auth/me': refusal(401), 'GET entries/2026-12': refusal(401) });
 
     // When
     window.location.hash = '#/activity';
@@ -157,6 +158,19 @@ describe('signing in', () => {
     expect(
       await screen.findByRole('button', { name: 'Sign in' }),
     ).toBeInTheDocument();
+  });
+
+  it('Given somebody signed in again, When a late answer says they aren’t, Then they stay signed in', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday], 'GET entries/2026-12': refusal(401) });
+    open('activity');
+
+    // When
+    await screen.findByRole('alert');
+    window.location.hash = '#/accounts';
+
+    // Then
+    expect(await screen.findByText('Everyday')).toBeInTheDocument();
   });
 
   it('Given the connection drops, When signing out, Then no money is left on the screen', async () => {
@@ -380,6 +394,21 @@ describe('getting around', () => {
     expect(await rows()).toEqual(['Everyday$1,000.00']);
   });
 
+  it('Given a page that couldn’t load, When the connection comes back, Then it loads', async () => {
+    // Given
+    serve({ 'GET accounts': new Error('Network down') });
+    open('accounts');
+    await screen.findByRole('alert', {}, { timeout: 2000 });
+    serve({ 'GET accounts': [everyday] });
+
+    // When
+    fireEvent(window, new Event('offline'));
+    fireEvent(window, new Event('online'));
+
+    // Then
+    expect(await screen.findByText('Everyday')).toBeInTheDocument();
+  });
+
   it('Given a form, When its button is tapped twice, Then it is saved once', async () => {
     // Given
     const sent = serve({ 'GET accounts': [] });
@@ -416,12 +445,17 @@ describe('getting around', () => {
 
   it('Given the sign-in expired, When something is saved, Then it asks to sign in again', async () => {
     // Given
-    serve({ 'GET accounts': [], 'POST accounts': refusal(401) });
+    serve({ 'GET accounts': [] });
     open('accounts');
-
-    // When
     await fill('Name', 'Everyday');
     await fill('How much', '5');
+    serve({
+      'GET auth/me': refusal(401),
+      'GET accounts': refusal(401),
+      'POST accounts': refusal(401),
+    });
+
+    // When
     await press('Add account');
 
     // Then
