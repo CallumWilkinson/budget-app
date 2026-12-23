@@ -80,3 +80,5 @@ docs/      spec, ADRs and repository settings
 2. API and persistence: Marten, projections, endpoints, sign-in
 3. Frontend: accounts, quick-add transaction, month view, move money
 4. Showcase: bank CSV import, "as of" history view, spending report, Fly.io deploy
+
+Trial line.
