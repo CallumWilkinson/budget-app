@@ -59,6 +59,12 @@ internal static class ForbiddenUseSamples
 
     public static int RandomTextHash(string text) => text.GetHashCode(StringComparison.Ordinal);
 
+    public static int RandomTextHashFromComparer(string text) => StringComparer.Ordinal.GetHashCode(text);
+
+    public static int RandomObjectHash(object value) => value.GetHashCode();
+
+    public static int RandomCombinedHash(long cents) => HashCode.Combine(cents);
+
     public static bool FileRead(string path) => File.Exists(path);
 
     public static double DoubleReturned(long cents) => cents;

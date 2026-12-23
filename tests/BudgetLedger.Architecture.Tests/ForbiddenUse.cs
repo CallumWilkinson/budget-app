@@ -34,13 +34,16 @@ internal sealed record ForbiddenUse(string Type, string Member, string Uses)
         "System.DateTimeOffset::TryParse",
         "System.TimeZoneInfo::ConvertTimeToUtc(System.DateTime)",
 
-        // Randomness. Text hash codes differ each time the app starts.
+        // Randomness. Hash codes of text differ each time the app starts. The ones records generate for lookups are allowed.
         "System.Random",
         "System.Security.Cryptography.RandomNumberGenerator",
         "System.Guid::NewGuid",
         "System.Guid::CreateVersion7",
         "System.Linq.Enumerable::Shuffle",
         "System.String::GetHashCode",
+        "System.StringComparer::GetHashCode",
+        "System.Object::GetHashCode",
+        "System.HashCode",
 
         // Files.
         "System.IO.",
