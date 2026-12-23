@@ -39,7 +39,7 @@ public static class AuthEndpoints
 
         if (household is not { } householdId)
         {
-            return Refuse("That invite doesn't work any more. Ask for a new one.");
+            return Refuse("That invite doesn't work any more. Links last a week, and stop when somebody joins. Ask for a new one.");
         }
 
         var user = new User { UserName = newUser.Email, HouseholdId = householdId };

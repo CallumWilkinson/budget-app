@@ -5,7 +5,7 @@ namespace BudgetLedger.Api.IntegrationTests;
 
 public sealed class InviteTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
 {
-    private static readonly Answer Refused = new(HttpStatusCode.UnprocessableEntity, "That invite doesn't work any more. Ask for a new one.");
+    private static readonly Answer Refused = new(HttpStatusCode.UnprocessableEntity, "That invite doesn't work any more. Links last a week, and stop when somebody joins. Ask for a new one.");
 
     [Fact]
     public async Task Given_AnInvite_When_SomebodySignsUpWithIt_Then_TheyShareTheBudget()
