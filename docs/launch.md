@@ -23,11 +23,15 @@ Fly.io needs a card. It has no spending cap: above US$5 in a month it moves you 
    fly secrets set --app my-app-name "ConnectionStrings__Budget=PASTE-THE-CONNECTION-STRING-HERE"
    ```
 
-4. In the folder with this repository, send the app to Fly.io:
+4. Get the code: open [the repository](https://github.com/callumwilkinson/budget-app), press **Code**, then **Download ZIP**, and extract it into your Downloads folder. Then send the app to Fly.io from that folder:
 
    ```powershell
+   cd "$HOME\Downloads\budget-app-main\budget-app-main"
+   dir fly.toml
    fly deploy --app my-app-name --ha=false
    ```
+
+   If `dir` can't find `fly.toml`, use `cd` to go to the folder that holds it first.
 
 5. Open `https://my-app-name.fly.dev` on your phone and sign up.
 

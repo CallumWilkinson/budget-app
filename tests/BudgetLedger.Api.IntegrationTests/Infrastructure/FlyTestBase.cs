@@ -45,4 +45,15 @@ public abstract class FlyTestBase(PostgresApiFactory factory) : HouseholdTestBas
 
     protected static Task<Answer> TryToSignInAsync(HttpClient browser) =>
         SendForAnswerAsync(browser, "auth/login", new { email = NewEmail(), password = Password });
+
+    protected static async Task<BrowserRules> GetBrowserRulesAsync(HttpClient browser)
+    {
+        using var response = await browser.GetAsync(new Uri("/api/info", UriKind.Relative));
+
+        return new BrowserRules(HeaderOf(response, "Content-Security-Policy"), HeaderOf(response, "X-Content-Type-Options"), HeaderOf(response, "Referrer-Policy"));
+    }
+
+    private static string HeaderOf(HttpResponseMessage response, string name) => string.Join(',', response.Headers.GetValues(name));
+
+    protected sealed record BrowserRules(string Content, string ContentType, string Referrer);
 }

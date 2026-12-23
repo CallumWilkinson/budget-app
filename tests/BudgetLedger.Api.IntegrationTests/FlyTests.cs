@@ -116,4 +116,18 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
         // Then
         status.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Given_AnyVisitor_When_TheAppAnswers_Then_BrowsersAreToldToBeStrict()
+    {
+        // Given
+        await using var app = StartOnFly();
+        using var visitor = VisitFrom("203.0.113.1", app);
+
+        // When
+        var rules = await GetBrowserRulesAsync(visitor);
+
+        // Then
+        rules.Should().Be(new BrowserRules("default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", "nosniff", "no-referrer"));
+    }
 }
