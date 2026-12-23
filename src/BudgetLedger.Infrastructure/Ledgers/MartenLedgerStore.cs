@@ -21,6 +21,14 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
         return Replay(await session.Events.FetchStreamAsync(householdId, token: cancellationToken));
     }
 
+    public async Task<Ledger> LoadAsOfAsync(Guid householdId, DateTimeOffset moment, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var history = await session.Events.FetchStreamAsync(householdId, token: cancellationToken);
+
+        return Replay(history.Where(saved => saved.Timestamp < moment));
+    }
+
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
     {
         // Marten checks its tables on first use, over a second connection. That has to happen before waiting for a turn:
@@ -48,5 +56,5 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
         await session.ExecuteAsync(command, cancellationToken);
     }
 
-    private static Ledger Replay(IReadOnlyList<IEvent> history) => Ledger.Replay(history.Select(saved => (LedgerEvent)saved.Data));
+    private static Ledger Replay(IEnumerable<IEvent> history) => Ledger.Replay(history.Select(saved => (LedgerEvent)saved.Data));
 }

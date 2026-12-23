@@ -45,6 +45,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByText('Overspent').waitFor();
     await check('Budget');
+    await page.getByRole('link', { name: 'Where the money went' }).click();
+    await page.getByRole('heading', { name: 'Spent each month' }).waitFor();
+    await check('Spending');
+    await page.getByRole('link', { name: 'Budget', exact: true }).click();
+    await page.getByRole('link', { name: 'Look back to a date' }).click();
+    await page.getByText('Unassigned money').waitFor();
+    await check('Look back');
 
     // Then
     expect(problems).toEqual([]);

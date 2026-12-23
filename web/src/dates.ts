@@ -1,27 +1,13 @@
-// The server decides what "today" is in Melbourne, so the app does too, wherever the phone is.
-const melbourneDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Australia/Melbourne',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-const longMonth = new Intl.DateTimeFormat('en-AU', {
-  timeZone: 'UTC',
-  month: 'long',
-  year: 'numeric',
-});
-
-const shortDay = new Intl.DateTimeFormat('en-AU', {
-  timeZone: 'UTC',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
-
-/** Today as 2026-12-31. */
+/**
+ * Today as 2026-12-31. The server decides what "today" is in Melbourne, so the app does too, wherever the phone is.
+ */
 export function today(): string {
-  return melbourneDate.format(new Date());
+  return new Date().toLocaleDateString('en-CA', {
+    timeZone: 'Australia/Melbourne',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
 }
 
 /** This month as 2026-12. */
@@ -37,9 +23,20 @@ export function addMonths(month: string, count: number): string {
 }
 
 export function monthName(month: string): string {
-  return longMonth.format(new Date(`${month}-01T00:00:00Z`));
+  return write(`${month}-01`, { month: 'long', year: 'numeric' });
+}
+
+export function shortMonthName(month: string): string {
+  return write(`${month}-01`, { month: 'short' });
 }
 
 export function dayName(date: string): string {
-  return shortDay.format(new Date(`${date}T00:00:00Z`));
+  return write(date, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function write(date: string, parts: Intl.DateTimeFormatOptions): string {
+  return new Date(date).toLocaleDateString('en-AU', {
+    timeZone: 'UTC',
+    ...parts,
+  });
 }

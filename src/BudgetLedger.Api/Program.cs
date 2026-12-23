@@ -32,5 +32,6 @@ api.MapEnvelopeEndpoints();
 api.MapEntryEndpoints();
 api.MapBudgetEndpoints();
 api.MapImportEndpoints();
+api.MapReportEndpoints();
 
 await app.RunAsync();

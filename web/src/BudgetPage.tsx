@@ -58,6 +58,10 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           <Field label="Name" name="name" maxLength={100} autoComplete="off" />
         </ActionForm>
       </details>
+      <div className="more">
+        <a href={`#/spending/${month}`}>Where the money went</a>
+        <a href="#/history">Look back to a date</a>
+      </div>
     </>
   );
 }
@@ -105,7 +109,8 @@ function EnvelopeRow({
         value={Math.max(envelope.spent, 0)}
       />
       <small>
-        {formatMoney(envelope.spent)} spent of {formatMoney(available)}
+        {formatMoney(envelope.spent)} spent
+        {available > 0 && ` of ${formatMoney(available)}`}
       </small>
       {isOverspent && <small>Overspent</small>}
     </a>

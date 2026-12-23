@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import {
   cleanup,
   configure,
@@ -30,6 +30,7 @@ beforeEach(() => {
     now: new Date('2026-12-24T00:00:00Z'),
   });
   window.location.hash = '';
+  onlineManager.setOnline(true);
   vi.stubGlobal('scrollTo', vi.fn());
 });
 
@@ -67,6 +68,10 @@ export function serve(answers: Record<string, unknown>): Sent[] {
 
     if (answer instanceof Error) {
       return Promise.reject(answer);
+    }
+
+    if (answer instanceof Promise) {
+      return answer;
     }
 
     return Promise.resolve(

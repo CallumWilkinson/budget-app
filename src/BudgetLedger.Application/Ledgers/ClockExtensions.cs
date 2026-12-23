@@ -11,5 +11,14 @@ public static class ClockExtensions
     public static DateOnly Today(this TimeProvider clock) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Melbourne).DateTime);
 
+    /// <summary>The first moment after a day in Melbourne ends.</summary>
+    /// <param name="day">The day.</param>
+    public static DateTimeOffset EndOfDay(this DateOnly day)
+    {
+        var midnight = day.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        return new DateTimeOffset(midnight, Melbourne.GetUtcOffset(midnight));
+    }
+
     public static Guid NewId(this TimeProvider clock) => Guid.CreateVersion7(clock.GetUtcNow());
 }

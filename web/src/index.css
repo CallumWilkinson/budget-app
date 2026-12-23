@@ -399,3 +399,61 @@ nav a[aria-current] {
 .bank-row span {
   overflow-wrap: anywhere;
 }
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.more a {
+  padding: 0.5rem 0;
+}
+
+.bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  height: 11rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars a {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.bars a > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--line);
+}
+
+.bars small {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The month being looked at stands out; the others are there to compare it with. */
+.bars a > div > div {
+  width: 100%;
+  max-width: 2.5rem;
+  margin: 0 auto;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: color-mix(in srgb, var(--brand) 45%, var(--card));
+}
+
+.bars [aria-current] > div > div {
+  background: var(--brand);
+}
+
+.bars [aria-current] > span {
+  font-weight: 700;
+}

@@ -9,10 +9,11 @@ namespace BudgetLedger.Application.Budgets;
 /// <param name="ledgers">Where ledgers are kept.</param>
 public sealed class GetMonthBudget(ILedgerStore ledgers)
 {
-    public async Task<MonthBudget> ExecuteAsync(Guid householdId, DateOnly month, CancellationToken cancellationToken)
-    {
-        var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
+    public async Task<MonthBudget> ExecuteAsync(Guid householdId, DateOnly month, CancellationToken cancellationToken) =>
+        From(await ledgers.LoadAsync(householdId, cancellationToken), month);
 
+    internal static MonthBudget From(Ledger ledger, DateOnly month)
+    {
         var envelopes = ledger.Envelopes
             .Select(envelope => Describe(ledger, envelope, month))
             .Where(envelope => !envelope.IsArchived || HasAnyMoney(envelope))

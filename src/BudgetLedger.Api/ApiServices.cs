@@ -4,6 +4,8 @@ using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
+using BudgetLedger.Application.LookingBack;
+using BudgetLedger.Application.Reports;
 using BudgetLedger.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -24,7 +26,9 @@ public static class ApiServices
             .AddSingleton<BudgetCommands>()
             .AddSingleton<GetMonthBudget>()
             .AddSingleton<PreviewImport>()
-            .AddSingleton<ImportCommand>();
+            .AddSingleton<ImportCommand>()
+            .AddSingleton<LookBack>()
+            .AddSingleton<GetSpendingReport>();
 
         services.AddProblemDetails();
         services.AddExceptionHandler<RefusalHandler>();
