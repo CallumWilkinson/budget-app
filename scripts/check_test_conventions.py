@@ -195,6 +195,15 @@ def method_name(signature: str) -> str:
     raise ValueError("Unbalanced parentheses")
 
 
+def read_test_method(code: str, attribute: re.Match[str]) -> tuple[str, int]:
+    """Returns the name of the test method that a [Fact] or [Theory] marks, and where its body starts."""
+    signature_start = after_attributes(code, attribute.end())
+    body = re.compile(r"\{|=>").search(code, signature_start)
+    if not body:
+        raise ValueError("No method body")
+    return method_name(code[signature_start : body.start()]), body.start()
+
+
 def check_csharp(text: str, file: str) -> list[str]:
     code = only_code(text, CS_NOT_CODE)
     attributes = [body_after(code, match.end(), "[]") for match in CS_ATTRIBUTES.finditer(code)]
@@ -211,9 +220,7 @@ def check_csharp(text: str, file: str) -> list[str]:
     assertions_in_tests = 0
     for match in CS_TEST.finditer(code):
         try:
-            signature_start = after_attributes(code, match.end())
-            body_start = re.compile(r"\{|=>").search(code, signature_start).start()
-            name = method_name(code[signature_start:body_start])
+            name, body_start = read_test_method(code, match)
         except (AttributeError, ValueError):
             line = code.count("\n", 0, match.start()) + 1
             problems.append(f"{file}:{line}: can't read the test method after this attribute")

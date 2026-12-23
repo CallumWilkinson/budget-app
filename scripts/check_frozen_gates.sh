@@ -16,6 +16,8 @@ frozen_patterns=(
   '^\.github/'
   '(^|/)CLAUDE(\.local)?\.md$'           # agents' rulebook, including the merge rule
   '(^|/)\.claude/'                       # agent skills and settings
+  '^docs/spec\.md$'                      # what Callum approved
+  '^tests/BudgetLedger\.Architecture\.Tests/' # the layer rules are a gate, not a feature's tests
   '^global\.json$'
   '\.slnx?$'                             # dropping a test project from the solution skips its tests
   '^\.config/dotnet-tools\.json$'        # Stryker.NET version
