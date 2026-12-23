@@ -77,6 +77,8 @@ def main() -> int:
     # A project missing from the solution is never built or tested, so its tests would silently not run.
     solution = {project.get("Path") for project in ET.parse(ROOT / "BudgetLedger.slnx").iter("Project")}
     problems += [f"{name}: missing from BudgetLedger.slnx, so CI would never build or test it" for name in tracked if name.endswith("proj") and name not in solution]
+    project_folders = tuple(f"{path.rpartition('/')[0]}/" for path in solution)
+    problems += [f"{name}: outside every project, so CI would never build or run it" for name in tracked if name.endswith(".cs") and not name.startswith(project_folders)]
     for name in tracked:
         path = ROOT / name
         if name.endswith(".csproj"):

@@ -1,7 +1,8 @@
 # Runs the frozen-file guard from main's copy, so a PR can't switch it off by editing the guard,
 # its list of frozen files or ci.yml (ci.yml runs the PR's own copy of everything).
-# pull_request_target runs this workflow and the guard script as they are on main. The PR's head commit
-# is fetched only so git can list the files it changes; none of the PR's code is checked out or run.
+# pull_request_target runs this workflow and the guard scripts as they are on main. The PR's head commit
+# is fetched only so git can list its changes and read its test names; none of the PR's code is checked
+# out or run.
 # It always compares with main, whatever base the PR targets, and reruns when the base is changed.
 # PRs merge only when this check, quality-gate and commit-messages all pass (see CLAUDE.md).
 name: Frozen gates
@@ -32,3 +33,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'gates-approved') }}
         run: scripts/check_frozen_gates.sh "$BASE_REF" "$APPROVED" "$HEAD_SHA"
+      - name: Removed tests need a reason in the PR description
+        env:
+          BASE_REF: origin/${{ github.event.repository.default_branch }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/check_removed_tests.py "$BASE_REF" "$HEAD_SHA"
