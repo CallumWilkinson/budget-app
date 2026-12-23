@@ -85,6 +85,20 @@ frontend() {
   (cd web && npm audit)
 }
 
+scan_images() {
+  step "Container images: known vulnerabilities that already have a fix (Trivy, high and critical)"
+  local service
+  mkdir -p artifacts
+  # Exported with docker save, so the scanner never gets access to the Docker daemon.
+  # Each step returns on failure itself, because bash ignores "set -e" inside an if condition (see e2e).
+  for service in api web; do
+    docker save "sha256:$(docker compose images --quiet "$service")" --output "artifacts/$service-image.tar" || return 1
+    docker run --rm -v "$PWD/artifacts:/images:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+      image --input "/images/$service-image.tar" --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress --skip-version-check --disable-telemetry || return 1
+    rm "artifacts/$service-image.tar"
+  done
+}
+
 e2e() {
   step "Install web dependencies and Playwright's Chromium"
   (cd web && npm ci)
@@ -92,7 +106,7 @@ e2e() {
   [[ -n ${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-} ]] || (cd web && npx playwright install --with-deps chromium)
 
   step "End-to-end: Playwright at a phone viewport against the Docker Compose stack"
-  if docker compose up --detach --build --wait && (cd web && npx playwright test); then
+  if docker compose up --detach --build --wait && scan_images && (cd web && npx playwright test); then
     docker compose down --volumes
   else
     docker compose logs --no-color

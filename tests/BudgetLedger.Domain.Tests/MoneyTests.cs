@@ -1,3 +1,5 @@
+using CsCheck;
+
 namespace BudgetLedger.Domain.Tests;
 
 public sealed class MoneyTests
@@ -69,6 +71,20 @@ public sealed class MoneyTests
 
         // Then
         difference.Should().Be(new Money(800));
+    }
+
+    [Fact]
+    public void Given_ManyRandomAmounts_When_AddedAndTakenAway_Then_TheOriginalAmountRemains()
+    {
+        // Given
+        var money = Gen.Int.Select(cents => new Money(cents));
+        var amounts = money.Select(money);
+
+        // When
+        var addThenTakeAway = () => amounts.Sample((original, change) => original + change - change == original, iter: 10_000);
+
+        // Then
+        addThenTakeAway.Should().NotThrow();
     }
 
     [Fact]
