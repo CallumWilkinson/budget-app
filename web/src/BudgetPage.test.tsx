@@ -123,7 +123,7 @@ describe('the month’s budget', () => {
     ).toEqual(['Assign $15.00 to reach every goal']);
   });
 
-  it('Given goals not reached yet, When the budget opens, Then each envelope says what is missing unless it is overspent', async () => {
+  it('Given goals not reached yet, When the budget opens, Then each envelope says what is missing', async () => {
     // Given
     serve(
       budget({
@@ -142,7 +142,7 @@ describe('the month’s budget', () => {
     // Then
     expect(await rows()).toEqual([
       'Groceries$34.50$25.50 spent of $60.00$10.00 to go',
-      'Fun-$30.00$40.00 spent of $10.00Overspent',
+      'Fun-$30.00$40.00 spent of $10.00Overspent · $5.00 to go',
       'Rent$34.50$25.50 spent of $60.00',
     ]);
   });
@@ -364,6 +364,19 @@ describe('one envelope', () => {
     expect(await saved(sent)).toEqual([
       { method: 'PUT', path: 'envelopes/e1/goal', body: { goal: 60000 } },
     ]);
+  });
+
+  it('Given an envelope without a goal, When it opens, Then the box is empty, ready to type in', async () => {
+    // Given
+    serve(budget({}));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(
+      await screen.findByLabelText('Put in every month, or 0 for no goal'),
+    ).toHaveValue('');
   });
 
   it('Given an envelope with a goal, When it opens, Then the goal shows and can be changed', async () => {

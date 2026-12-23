@@ -128,7 +128,9 @@ function Details({
               <MoneyField
                 key={envelope.goal}
                 label="Put in every month, or 0 for no goal"
-                defaultValue={(envelope.goal / 100).toFixed(2)}
+                defaultValue={
+                  envelope.goal > 0 ? (envelope.goal / 100).toFixed(2) : ''
+                }
               />
             </ActionForm>
           </details>

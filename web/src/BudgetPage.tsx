@@ -124,6 +124,10 @@ function EnvelopeRow({
 }) {
   const available = envelope.carriedOver + envelope.assigned;
   const isOverspent = envelope.left < 0;
+  const notes = [
+    ...(isOverspent ? ['Overspent'] : []),
+    ...(needs > 0 ? [`${formatMoney(needs)} to go`] : []),
+  ];
 
   return (
     <a
@@ -141,8 +145,7 @@ function EnvelopeRow({
         {formatMoney(envelope.spent)} spent
         {available > 0 && ` of ${formatMoney(available)}`}
       </small>
-      {isOverspent && <small>Overspent</small>}
-      {needs > 0 && !isOverspent && <small>{formatMoney(needs)} to go</small>}
+      {notes.length > 0 && <small>{notes.join(' · ')}</small>}
     </a>
   );
 }
