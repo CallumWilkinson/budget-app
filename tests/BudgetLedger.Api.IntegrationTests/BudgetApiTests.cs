@@ -87,6 +87,20 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AnEnvelope_When_ANoteIsWritten_Then_ItIsSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+
+        // When
+        await NoteAsync(browser, fun, "Cinema on Tuesdays");
+
+        // Then
+        (await GetAsync<NotedBudgetRow>(browser, "budget/2026-01")).Envelopes.Should().Equal(new NotedRow("Fun", "Cinema on Tuesdays"));
+    }
+
+    [Fact]
     public async Task Given_TwoEnvelopes_When_TheyAreGrouped_Then_BothShowTheSameGroup()
     {
         // Given
@@ -395,6 +409,10 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     /// <param name="browser">The signed-in household.</param>
     private static async Task<int> CountEntriesAsync(HttpClient browser) =>
         (await GetAsync<EntryRow[]>(browser, "entries/find?text=pay")).Length;
+
+    private sealed record NotedBudgetRow(NotedRow[] Envelopes);
+
+    private sealed record NotedRow(string Name, string Note);
 
     private sealed record GroupedBudgetRow(GroupedRow[] Envelopes);
 

@@ -21,6 +21,7 @@ export interface Envelope {
   needs: number;
   /** What it is shown under, or '' for no group. */
   group: string;
+  note: string;
   isArchived: boolean;
 }
 

@@ -60,6 +60,7 @@ function Details({
     <>
       <title>{`${envelope.name} · Budget Ledger`}</title>
       <h1>{envelope.name}</h1>
+      {envelope.note && <p>{envelope.note}</p>}
       <dl className="card">
         <dt>From last month</dt>
         <dd>{formatMoney(envelope.carriedOver)}</dd>
@@ -127,7 +128,7 @@ function Details({
           </section>
           <Goal envelope={envelope} />
           <details>
-            <summary>Rename, group or archive</summary>
+            <summary>Rename, note, group or archive</summary>
             <ActionForm
               button="Rename"
               action={(read) =>
@@ -144,6 +145,26 @@ function Details({
                 name="name"
                 maxLength={100}
                 defaultValue={envelope.name}
+              />
+            </ActionForm>
+            <ActionForm
+              button="Save note"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/note`,
+                  { text: read('note') },
+                  'PUT',
+                )
+              }
+            >
+              <Field
+                key={envelope.note}
+                label="Note, such as when it is due"
+                name="note"
+                maxLength={200}
+                defaultValue={envelope.note}
+                required={false}
+                autoComplete="off"
               />
             </ActionForm>
             <ActionForm

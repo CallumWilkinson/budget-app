@@ -14,6 +14,7 @@ const groceries = {
   goalBy: null,
   needs: 0,
   group: '',
+  note: '',
   isArchived: false,
 };
 const fun = {
@@ -947,6 +948,55 @@ describe('one envelope', () => {
 
     // Then
     expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
+  });
+
+  it('Given an envelope, When a note is written, Then it is sent', async () => {
+    // Given
+    const sent = serve(budget({ envelopes: [groceries] }));
+    open('envelope/e1/2026-12');
+
+    // When
+    await fill('Note, such as when it is due', 'Only the market');
+    await press('Save note');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'PUT',
+        path: 'envelopes/e1/note',
+        body: { text: 'Only the market' },
+      },
+    ]);
+  });
+
+  it('Given a note, When it is cleared, Then that is sent', async () => {
+    // Given
+    const sent = serve(
+      budget({ envelopes: [{ ...groceries, note: 'Only the market' }] }),
+    );
+    open('envelope/e1/2026-12');
+
+    // When
+    await fill('Note, such as when it is due', '');
+    await press('Save note');
+
+    // Then
+    expect((await saved(sent)).map(({ body }) => body)).toEqual([{ text: '' }]);
+  });
+
+  it('Given an envelope with a note, When it opens, Then the note shows and can be changed', async () => {
+    // Given
+    const note = 'Only the market';
+    serve(budget({ envelopes: [{ ...groceries, note }] }));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect([
+      (await screen.findByText(note)).tagName,
+      (await screen.findByDisplayValue(note)).getAttribute('name'),
+    ]).toEqual(['P', 'note']);
   });
 
   it('Given a group, When it is typed for another envelope, Then it is sent', async () => {

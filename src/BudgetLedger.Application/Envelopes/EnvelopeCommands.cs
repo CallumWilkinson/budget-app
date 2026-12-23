@@ -49,6 +49,9 @@ public sealed class EnvelopeCommands(ILedgerStore ledgers, TimeProvider clock)
     public Task SetGoalAsync(Guid householdId, Guid envelopeId, Money goal, DateOnly? by, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.SetGoal(envelopeId, goal, by, clock.Today()), cancellationToken);
 
+    public Task NoteAsync(Guid householdId, Guid envelopeId, string note, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.NoteEnvelope(envelopeId, note), cancellationToken);
+
     public Task GroupAsync(Guid householdId, Guid envelopeId, string group, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.GroupEnvelope(envelopeId, group), cancellationToken);
 

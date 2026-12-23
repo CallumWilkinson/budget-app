@@ -101,6 +101,12 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         response.EnsureSuccessStatusCode();
     }
 
+    protected static async Task NoteAsync(HttpClient browser, Guid envelopeId, string text)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/note", UriKind.Relative), new { text });
+        response.EnsureSuccessStatusCode();
+    }
+
     protected static async Task GroupAsync(HttpClient browser, Guid envelopeId, string group)
     {
         using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/group", UriKind.Relative), new { name = group });
