@@ -93,6 +93,39 @@ public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBas
     }
 
     [Fact]
+    public async Task Given_AWrongEntry_When_ItIsReplaced_Then_OnlyTheRightOneIsListed()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        var wrong = await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 5_00, date = "2026-01-15", description = "Shop" });
+
+        // When
+        await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 50_00, date = "2026-01-16", description = "Shop", replaces = wrong });
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, "entries/2026-01"))
+            .Should().Equal(new EntryRow("Spending", new DateOnly(2026, 1, 16), 50_00, "Shop", "Everyday", null, "Groceries"));
+    }
+
+    [Fact]
+    public async Task Given_AWrongEntry_When_ItsReplacementIsRefused_Then_TheOldOneStays()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var wrong = await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 5_00, date = "2026-01-15", description = "Pay" });
+
+        // When
+        await SendForStatusAsync(browser, "entries/income", new { accountId = everyday, amount = 0, date = "2026-01-15", description = "Pay", replaces = wrong });
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, "entries/2026-01"))
+            .Should().Equal(new EntryRow("Income", new DateOnly(2026, 1, 15), 5_00, "Pay", "Everyday", null, null));
+    }
+
+    [Fact]
     public async Task Given_TwoHouseholds_When_OneListsEntries_Then_ItNeverSeesTheOthers()
     {
         // Given

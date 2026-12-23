@@ -12,6 +12,7 @@ import { get, Problem } from './api';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
 import { EnvelopePage } from './EnvelopePage';
+import { FixPage } from './FixPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { createQueries } from './queries';
@@ -132,6 +133,8 @@ function Page({
       return <ImportPage accountId={String(first)} />;
     case 'add':
       return <AddPage />;
+    case 'fix':
+      return <FixPage id={String(second)} month={monthOf(first)} />;
     case 'activity':
       return <ActivityPage month={monthOf(first)} />;
     case 'spending':

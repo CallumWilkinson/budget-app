@@ -36,6 +36,9 @@ export interface Entry {
   account: string;
   toAccount: string | null;
   envelope: string | null;
+  accountId: string;
+  toAccountId: string | null;
+  envelopeId: string | null;
 }
 
 export interface BankRow {

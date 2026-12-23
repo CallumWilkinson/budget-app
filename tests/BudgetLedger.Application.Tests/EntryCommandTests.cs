@@ -1,3 +1,4 @@
+using BudgetLedger.Application.Accounts;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
@@ -15,7 +16,7 @@ public sealed class EntryCommandTests : ApplicationTestBase
         var account = await OpenAccountAsync("Everyday", 0m);
 
         // When
-        var id = await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", CancellationToken.None);
+        var id = await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", null, CancellationToken.None);
 
         // Then
         SavedEvents[^1].Should().Be(new IncomeRecorded(id, account, FiveDollars, FirstOfMarch, "Pay"));
@@ -29,7 +30,7 @@ public sealed class EntryCommandTests : ApplicationTestBase
         var envelope = await CreateEnvelopeAsync("Groceries");
 
         // When
-        var id = await Entries.RecordSpendingAsync(Household, account, envelope, FiveDollars, FirstOfMarch, "Shop", CancellationToken.None);
+        var id = await Entries.RecordSpendingAsync(Household, account, envelope, FiveDollars, FirstOfMarch, "Shop", null, CancellationToken.None);
 
         // Then
         SavedEvents[^1].Should().Be(new SpendingRecorded(id, account, envelope, FiveDollars, FirstOfMarch, "Shop"));
@@ -43,7 +44,7 @@ public sealed class EntryCommandTests : ApplicationTestBase
         var envelope = await CreateEnvelopeAsync("Groceries");
 
         // When
-        var id = await Entries.RecordRefundAsync(Household, account, envelope, FiveDollars, FirstOfMarch, "Milk", CancellationToken.None);
+        var id = await Entries.RecordRefundAsync(Household, account, envelope, FiveDollars, FirstOfMarch, "Milk", null, CancellationToken.None);
 
         // Then
         SavedEvents[^1].Should().Be(new RefundRecorded(id, account, envelope, FiveDollars, FirstOfMarch, "Milk"));
@@ -57,7 +58,7 @@ public sealed class EntryCommandTests : ApplicationTestBase
         var savings = await OpenAccountAsync("Savings", 0m);
 
         // When
-        var id = await Entries.RecordTransferAsync(Household, everyday, savings, FiveDollars, FirstOfMarch, "Save", CancellationToken.None);
+        var id = await Entries.RecordTransferAsync(Household, everyday, savings, FiveDollars, FirstOfMarch, "Save", null, CancellationToken.None);
 
         // Then
         SavedEvents[^1].Should().Be(new TransferRecorded(id, everyday, savings, FiveDollars, FirstOfMarch, "Save"));
@@ -68,13 +69,27 @@ public sealed class EntryCommandTests : ApplicationTestBase
     {
         // Given
         var account = await OpenAccountAsync("Everyday", 0m);
-        var id = await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", CancellationToken.None);
+        var id = await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", null, CancellationToken.None);
 
         // When
         await Entries.UndoAsync(Household, id, CancellationToken.None);
 
         // Then
         SavedEvents[^1].Should().Be(new EntryUndone(id));
+    }
+
+    [Fact]
+    public async Task Given_AWrongEntry_When_ItIsReplaced_Then_OnlyTheRightOneCounts()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var wrong = await Entries.RecordIncomeAsync(Household, account, Money.FromDollars(50m), FirstOfMarch, "Pay", null, CancellationToken.None);
+
+        // When
+        await Entries.RecordIncomeAsync(Household, account, FiveDollars, FirstOfMarch, "Pay", replaces: wrong, CancellationToken.None);
+
+        // Then
+        (await ListAccountsAsync()).Should().Equal(new AccountSummary(account, "Everyday", OpeningDay, FiveDollars));
     }
 
     [Fact]
@@ -94,7 +109,7 @@ public sealed class EntryCommandTests : ApplicationTestBase
 
         // Then
         entries.Should().Equal(
-            new EntrySummary(transfer.Id, EntryKind.Transfer, February, FiveDollars, "Save", "Everyday", "Savings", null),
-            new EntrySummary(spending.Id, EntryKind.Spending, February, FiveDollars, "Shop", "Everyday", null, "Food"));
+            new EntrySummary(transfer.Id, EntryKind.Transfer, February, FiveDollars, "Save", "Everyday", "Savings", null, everyday, savings, null),
+            new EntrySummary(spending.Id, EntryKind.Spending, February, FiveDollars, "Shop", "Everyday", null, "Food", everyday, null, envelope));
     }
 }

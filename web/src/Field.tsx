@@ -29,10 +29,10 @@ export function BalanceFields({ owes = false }: { owes?: boolean }) {
   );
 }
 
-export function MoneyField({ label }: { label: string }) {
+export function MoneyField(input: Props) {
   return (
     <Field
-      label={label}
+      {...input}
       name="amount"
       inputMode="decimal"
       autoComplete="off"

@@ -25,7 +25,10 @@ public sealed class ListEntries(IEntryReader entries, ILedgerStore ledgers)
                 entry.Description,
                 accountNames[entry.AccountId],
                 entry.ToAccountId is { } toAccountId ? accountNames[toAccountId] : null,
-                entry.EnvelopeId is { } envelopeId ? envelopeNames[envelopeId] : null))
+                entry.EnvelopeId is { } envelopeId ? envelopeNames[envelopeId] : null,
+                entry.AccountId,
+                entry.ToAccountId,
+                entry.EnvelopeId))
             .ToList();
     }
 }

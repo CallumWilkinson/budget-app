@@ -10,4 +10,7 @@ public sealed record EntrySummary(
     string Description,
     string Account,
     string? ToAccount,
-    string? Envelope);
+    string? Envelope,
+    Guid AccountId,
+    Guid? ToAccountId,
+    Guid? EnvelopeId);

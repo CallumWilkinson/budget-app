@@ -15,7 +15,7 @@ public sealed class ReportTests : ApplicationTestBase
         await SpendAsync(account, food, 30m, OpeningDay);
         await SpendAsync(account, food, 20m, February);
         await SpendAsync(account, fun, 5m, February);
-        await Entries.RecordRefundAsync(Household, account, food, Money.FromDollars(4m), February, "Milk", CancellationToken.None);
+        await Entries.RecordRefundAsync(Household, account, food, Money.FromDollars(4m), February, "Milk", null, CancellationToken.None);
         await SpendAsync(account, fun, 99m, FirstOfMarch);
 
         // When
@@ -98,5 +98,5 @@ public sealed class ReportTests : ApplicationTestBase
     }
 
     private Task<Guid> SpendAsync(Guid account, Guid envelope, decimal amount, DateOnly date) =>
-        Entries.RecordSpendingAsync(Household, account, envelope, Money.FromDollars(amount), date, "Shop", CancellationToken.None);
+        Entries.RecordSpendingAsync(Household, account, envelope, Money.FromDollars(amount), date, "Shop", null, CancellationToken.None);
 }
