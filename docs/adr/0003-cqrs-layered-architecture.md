@@ -16,7 +16,7 @@ Split the backend into four projects with dependencies pointing inwards only:
 - **Infrastructure:** PostgreSQL, Marten, health checks.
 - **Api:** ASP.NET Core minimal API endpoints and composition root.
 
-NetArchTest architecture tests fail the build if a layer depends on an outer layer or the Domain takes a framework dependency.
+NetArchTest architecture tests fail the build if a layer depends on an outer layer or the Domain takes a framework dependency. A test on the compiled Domain also fails the build if it uses the clock, the machine's time zone, randomness, files or floating point, because replaying the same events must always give the same balances. The Application layer passes in times and new IDs.
 
 ## Consequences
 

@@ -13,6 +13,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 
 - Build: warnings as errors, nullable, recommended .NET analyzers, code style enforced, `dotnet format`.
 - Tests: unit, architecture (NetArchTest), integration (Testcontainers PostgreSQL), Playwright e2e at a phone viewport against Docker Compose.
+- Deterministic Domain: an architecture test reads the compiled Domain and fails on the clock, the machine's time zone, randomness, files or floating point. Microsoft's BannedApiAnalyzers was tried first, but it missed `double` as a return type, `cents * 1.5` and `Math.Sqrt(cents)`.
 - Coverage: 90% line and branch on Domain and Application (coverlet thresholds).
 - Mutation: Stryker.NET on Domain, breaking below 80%.
 - Test conventions: BDD names, Given/When/Then comments, one assertion per test that always runs and can fail, no skipped, focused or retried tests (`scripts/check_test_conventions.py`, with its own good and bad examples in `scripts/test_check_test_conventions.py`).
