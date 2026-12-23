@@ -1,9 +1,9 @@
 using BudgetLedger.Application.Ledgers;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
-using JasperFx;
 using JasperFx.Events;
 using Marten;
+using Npgsql;
 
 namespace BudgetLedger.Infrastructure.Ledgers;
 
@@ -13,8 +13,6 @@ namespace BudgetLedger.Infrastructure.Ledgers;
 /// <param name="store">The Marten document store.</param>
 internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
 {
-    private const int _attempts = 10;
-
     public async Task<Ledger> LoadAsync(Guid householdId, CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
@@ -24,40 +22,25 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
 
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
     {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                await TryChangeAsync(householdId, change, cancellationToken);
-                return;
-            }
-            catch (Exception exception) when (attempt < _attempts && exception is ConcurrencyException or ExistingStreamIdCollisionException)
-            {
-                // Somebody else saved first: try again on the newer ledger.
-            }
-        }
+        await using var session = store.LightweightSession();
+        await session.BeginTransactionAsync(cancellationToken);
+        await WaitForTurnAsync(session, householdId, cancellationToken);
+
+        var ledger = Replay(await session.Events.FetchStreamAsync(householdId, token: cancellationToken));
+        change(ledger);
+
+        session.Events.Append(householdId, ledger.NewEvents);
+        await session.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task WaitForTurnAsync(IDocumentSession session, Guid householdId, CancellationToken cancellationToken)
+    {
+        // PostgreSQL lets one request per household past this line at a time, until its transaction ends.
+        // It works before the household has any events, when there is no row to lock yet.
+        await using var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))");
+        command.Parameters.Add(new NpgsqlParameter { Value = householdId.ToString() });
+        await session.ExecuteAsync(command, cancellationToken);
     }
 
     private static Ledger Replay(IReadOnlyList<IEvent> history) => Ledger.Replay(history.Select(saved => (LedgerEvent)saved.Data));
-
-    private async Task TryChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
-    {
-        await using var session = store.LightweightSession();
-        var history = await session.Events.FetchStreamAsync(householdId, token: cancellationToken);
-        var ledger = Replay(history);
-
-        change(ledger);
-
-        if (history.Count == 0)
-        {
-            session.Events.StartStream(householdId, ledger.NewEvents);
-        }
-        else
-        {
-            // The version the stream must reach. If somebody else saved first, it doesn't, and saving fails.
-            session.Events.Append(householdId, history.Count + ledger.NewEvents.Count, ledger.NewEvents);
-        }
-
-        await session.SaveChangesAsync(cancellationToken);
-    }
 }

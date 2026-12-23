@@ -222,6 +222,7 @@ public sealed class Ledger
     {
         var trimmed = description.Trim();
         RefuseWhen(trimmed.Length > LongestDescription, $"The description can't be longer than {LongestDescription} characters.");
+        RefuseWhen(trimmed.Any(char.IsControl), "The description can't contain line breaks or control characters.");
 
         return trimmed;
     }
@@ -231,6 +232,7 @@ public sealed class Ledger
         var trimmed = name.Trim();
         RefuseWhen(trimmed.Length == 0, "The name can't be blank.");
         RefuseWhen(trimmed.Length > LongestName, $"The name can't be longer than {LongestName} characters.");
+        RefuseWhen(trimmed.Any(char.IsControl), "The name can't contain line breaks or control characters.");
         RefuseWhen(takenNames.Contains(trimmed, StringComparer.OrdinalIgnoreCase), $"There is already one called {trimmed}.");
 
         return trimmed;

@@ -9,13 +9,13 @@ Milestone 2 saves ledgers in PostgreSQL and puts them behind sign-in. The spec a
 
 ## Decision
 
-**One stream per household.** The stream's ID is the household's. A change loads the stream, applies one command and saves only if nobody else saved first; otherwise it tries again on the newer ledger. So two people can't both assign the last $50.
+**One stream per household.** The stream's ID is the household's. PostgreSQL makes changes to one household wait for each other: each one loads the latest stream, applies one command and saves. So two people can't both assign the last $50.
 
 **Balances come from replaying the stream; the list of entries is a projection.** Balances depend on the whole history, so they are worked out by the same `Ledger` that enforces the rules and can't disagree with it. The list of entries is a Marten projection, updated in the same transaction as the events.
 
 **Every new user gets their own household.** The household's ID is stored in the encrypted sign-in cookie, never sent by the browser as an input, so a request can't name somebody else's. Inviting a second person into a household comes later.
 
-**Identity keeps its users in Marten.** Identity still hashes passwords, counts failed tries and locks an account for 5 minutes after 5 of them. Its usual Entity Framework store would add a second way of saving data, and migrations full of generated code that our checks refuse. The small `MartenUserStore` replaces it.
+**Identity keeps its users in Marten.** Identity still hashes passwords, counts failed tries and locks an account for 5 minutes after 5 of them. Guesses for one email are checked one at a time, so sending many at once doesn't get past that. Its usual Entity Framework store would add a second way of saving data, and migrations full of generated code that our checks refuse. The small `MartenUserStore` replaces it.
 
 **Marten 9, not 10.** Marten 10 needs a new major version of Npgsql, and major versions need Callum's approval.
 

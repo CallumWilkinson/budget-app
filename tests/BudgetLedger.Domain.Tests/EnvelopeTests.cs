@@ -31,6 +31,19 @@ public sealed class EnvelopeTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_ANameWithALineBreak_When_EnvelopeIsCreated_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        var create = () => ledger.CreateEnvelope(Groceries, "Food\nand drink");
+
+        // Then
+        create.Should().Throw<RefusedException>().WithMessage("The name can't contain line breaks or control characters.");
+    }
+
+    [Fact]
     public void Given_ANameAlreadyInUse_When_AnotherEnvelopeTakesIt_Then_ItIsRefused()
     {
         // Given

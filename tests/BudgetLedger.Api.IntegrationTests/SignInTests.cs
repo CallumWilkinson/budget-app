@@ -115,6 +115,48 @@ public sealed class SignInTests(PostgresApiFactory factory) : HouseholdTestBase(
     }
 
     [Fact]
+    public async Task Given_ManyWrongPasswordsAtOnce_When_TheRightOneIsTried_Then_TheAccountIsLocked()
+    {
+        // Given
+        var email = NewEmail();
+        using var owner = await SignUpAsync(email);
+        using var stranger = NewBrowser();
+        await Task.WhenAll(Enumerable.Range(1, 30).Select(guess => SendForStatusAsync(stranger, "auth/login", new { email, password = $"wrong password {guess}" })));
+
+        // When
+        var status = await SendForStatusAsync(stranger, "auth/login", new { email, password = Password });
+
+        // Then
+        status.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Given_AnEmailWithAnApostrophe_When_SigningUp_Then_ItIsAccepted()
+    {
+        // Given
+        var email = $"o'brien+{NewEmail()}";
+
+        // When
+        using var browser = await SignUpAsync(email);
+
+        // Then
+        (await GetAsync<SignedInRow>(browser, "auth/me")).Should().Be(new SignedInRow(email));
+    }
+
+    [Fact]
+    public async Task Given_AnEmailTheDatabaseCannotStore_When_SigningIn_Then_ItIsRefused()
+    {
+        // Given
+        using var stranger = NewBrowser();
+
+        // When
+        var status = await SendForStatusAsync(stranger, "auth/login", new { email = "a\0b@example.com", password = Password });
+
+        // Then
+        status.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Given_AnEmailWithAnAccount_When_SignedUpAgain_Then_ItIsRefused()
     {
         // Given

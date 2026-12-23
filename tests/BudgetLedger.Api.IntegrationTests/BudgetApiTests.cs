@@ -75,21 +75,46 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
-    public async Task Given_ANewHousehold_When_ItsFirstAccountsAreOpenedAtOnce_Then_AllAreSaved()
+    public async Task Given_NewHouseholds_When_TheirFirstAccountsAreOpenedAtOnce_Then_AllAreSaved()
+    {
+        // Given
+        var browsers = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => SignUpAsync()));
+
+        // When
+        await Task.WhenAll(browsers.SelectMany(browser => Enumerable.Range(1, 5).Select(number => OpenAccountAsync(browser, $"Account {number}", number))));
+
+        // Then
+        (await Task.WhenAll(browsers.Select(browser => GetAsync<AccountRow[]>(browser, "accounts")))).Should().OnlyContain(accounts => accounts.Length == 5);
+    }
+
+    [Fact]
+    public async Task Given_OneHousehold_When_FortyRequestsArriveAtOnce_Then_AllAreSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 40);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+
+        // When
+        await Task.WhenAll(Enumerable.Range(0, 40).Select(_ => DoAsync(browser, "budget/2026-01/assign", new { envelopeId = groceries, amount = 1 })));
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Unassigned.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("a\0b")]
+    [InlineData("a\nb")]
+    public async Task Given_ANameWithControlCharacters_When_Saved_Then_ItIsRefusedWithTheReason(string name)
     {
         // Given
         using var browser = await SignUpAsync();
 
         // When
-        await Task.WhenAll(Enumerable.Range(1, 5).Select(number => OpenAccountAsync(browser, $"Account {number}", number)));
+        var answer = await SendForAnswerAsync(browser, "envelopes", new { name });
 
         // Then
-        (await GetAsync<AccountRow[]>(browser, "accounts")).Should().Equal(
-            new AccountRow("Account 1", 1),
-            new AccountRow("Account 2", 2),
-            new AccountRow("Account 3", 3),
-            new AccountRow("Account 4", 4),
-            new AccountRow("Account 5", 5));
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "The name can't contain line breaks or control characters."));
     }
 
     [Fact]

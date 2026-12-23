@@ -10,8 +10,8 @@ public interface ILedgerStore
     Task<Ledger> LoadAsync(Guid householdId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Makes one change and saves it. If somebody else saved first, the change is tried again on the newer ledger,
-    /// so it may run more than once and is always checked against the latest balances.
+    /// Makes one change and saves it. Changes to one household happen one after another, so each is checked
+    /// against the latest balances. If the change is refused, nothing is saved.
     /// </summary>
     /// <param name="householdId">Whose ledger to change.</param>
     /// <param name="change">What to do to the ledger.</param>

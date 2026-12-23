@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using BudgetLedger.Infrastructure.Users;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
@@ -9,6 +10,14 @@ namespace BudgetLedger.Api.Endpoints;
 public static class AuthEndpoints
 {
     private const int _longestEmail = 254;
+
+    /// <summary>
+    /// Lets one sign-in per email be checked at a time. Otherwise many guesses sent at once would all be checked before
+    /// any of them counted towards locking the account.
+    /// shortcut: works for one server; move the count into the database if the app ever runs on several.
+    /// </summary>
+    private static readonly PartitionedRateLimiter<string> SignInTurns = PartitionedRateLimiter.Create<string, string>(email =>
+        RateLimitPartition.GetConcurrencyLimiter(email, _ => new ConcurrencyLimiterOptions { PermitLimit = 1, QueueLimit = 10 }), StringComparer.Ordinal);
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder api)
     {
@@ -21,7 +30,7 @@ public static class AuthEndpoints
 
     private static async Task<Results<NoContent, ProblemHttpResult>> RegisterAsync(Credentials credentials, UserManager<User> users, SignInManager<User> signIn)
     {
-        if (credentials.Email.Length > _longestEmail || !new EmailAddressAttribute().IsValid(credentials.Email))
+        if (!IsEmail(credentials.Email))
         {
             return TypedResults.Problem("Enter a valid email address.", statusCode: StatusCodes.Status422UnprocessableEntity);
         }
@@ -39,15 +48,24 @@ public static class AuthEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<NoContent, ProblemHttpResult>> LogInAsync(Credentials credentials, SignInManager<User> signIn)
+    private static async Task<Results<NoContent, ProblemHttpResult>> LogInAsync(Credentials credentials, SignInManager<User> signIn, CancellationToken cancellationToken)
     {
-        var result = await signIn.PasswordSignInAsync(credentials.Email, credentials.Password, isPersistent: true, lockoutOnFailure: true);
-
         // One answer for every failure, so that nobody can find out which emails have an account.
-        return result.Succeeded
+        return IsEmail(credentials.Email) && await IsRightPasswordAsync(credentials, signIn, cancellationToken)
             ? TypedResults.NoContent()
             : TypedResults.Problem("That email and password don't match, or there were too many tries. Wait 5 minutes and try again.", statusCode: StatusCodes.Status401Unauthorized);
     }
+
+    private static async Task<bool> IsRightPasswordAsync(Credentials credentials, SignInManager<User> signIn, CancellationToken cancellationToken)
+    {
+        using var turn = await SignInTurns.AcquireAsync(credentials.Email.ToUpperInvariant(), cancellationToken: cancellationToken);
+
+        return turn.IsAcquired
+            && (await signIn.PasswordSignInAsync(credentials.Email, credentials.Password, isPersistent: true, lockoutOnFailure: true)).Succeeded;
+    }
+
+    private static bool IsEmail(string text) =>
+        text.Length <= _longestEmail && !text.Any(char.IsControl) && new EmailAddressAttribute().IsValid(text);
 
     internal sealed record Credentials(string Email, string Password);
 

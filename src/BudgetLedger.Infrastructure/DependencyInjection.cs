@@ -33,6 +33,8 @@ public static class DependencyInjection
         services
             .AddIdentityCore<User>(options =>
             {
+                // Any character is fine, because sign-up already checks that it is an email address.
+                options.User.AllowedUserNameCharacters = "";
                 // Long passwords beat complicated ones (NIST SP 800-63B).
                 options.Password.RequiredLength = 12;
                 options.Password.RequireDigit = false;
