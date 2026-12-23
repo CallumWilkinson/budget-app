@@ -9,9 +9,9 @@ namespace BudgetLedger.Application.Entries;
 /// <param name="ledgers">Where ledgers are kept.</param>
 public sealed class ListEntries(IEntryReader entries, ILedgerStore ledgers)
 {
-    public async Task<IReadOnlyList<EntrySummary>> ExecuteAsync(Guid householdId, DateOnly month, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<EntrySummary>> ExecuteAsync(Guid householdId, DateOnly firstOfMonth, CancellationToken cancellationToken)
     {
-        var found = await entries.ListAsync(householdId, month, cancellationToken);
+        var found = await entries.ListAsync(householdId, firstOfMonth, firstOfMonth.AddMonths(1).AddDays(-1), cancellationToken);
         var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
         var accountNames = ledger.Accounts.ToDictionary(account => account.Id, account => account.Name);
         var envelopeNames = ledger.Envelopes.ToDictionary(envelope => envelope.Id, envelope => envelope.Name);

@@ -34,6 +34,9 @@ function Details({ account }: { account: Account }) {
         <strong>{formatMoney(account.balance)}</strong>
         <span>since {dayName(account.openedOn)}</span>
       </section>
+      <a className="button" href={`#/import/${account.id}`}>
+        Import from your bank
+      </a>
       <section className="card">
         <ActionForm
           button="Rename"

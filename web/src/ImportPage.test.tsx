@@ -1,0 +1,246 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { open, press, refusal, rows, saved, serve } from './test-setup';
+
+const aldi = {
+  id: 'r1',
+  date: '2026-12-05',
+  amount: -1250,
+  description: 'Aldi',
+  status: 'New',
+  envelopeId: 'e1',
+};
+const pay = {
+  ...aldi,
+  id: 'r2',
+  amount: 200000,
+  description: 'Pay',
+  envelopeId: null,
+};
+const answers = {
+  'GET accounts': [
+    { id: 'a1', name: 'Everyday', openedOn: '2026-12-01', balance: 0 },
+    { id: 'a2', name: 'Savings', openedOn: '2026-12-01', balance: 0 },
+  ],
+  'GET budget/2026-12': {
+    envelopes: [
+      { id: 'e1', name: 'Groceries', isArchived: false },
+      { id: 'e2', name: 'Old', isArchived: true },
+    ],
+  },
+  'GET entries/2026-12': [],
+};
+
+async function chooseFile(text = 'csv') {
+  fireEvent.change(await screen.findByLabelText('CSV file'), {
+    target: { files: [new File([text], 'bank.csv')] },
+  });
+  await press('Read the file');
+}
+
+async function readFile(...found: object[]) {
+  const sent = serve({ ...answers, 'POST accounts/a1/import/preview': found });
+  open('import/a1');
+  await chooseFile();
+  await rows();
+  sent.length = 0;
+
+  return sent;
+}
+
+function choose(description: string, value: string) {
+  fireEvent.change(
+    screen.getByRole('combobox', { name: new RegExp(description) }),
+    {
+      target: { value },
+    },
+  );
+}
+
+describe('importing a bank’s file', () => {
+  it('Given an account, When it opens, Then it leads to importing into it', async () => {
+    // Given
+    serve(answers);
+
+    // When
+    open('account/a1');
+
+    // Then
+    expect(
+      await screen.findByRole('link', { name: 'Import from your bank' }),
+    ).toHaveAttribute('href', '#/import/a1');
+  });
+
+  it('Given a file, When it is read, Then its text is sent to be checked', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'POST accounts/a1/import/preview': [],
+    });
+    open('import/a1');
+
+    // When
+    await chooseFile('05/12/2026,-12.50,Aldi');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'accounts/a1/import/preview',
+        body: { csv: '05/12/2026,-12.50,Aldi' },
+      },
+    ]);
+  });
+
+  it('Given no file, When reading is tapped, Then it asks for one', async () => {
+    // Given
+    serve({});
+    open('import/a1');
+
+    // When
+    await press('Read the file');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Choose a file first.',
+    );
+  });
+
+  it('Given a huge file, When it is read, Then it is refused without sending it', async () => {
+    // Given
+    serve({});
+    open('import/a1');
+
+    // When
+    await chooseFile('x'.repeat(1_000_001));
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That file is too big. Download a shorter period from your bank.',
+    );
+  });
+
+  it('Given a file that isn’t from a bank, When it is read, Then the server’s reason shows', async () => {
+    // Given
+    serve({ 'POST accounts/a1/import/preview': refusal(422, 'Not a bank.') });
+    open('import/a1');
+
+    // When
+    await chooseFile();
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not a bank.');
+  });
+
+  it('Given lines of each sort, When they are listed, Then the likely choice is already made', async () => {
+    // Given
+    const cinema = { ...aldi, id: 'r3', envelopeId: null };
+    const old = { ...pay, id: 'r4', status: 'BeforeOpening' };
+    const twice = { ...aldi, id: 'r5', status: 'AlreadyThere' };
+
+    // When
+    await readFile(aldi, pay, cinema, old, twice);
+
+    // Then
+    expect(
+      screen
+        .getAllByRole<HTMLSelectElement>('combobox')
+        .map((each) => [
+          each.closest('label')?.querySelector('small')?.textContent,
+          each.selectedOptions[0]?.textContent,
+        ]),
+    ).toEqual([
+      ['Sat, 5 Dec', 'Groceries'],
+      ['Sat, 5 Dec', 'Income'],
+      ['Sat, 5 Dec', 'Choose an envelope'],
+      ['Sat, 5 Dec · From before this account was opened', 'Leave out'],
+      ['Sat, 5 Dec · Looks like it’s already there', 'Leave out'],
+    ]);
+  });
+
+  it('Given money in and money out, When choosing, Then each offers only what makes sense', async () => {
+    // Given
+    await readFile(aldi, pay);
+
+    // When
+    const lists = screen.getAllByRole<HTMLSelectElement>('combobox');
+
+    // Then
+    expect(
+      lists.map((list) => [
+        ...[...list.options].map((option) => option.text),
+        ...[...list.querySelectorAll('optgroup')].map((group) => group.label),
+      ]),
+    ).toEqual([
+      [
+        'Choose an envelope',
+        'Leave out',
+        'Groceries',
+        'Savings',
+        'Spent from',
+        'Transfer to',
+      ],
+      [
+        'Choose an envelope',
+        'Leave out',
+        'Income',
+        'Groceries',
+        'Savings',
+        'Refund to',
+        'Transfer from',
+      ],
+    ]);
+  });
+
+  it('Given lines with choices made, When imported, Then those kept are sent with where they go', async () => {
+    // Given
+    const sent = await readFile(
+      aldi,
+      pay,
+      { ...aldi, id: 'r3', description: 'To savings' },
+      { ...aldi, id: 'r4', description: 'Not mine' },
+    );
+
+    // When
+    choose('To savings', 'account a2');
+    choose('Not mine', 'leave-out');
+    await press('Import');
+
+    // Then
+    expect((await saved(sent))[0]).toMatchObject({
+      path: 'accounts/a1/import',
+      body: {
+        rows: [
+          { id: 'r1', envelopeId: 'e1', otherAccountId: null },
+          { id: 'r2', envelopeId: null, otherAccountId: null },
+          { id: 'r3', envelopeId: null, otherAccountId: 'a2' },
+        ],
+      },
+    });
+  });
+
+  it('Given an import, When it is saved, Then the activity shows', async () => {
+    // Given
+    await readFile(aldi);
+
+    // When
+    await press('Import');
+
+    // Then
+    expect(
+      await screen.findByText('Nothing recorded this month.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given every line is left out, When imported, Then it says that nothing was saved', async () => {
+    // Given
+    await readFile({ ...aldi, status: 'AlreadyThere' });
+
+    // When
+    await press('Import');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Every line is left out, so nothing was saved.',
+    );
+  });
+});

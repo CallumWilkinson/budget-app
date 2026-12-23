@@ -1,11 +1,11 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { Problem } from './api';
 
-/** Keeps what the server said, and calls onSignedOut when it says that nobody is signed in any more. */
-export function createQueries(onSignedOut?: () => void): QueryClient {
+/** Keeps what the server said, and calls onRefused when it says that nobody is signed in. */
+export function createQueries(onRefused?: () => void): QueryClient {
   const onError = (error: Error) => {
     if (error instanceof Problem && error.status === 401) {
-      onSignedOut?.();
+      onRefused?.();
     }
   };
 
@@ -15,6 +15,7 @@ export function createQueries(onSignedOut?: () => void): QueryClient {
     defaultOptions: {
       queries: {
         networkMode: 'always',
+        refetchOnReconnect: true,
         // An answer won't change by asking again, but a lost connection may come back.
         retry: (failures, error) =>
           failures < 2 && error instanceof Problem && error.status === 0,

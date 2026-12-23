@@ -25,6 +25,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('button', { name: 'Close account' }).waitFor();
     await check('Account');
+    await page.getByRole('link', { name: 'Import from your bank' }).click();
+    await page.getByLabel('CSV file').setInputFiles({
+      name: 'bank.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('01/01/2020,-45.50,Aldi'),
+    });
+    await check('Choose a bank file');
+    await page.getByRole('button', { name: 'Read the file' }).click();
+    await page.getByRole('combobox').waitFor();
+    await check('Import');
     await createEnvelope(page, 'Groceries', '20.00');
     await check('Envelope');
     await spend(page, 'Groceries', '45.50', 'Fruit and veg');

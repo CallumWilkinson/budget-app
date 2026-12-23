@@ -12,6 +12,7 @@ import { get, Problem } from './api';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth } from './dates';
 import { EnvelopePage } from './EnvelopePage';
+import { ImportPage } from './ImportPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
 import { SignIn } from './SignIn';
@@ -43,6 +44,10 @@ export function App() {
     return (
       <SignedIn
         key={person.email}
+        onRefused={() => {
+          // Ask again who is signed in, because a late answer may be about the last person.
+          void queries.invalidateQueries({ queryKey: ['auth/me'] });
+        }}
         onSignedOut={() => {
           queries.setQueryData(['auth/me'], null);
           signedOut.postMessage(null);
@@ -74,8 +79,14 @@ async function getPerson(): Promise<{ email: string } | null> {
 }
 
 /** Everything one person sees. It keeps its own copy of their data, so that the next person can never see it. */
-function SignedIn({ onSignedOut }: { onSignedOut: () => void }) {
-  const [queries] = useState(() => createQueries(onSignedOut));
+function SignedIn({
+  onRefused,
+  onSignedOut,
+}: {
+  onRefused: () => void;
+  onSignedOut: () => void;
+}) {
+  const [queries] = useState(() => createQueries(onRefused));
   const route = useRoute();
   const address = route.join('/');
 
@@ -113,6 +124,8 @@ function Page({
       return <AccountsPage onSignedOut={onSignedOut} />;
     case 'account':
       return <AccountPage id={String(first)} />;
+    case 'import':
+      return <ImportPage accountId={String(first)} />;
     case 'add':
       return <AddPage />;
     case 'activity':
