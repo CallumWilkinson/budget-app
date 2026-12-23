@@ -41,6 +41,7 @@ export function EntryList({ entries }: { entries: Entry[] }) {
 
 function EntryRow({ entry }: { entry: Entry }) {
   const amount = entry.kind === 'Spending' ? -entry.amount : entry.amount;
+  const address = `${entry.date.slice(0, 7)}/${entry.id}`;
   const place = entry.toAccount
     ? `${entry.account} → ${entry.toAccount}`
     : [entry.envelope, entry.account].filter(Boolean).join(' · ');
@@ -58,14 +59,16 @@ function EntryRow({ entry }: { entry: Entry }) {
         {entry.kind} of {formatMoney(entry.amount)}.
       </p>
       {entry.kind !== 'Correction' && (
-        <p>
-          <a
-            className="button"
-            href={`#/fix/${entry.date.slice(0, 7)}/${entry.id}`}
-          >
-            Fix this entry
-          </a>
-        </p>
+        <>
+          <p>
+            <a className="button" href={`#/fix/${address}`}>
+              Fix this entry
+            </a>
+          </p>
+          <p>
+            <a href={`#/again/${address}`}>Add it again with another date</a>
+          </p>
+        </>
       )}
       <ActionForm
         button="Undo this entry"

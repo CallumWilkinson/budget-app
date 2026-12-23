@@ -15,13 +15,15 @@ import { parseCents } from './money';
 import { goTo } from './route';
 
 interface Props {
-  /** The entry to replace, when this fixes a mistake. */
-  wrong?: Entry;
+  /** An entry to start from. */
+  like?: Entry;
+  /** Whether to replace that entry, because it was a mistake. */
+  isFix?: boolean;
 }
 
 const kinds: EntryKind[] = ['Spending', 'Income', 'Refund', 'Transfer'];
 
-export function EntryForm({ wrong }: Props) {
+export function EntryForm({ like, isFix }: Props) {
   return (
     <Load<Account[]> path="accounts">
       {(accounts) =>
@@ -32,7 +34,12 @@ export function EntryForm({ wrong }: Props) {
         ) : (
           <Load<Budget> path={`budget/${thisMonth()}`}>
             {(budget) => (
-              <Fields accounts={accounts} budget={budget} wrong={wrong} />
+              <Fields
+                accounts={accounts}
+                budget={budget}
+                like={like}
+                isFix={isFix}
+              />
             )}
           </Load>
         )
@@ -44,12 +51,13 @@ export function EntryForm({ wrong }: Props) {
 function Fields({
   accounts,
   budget,
-  wrong,
+  like,
+  isFix,
 }: Props & {
   accounts: Account[];
   budget: Budget;
 }) {
-  const [kind, setKind] = useState<EntryKind>(wrong?.kind ?? 'Spending');
+  const [kind, setKind] = useState<EntryKind>(like?.kind ?? 'Spending');
   const isTransfer = kind === 'Transfer';
   const usesEnvelope = kind === 'Spending' || kind === 'Refund';
 
@@ -76,7 +84,7 @@ function Fields({
         done="Saved."
         action={async (read) => {
           const entry = {
-            replaces: wrong?.id,
+            replaces: isFix ? like?.id : undefined,
             amount: parseCents(read('amount')),
             date: read('date'),
             description: read('description'),
@@ -92,28 +100,29 @@ function Fields({
                 : { ...entry, accountId },
           );
 
-          if (wrong) {
+          if (like) {
             goTo(`activity/${entry.date.slice(0, 7)}`);
           }
         }}
       >
         <MoneyField
           label="Amount"
-          defaultValue={wrong && (wrong.amount / 100).toFixed(2)}
+          defaultValue={like && (like.amount / 100).toFixed(2)}
         />
         {usesEnvelope && (
           <Choice
             label="Envelope"
             name="envelope"
             prompt="Choose an envelope"
-            chosen={wrong?.envelopeId}
+            chosen={like?.envelopeId}
             options={budget.envelopes.filter((each) => !each.isArchived)}
           />
         )}
         <Choice
           label={isTransfer ? 'From account' : 'Account'}
           name="account"
-          chosen={wrong?.accountId}
+          prompt={like && 'Choose an account'}
+          chosen={like?.accountId}
           options={accounts}
         />
         {isTransfer && (
@@ -121,7 +130,7 @@ function Fields({
             label="To account"
             name="to"
             prompt="Choose an account"
-            chosen={wrong?.toAccountId}
+            chosen={like?.toAccountId}
             options={accounts}
           />
         )}
@@ -129,13 +138,13 @@ function Fields({
           label="Date"
           name="date"
           type="date"
-          defaultValue={wrong?.date ?? today()}
+          defaultValue={isFix ? like?.date : today()}
           max={today()}
         />
         <Field
           label="Description (optional)"
           name="description"
-          defaultValue={wrong?.description}
+          defaultValue={like?.description}
           maxLength={200}
           required={false}
           autoComplete="off"

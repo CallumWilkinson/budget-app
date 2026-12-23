@@ -1104,6 +1104,58 @@ describe('activity', () => {
     ]);
   });
 
+  it('Given a bill from another month, When it is added again, Then only the date is new', async () => {
+    // Given
+    const sent = serve({
+      'GET entries/2026-11': [{ ...spending, date: '2026-11-05' }],
+      'GET accounts': [{ ...everyday, id: 'a0', name: 'Cash' }, everyday],
+      'GET budget/2026-12': {
+        envelopes: [
+          { id: 'e0', name: 'Fun' },
+          { id: 'e1', name: 'Groceries' },
+        ],
+      },
+    });
+    open('activity/2026-11');
+    fireEvent.click(await screen.findByText('Add it again with another date'));
+
+    // When
+    await press('Save');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'entries/spending',
+        body: {
+          amount: 2550,
+          date: '2026-12-24',
+          description: 'Milk',
+          accountId: 'a1',
+          envelopeId: 'e1',
+        },
+      },
+    ]);
+  });
+
+  it('Given an entry whose account and envelope are gone, When it is added again, Then neither is guessed', async () => {
+    // Given
+    serve({
+      'GET entries/2026-12': [spending],
+      'GET accounts': [{ ...everyday, id: 'a0', name: 'Cash' }],
+      'GET budget/2026-12': { envelopes: [{ id: 'e0', name: 'Fun' }] },
+    });
+
+    // When
+    open('again/2026-12/x1');
+    await screen.findByLabelText('Account');
+
+    // Then
+    expect(
+      [...document.querySelectorAll('select')].map((choice) => choice.value),
+    ).toEqual(['', '']);
+  });
+
   it('Given an entry somebody else undid, When it is opened to fix, Then the app says so', async () => {
     // Given
     serve({ 'GET entries/2026-12': [] });
