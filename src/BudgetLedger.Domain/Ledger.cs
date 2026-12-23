@@ -107,6 +107,18 @@ public sealed class Ledger
         Record(new EnvelopeRenamed(envelope.Id, NewEnvelopeName(id, name)));
     }
 
+    /// <summary>Sets what the household wants to put in an envelope every month.</summary>
+    /// <param name="id">The envelope.</param>
+    /// <param name="goal">The amount, or $0 for no goal.</param>
+    public void SetGoal(Guid id, Money goal)
+    {
+        var envelope = ActiveEnvelopeWith(id);
+        RefuseWhen(goal.IsNegative, "A goal can't be less than $0.");
+        RefuseWhen(goal.Cents > LargestAmount.Cents, "That amount is too large.");
+
+        Record(new EnvelopeGoalSet(envelope.Id, goal));
+    }
+
     public void ArchiveEnvelope(Guid id, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
@@ -202,10 +214,24 @@ public sealed class Ledger
         var amounts = SameAsLastMonth(month);
         RefuseWhen(amounts.Count == 0, "Last month has nothing left to copy.");
 
-        foreach (var (envelopeId, amount) in amounts)
-        {
-            Assign(envelopeId, month, amount, today);
-        }
+        AssignEach(amounts, month, today);
+    }
+
+    /// <summary>What each envelope still needs this month to reach its goal, for those that need anything.</summary>
+    /// <param name="month">Any day in the month.</param>
+    public IReadOnlyList<(Guid EnvelopeId, Money Amount)> NeededForGoals(DateOnly month) =>
+        Envelopes
+            .Where(envelope => !envelope.IsArchived && envelope.Goal != Money.Zero)
+            .Select(envelope => (envelope.Id, Amount: envelope.Goal - Assigned(envelope.Id, month)))
+            .Where(needed => needed.Amount.Cents > 0)
+            .ToList();
+
+    public void AssignToGoals(DateOnly month, DateOnly today)
+    {
+        var amounts = NeededForGoals(month);
+        RefuseWhen(amounts.Count == 0, "Every goal is already reached.");
+
+        AssignEach(amounts, month, today);
     }
 
     public void TakeBack(Guid envelopeId, DateOnly month, Money amount, DateOnly today)
@@ -290,6 +316,14 @@ public sealed class Ledger
             ? envelope
             : throw new RefusedException("That envelope doesn't exist or is archived.");
 
+    private void AssignEach(IEnumerable<(Guid EnvelopeId, Money Amount)> amounts, DateOnly month, DateOnly today)
+    {
+        foreach (var (envelopeId, amount) in amounts)
+        {
+            Assign(envelopeId, month, amount, today);
+        }
+    }
+
     private void CheckEntry(Guid entryId, Money amount, DateOnly date, DateOnly today, params ReadOnlySpan<Guid> accountIds)
     {
         CheckNewEntry(entryId);
@@ -356,6 +390,9 @@ public sealed class Ledger
                 break;
             case EnvelopeRenamed e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Name = e.Name };
+                break;
+            case EnvelopeGoalSet e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal };
                 break;
             case EnvelopeArchived e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = true };

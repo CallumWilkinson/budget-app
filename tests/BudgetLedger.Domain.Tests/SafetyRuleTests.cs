@@ -32,6 +32,8 @@ public sealed class SafetyRuleTests : LedgerTestBase
         Move = 7,
         Correct = 8,
         SameAsLastMonth = 9,
+        SetGoal = 10,
+        AssignToGoals = 11,
     }
 
     [Fact]
@@ -141,6 +143,12 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 break;
             case ActionKind.SameAsLastMonth:
                 ledger.AssignSameAsLastMonth(date, Today);
+                break;
+            case ActionKind.SetGoal:
+                ledger.SetGoal(envelope, action.Amount);
+                break;
+            case ActionKind.AssignToGoals:
+                ledger.AssignToGoals(date, Today);
                 break;
             default:
                 throw new InvalidOperationException($"No action for {action.Kind}.");

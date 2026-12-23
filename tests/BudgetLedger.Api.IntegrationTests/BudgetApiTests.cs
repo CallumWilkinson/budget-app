@@ -212,6 +212,23 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AGoal_When_TheMonthIsFilled_Then_TheEnvelopeHasThatMuch()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await SetGoalAsync(browser, groceries, 30_00);
+
+        // When
+        await DoAsync(browser, "budget/2026-01/goals", new { });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Should().BeEquivalentTo(
+            new BudgetRow(70_00, 70_00, [new EnvelopeRow("Groceries", 0, 30_00, 0, 30_00, 30_00)]));
+    }
+
+    [Fact]
     public async Task Given_AFilledMonth_When_TheNextGetsTheSame_Then_ItsEnvelopesAreFilled()
     {
         // Given
