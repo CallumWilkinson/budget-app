@@ -9,7 +9,7 @@ The owner does not review code. Claude Code Project threads ignore `.claude/sett
 
 ## Decision
 
-`scripts/check.sh` is the single definition of the gates; CI runs it in parallel jobs and a final `quality-gate` job passes only when all of them pass. PRs merge only when `quality-gate` is green (see ADR 0005 for how that is enforced on a private repository). The gates:
+`scripts/check.sh` is the single definition of the gates; CI runs it in parallel jobs and a final `quality-gate` job passes only when all of them pass. PRs merge only when `quality-gate`, `frozen-gates` and `commit-messages` are green (see ADR 0005 for how that is enforced on a private repository). The gates:
 
 - Build: warnings as errors, nullable, recommended .NET analyzers, code style enforced, `dotnet format`.
 - Tests: unit, architecture (NetArchTest), integration (Testcontainers PostgreSQL), Playwright e2e at a phone viewport against Docker Compose.

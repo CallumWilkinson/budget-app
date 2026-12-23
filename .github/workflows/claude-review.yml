@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   review:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -44,4 +45,16 @@ jobs:
           prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
           claude_args: >-
             --model opus
+            --append-system-prompt "Always finish by posting your result as a comment on the PR, even when you find no issues or decide not to review."
             --allowedTools "Agent,Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*),mcp__github_inline_comment__create_inline_comment"
+      # Claude sometimes ends without a word, which looked like a clean review.
+      - name: Fail when Claude posted nothing
+        if: env.HAS_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          posted=$(for kind in issues pulls; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/$kind/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "claude[bot]") | .id' || exit 1
+          done)
+          [[ -n $posted ]] || { echo "::error::Claude finished without posting a review, so this PR has not been reviewed."; exit 1; }

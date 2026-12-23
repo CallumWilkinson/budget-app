@@ -9,7 +9,7 @@ The owner keeps the repository private. On GitHub's free plan, private repositor
 
 ## Decision
 
-- Claude merges a PR itself, by squash merge, only after the `quality-gate`, `frozen-gates` and `commit-messages` checks on its latest commit have passed. This rule lives in `CLAUDE.md`; nothing on GitHub enforces it.
+- Claude merges a PR itself, by squash merge, only after the `quality-gate`, `frozen-gates` and `commit-messages` checks on its latest commit have passed. This rule lives in `CLAUDE.md` and `scripts/merge_pr.sh`; nothing on GitHub enforces it.
 - Every .NET security analyzer rule (`AnalysisModeSecurity=All`) stands in for CodeQL on the C# code. TypeScript relies on ESLint's strict type-checked rules.
 - The gitleaks scan in `quality-gate` stands in for push protection.
 - CI jobs run only on pull requests, pushes to `main`, a weekly schedule and manual runs, to stay within the free minutes.
