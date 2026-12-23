@@ -222,6 +222,42 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_ThingsPutAway_When_TheyAreBroughtBack_Then_TheyAreInUseAgain()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var card = await OpenAccountAsync(browser, "Card", 0);
+        var wedding = await CreateEnvelopeAsync(browser, "Wedding");
+        await DoAsync(browser, $"accounts/{card}/close", new { });
+        await DoAsync(browser, $"envelopes/{wedding}/archive", new { });
+
+        // When
+        await DoAsync(browser, $"accounts/{card}/reopen", new { });
+        await DoAsync(browser, $"envelopes/{wedding}/restore", new { });
+
+        // Then
+        string.Join(", ", (await GetAsync<AccountRow[]>(browser, "accounts")).Select(account => account.Name)
+            .Concat((await GetAsync<BudgetRow>(browser, "budget/2026-01")).Envelopes.Select(envelope => envelope.Name)))
+            .Should().Be("Card, Wedding");
+    }
+
+    [Fact]
+    public async Task Given_AnotherHouseholdsClosedAccount_When_SomebodyListsWhatIsPutAway_Then_TheyDoNotSeeIt()
+    {
+        // Given
+        using var owner = await SignUpAsync();
+        using var stranger = await SignUpAsync();
+        var card = await OpenAccountAsync(owner, "Card", 0);
+        await DoAsync(owner, $"accounts/{card}/close", new { });
+
+        // When
+        var putAway = await GetAsync<PutAwayRows>(stranger, "put-away");
+
+        // Then
+        putAway.Accounts.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_AccountsAndEnvelopes_When_RenamedOrClosed_Then_ListsFollow()
     {
         // Given

@@ -24,6 +24,9 @@ public static class EnvelopeEndpoints
 
         envelopes.MapPost("/{id:guid}/archive", (Guid id, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.ArchiveAsync(user.HouseholdId(), id, cancellationToken));
+
+        envelopes.MapPost("/{id:guid}/restore", (Guid id, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
+            commands.RestoreAsync(user.HouseholdId(), id, cancellationToken));
     }
 
     internal sealed record NewGoal(Money Goal, DateOnly? By);

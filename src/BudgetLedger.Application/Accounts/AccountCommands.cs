@@ -21,4 +21,7 @@ public sealed class AccountCommands(ILedgerStore ledgers, TimeProvider clock)
 
     public Task CloseAsync(Guid householdId, Guid accountId, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.CloseAccount(accountId), cancellationToken);
+
+    public Task ReopenAsync(Guid householdId, Guid accountId, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.ReopenAccount(accountId), cancellationToken);
 }

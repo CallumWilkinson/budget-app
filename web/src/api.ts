@@ -102,6 +102,11 @@ export interface SpendingReport {
   }[];
 }
 
+export interface PutAway {
+  accounts: { id: string; name: string }[];
+  envelopes: { id: string; name: string }[];
+}
+
 export interface PastDay {
   accounts: Account[];
   budget: Budget;
