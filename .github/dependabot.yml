@@ -1,5 +1,6 @@
 # Small, safe updates only: minor and patch versions, grouped into one PR per ecosystem each week.
-# Titles and commits follow Conventional Commits (see CLAUDE.md): "build(deps): ...", "ci(deps): ..." for actions.
+# A version must be a week old first, so a bad or hijacked release is likely to be found before it gets here.
+# Titles and commits follow Conventional Commits (see CLAUDE.md): "build: ..." or "build(deps): ...", and "ci" for actions.
 # Major versions are ignored (for example .NET 11, Node 25, TypeScript 7 or a new PostgreSQL major);
 # moving to one is a planned change that Callum approves. Claude may merge these PRs only under the
 # merge rule in CLAUDE.md.
@@ -12,6 +13,8 @@ updates:
       include: scope
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
@@ -26,6 +29,8 @@ updates:
       include: scope
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
@@ -43,6 +48,8 @@ updates:
       include: scope
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
@@ -59,6 +66,8 @@ updates:
       include: scope
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
@@ -73,6 +82,8 @@ updates:
       include: scope
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]

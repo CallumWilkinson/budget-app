@@ -1,14 +1,15 @@
 # Runs the frozen-file guard from main's copy, so a PR can't switch it off by editing the guard,
 # its list of frozen files or ci.yml (ci.yml runs the PR's own copy of everything).
-# pull_request_target runs this workflow and the guard scripts as they are on main. The PR's head commit
-# is fetched only so git can list its changes and read its test names; none of the PR's code is checked
+# pull_request_target runs this workflow and the guard scripts as they are on main. The PR's commits
+# are fetched only so git can list its changes and read its test names; none of the PR's code is checked
 # out or run.
 # It always compares with main, whatever base the PR targets, and reruns when the base is changed.
 # PRs merge only when this check, quality-gate and commit-messages all pass (see CLAUDE.md).
 name: Frozen gates
 
 on:
-  pull_request_target:
+  # Safe here, because nothing from the PR is checked out or run (see above).
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize, reopened, edited, labeled, unlabeled]
 
 permissions:
@@ -23,11 +24,8 @@ jobs:
       # Checks out main's copy, not the PR's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-      - name: Fetch the PR's head commit without checking it out
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: git fetch --no-tags origin "$HEAD_SHA"
+          fetch-depth: 0 # every branch, so git can read the PR's head commit
+          persist-credentials: false
       - name: Frozen quality-gate files need Callum's gates-approved label
         env:
           BASE_REF: origin/${{ github.event.repository.default_branch }}

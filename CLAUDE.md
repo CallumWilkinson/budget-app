@@ -62,7 +62,7 @@ Never commit secrets, tokens, connection strings for real environments, or `.env
 | What | Command |
 | --- | --- |
 | Everything CI runs | `scripts/check.sh` |
-| One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `mutation`, `frontend`, `e2e`) |
+| One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `workflows`, `mutation`, `frontend`, `e2e`) |
 | Run the full stack | `docker compose up --build` then open http://localhost:8080 |
 | API only (needs Postgres) | `docker compose up db -d && dotnet run --project src/BudgetLedger.Api` |
 | Web dev server | `cd web && npm run dev` |
