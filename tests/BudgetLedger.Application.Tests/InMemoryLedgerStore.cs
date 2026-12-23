@@ -23,12 +23,24 @@ internal sealed class InMemoryLedgerStore : ILedgerStore
         return LoadAsync(householdId, cancellationToken);
     }
 
+    /// <summary>
+    /// As if one event was saved every minute since 1970.
+    /// </summary>
+    /// <param name="householdId">Whose history to read.</param>
+    /// <param name="cancellationToken">Not used, because nothing waits.</param>
+    public Task<IReadOnlyList<SavedEvent>> HistoryAsync(Guid householdId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<SavedEvent>>(EventsOf(householdId)
+            .Select((happened, minute) => new SavedEvent(DateTimeOffset.UnixEpoch.AddTicks(minute * TimeSpan.TicksPerMinute), happened))
+            .ToList());
+
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
     {
         var ledger = await LoadAsync(householdId, cancellationToken);
         change(ledger);
         _streams[householdId] = [.. EventsOf(householdId), .. ledger.NewEvents];
     }
+
+    public void Add(Guid householdId, IReadOnlyList<LedgerEvent> events) => _streams[householdId] = [.. EventsOf(householdId), .. events];
 
     public IReadOnlyList<LedgerEvent> EventsOf(Guid householdId) => _streams.GetValueOrDefault(householdId, []);
 }

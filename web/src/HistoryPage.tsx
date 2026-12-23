@@ -33,6 +33,9 @@ export function HistoryPage({ day }: { day: string }) {
           defaultValue={day}
         />
       </ActionForm>
+      <p>
+        <a href="#/changes">See everything that changed, step by step</a>
+      </p>
       <Load<PastDay> path={`history/${day}`}>
         {({ accounts, budget }) => (
           <>

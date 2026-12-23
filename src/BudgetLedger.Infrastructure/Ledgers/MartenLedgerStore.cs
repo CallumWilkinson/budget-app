@@ -29,6 +29,14 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
         return Replay(history.Where(saved => saved.Timestamp < moment));
     }
 
+    public async Task<IReadOnlyList<SavedEvent>> HistoryAsync(Guid householdId, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var history = await session.Events.FetchStreamAsync(householdId, token: cancellationToken);
+
+        return history.Select(saved => new SavedEvent(saved.Timestamp, (LedgerEvent)saved.Data)).ToList();
+    }
+
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
     {
         // Marten checks its tables on first use, over a second connection. That has to happen before waiting for a turn:

@@ -34,6 +34,7 @@ public static class ApiServices
             .AddSingleton<PreviewImport>()
             .AddSingleton<ImportCommand>()
             .AddSingleton<LookBack>()
+            .AddSingleton<ListChanges>()
             .AddSingleton<ExampleCommands>()
             .AddSingleton<GetSpendingReport>()
             .AddSingleton<BillCommands>()
