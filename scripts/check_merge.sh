@@ -20,15 +20,13 @@ done
 read -r head merged_at <<<"$pull"
 
 # The latest runs at the time of the merge, because editing a merged pull request starts new ones.
-for check in quality-gate commit-messages; do
-  result=$(gh api "$repo/commits/$head/check-runs?check_name=$check&filter=all&per_page=100" \
-    --jq "[.check_runs[] | select(.started_at <= \"$merged_at\")] | max_by(.id) | select(.completed_at <= \"$merged_at\").conclusion")
-  [[ $result == success ]] || fail "$commit was merged although $check hadn't passed (result: ${result:-none})."
+# The runs themselves, not checks by name: a workflow on any branch can add a check called quality-gate.
+for workflow in "ci pull_request" "commit-messages pull_request" "frozen-gates pull_request_target"; do
+  read -r name event <<<"$workflow"
+  result=$(gh api "$repo/actions/workflows/$name.yml/runs?head_sha=$head&event=$event&per_page=100" \
+    --jq "[.workflow_runs[] | select(.created_at <= \"$merged_at\")] | max_by(.id) | select(.updated_at <= \"$merged_at\").conclusion")
+  [[ $result == success ]] || fail "$commit was merged although $name.yml hadn't passed (result: ${result:-none})."
 done
-# Only runs of main's copy count (pull_request_target). A PR could add its own check with the same name.
-frozen_gates=$(gh api "$repo/actions/workflows/frozen-gates.yml/runs?head_sha=$head&event=pull_request_target&per_page=100" \
-  --jq "[.workflow_runs[] | select(.created_at <= \"$merged_at\")] | max_by(.id) | select(.updated_at <= \"$merged_at\").conclusion")
-[[ $frozen_gates == success ]] || fail "$commit was merged although frozen-gates hadn't passed (result: ${frozen_gates:-none})."
 
 landed=$(files "$commit")
 tested=$(files "$head")
