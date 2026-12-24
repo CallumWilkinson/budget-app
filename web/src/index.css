@@ -167,6 +167,23 @@ dd:last-child {
   border-top: 1px solid var(--line);
 }
 
+.group {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.group > h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.group > h2 > :last-child {
+  flex: none;
+}
+
 .row,
 .entry > summary {
   display: grid;

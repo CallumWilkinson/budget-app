@@ -19,6 +19,9 @@ public static class EnvelopeEndpoints
         envelopes.MapPut("/{id:guid}/goal", (Guid id, NewGoal goal, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.SetGoalAsync(user.HouseholdId(), id, goal.Goal, cancellationToken));
 
+        envelopes.MapPut("/{id:guid}/group", (Guid id, Named group, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
+            commands.GroupAsync(user.HouseholdId(), id, group.Name, cancellationToken));
+
         envelopes.MapPost("/{id:guid}/archive", (Guid id, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.ArchiveAsync(user.HouseholdId(), id, cancellationToken));
     }

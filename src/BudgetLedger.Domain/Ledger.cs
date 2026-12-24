@@ -123,6 +123,20 @@ public sealed class Ledger
         Record(new EnvelopeGoalSet(envelope.Id, goal));
     }
 
+    /// <summary>Puts an envelope in a group with others, such as "Home".</summary>
+    /// <param name="id">The envelope.</param>
+    /// <param name="group">The group's name, or blank to take the envelope out of its group.</param>
+    public void GroupEnvelope(Guid id, string group)
+    {
+        var envelope = ActiveEnvelopeWith(id);
+        var trimmed = group.Trim();
+        CheckText("name", trimmed, LongestName);
+        var otherGroups = Envelopes.Where(each => each.Id != id).Select(each => each.Group);
+        var sameGroup = otherGroups.FirstOrDefault(each => each.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+
+        Record(new EnvelopeGrouped(envelope.Id, sameGroup ?? trimmed));
+    }
+
     public void ArchiveEnvelope(Guid id, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
@@ -318,11 +332,16 @@ public sealed class Ledger
     private static void CheckBalance(Money balance) =>
         RefuseWhen(balance.Cents > LargestAmount.Cents || balance.Cents < -LargestAmount.Cents, "That amount is too large.");
 
+    private static void CheckText(string what, string text, int longest)
+    {
+        RefuseWhen(text.Length > longest, $"The {what} can't be longer than {longest} characters.");
+        RefuseWhen(text.Any(char.IsControl), $"The {what} can't contain line breaks or control characters.");
+    }
+
     private static string Description(string description)
     {
         var trimmed = description.Trim();
-        RefuseWhen(trimmed.Length > LongestDescription, $"The description can't be longer than {LongestDescription} characters.");
-        RefuseWhen(trimmed.Any(char.IsControl), "The description can't contain line breaks or control characters.");
+        CheckText("description", trimmed, LongestDescription);
 
         return trimmed;
     }
@@ -331,8 +350,7 @@ public sealed class Ledger
     {
         var trimmed = name.Trim();
         RefuseWhen(trimmed.Length == 0, "The name can't be blank.");
-        RefuseWhen(trimmed.Length > LongestName, $"The name can't be longer than {LongestName} characters.");
-        RefuseWhen(trimmed.Any(char.IsControl), "The name can't contain line breaks or control characters.");
+        CheckText("name", trimmed, LongestName);
         RefuseWhen(takenNames.Contains(trimmed, StringComparer.OrdinalIgnoreCase), $"There is already one called {trimmed}.");
 
         return trimmed;
@@ -438,18 +456,6 @@ public sealed class Ledger
             case AccountClosed e:
                 _accounts[e.AccountId] = _accounts[e.AccountId] with { IsClosed = true };
                 break;
-            case EnvelopeCreated e:
-                _envelopes.Add(e.EnvelopeId, new Envelope(e.EnvelopeId, e.Name));
-                break;
-            case EnvelopeRenamed e:
-                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Name = e.Name };
-                break;
-            case EnvelopeGoalSet e:
-                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal };
-                break;
-            case EnvelopeArchived e:
-                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = true };
-                break;
             case IncomeRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
                 break;
@@ -480,6 +486,31 @@ public sealed class Ledger
             case MoneyMoved e:
                 PostToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
                 PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
+                break;
+            default:
+                ApplyToEnvelopes(happened);
+                break;
+        }
+    }
+
+    private void ApplyToEnvelopes(LedgerEvent happened)
+    {
+        switch (happened)
+        {
+            case EnvelopeCreated e:
+                _envelopes.Add(e.EnvelopeId, new Envelope(e.EnvelopeId, e.Name));
+                break;
+            case EnvelopeRenamed e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Name = e.Name };
+                break;
+            case EnvelopeGoalSet e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal };
+                break;
+            case EnvelopeGrouped e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Group = e.Group };
+                break;
+            case EnvelopeArchived e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = true };
                 break;
             default:
                 ApplyToBills(happened);

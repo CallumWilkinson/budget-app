@@ -52,6 +52,8 @@ function Details({
   const others = budget.envelopes.filter(
     (each) => each.id !== envelope.id && !each.isArchived,
   );
+  const groups = new Set(budget.envelopes.map((each) => each.group));
+  groups.delete('');
 
   return (
     <>
@@ -141,7 +143,7 @@ function Details({
             </ActionForm>
           </details>
           <details>
-            <summary>Rename or archive</summary>
+            <summary>Rename, group or archive</summary>
             <ActionForm
               button="Rename"
               action={(read) =>
@@ -159,6 +161,32 @@ function Details({
                 maxLength={100}
                 defaultValue={envelope.name}
               />
+            </ActionForm>
+            <ActionForm
+              button="Save group"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/group`,
+                  { name: read('group') },
+                  'PUT',
+                )
+              }
+            >
+              <Field
+                key={envelope.group}
+                label="Group, such as Home, or blank for none"
+                name="group"
+                maxLength={100}
+                defaultValue={envelope.group}
+                required={false}
+                list="groups"
+                autoComplete="off"
+              />
+              <datalist id="groups">
+                {[...groups].map((group) => (
+                  <option key={group} value={group} />
+                ))}
+              </datalist>
             </ActionForm>
             <p>
               You can archive an envelope when it holds $0. Its history stays.

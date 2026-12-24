@@ -17,6 +17,8 @@ export interface Envelope {
   goal: number;
   /** What is still missing this month. */
   needs: number;
+  /** What it is shown under, or '' for no group. */
+  group: string;
   isArchived: boolean;
 }
 

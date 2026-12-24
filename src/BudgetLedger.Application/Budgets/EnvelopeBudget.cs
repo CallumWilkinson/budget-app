@@ -15,4 +15,5 @@ namespace BudgetLedger.Application.Budgets;
 /// <param name="IsArchived">Whether it is put away, so it can only be looked at.</param>
 /// <param name="Goal">What the household wants to put in every month, or $0 for no goal.</param>
 /// <param name="Needs">What it still needs this month to reach the goal.</param>
-public sealed record EnvelopeBudget(Guid Id, string Name, Money CarriedOver, Money Assigned, Money Spent, Money Left, Money CanTake, bool IsArchived, Money Goal, Money Needs);
+/// <param name="Group">What it is shown under, or blank for no group.</param>
+public sealed record EnvelopeBudget(Guid Id, string Name, Money CarriedOver, Money Assigned, Money Spent, Money Left, Money CanTake, bool IsArchived, Money Goal, Money Needs, string Group);

@@ -67,17 +67,30 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           rent. Create your first one.
         </p>
       )}
-      <ul className="rows">
-        {budget.envelopes.map((envelope) => (
-          <li key={envelope.id}>
-            <EnvelopeRow
-              month={month}
-              envelope={envelope}
-              needs={hasGoals ? envelope.needs : 0}
-            />
-          </li>
-        ))}
-      </ul>
+      {groupNames(budget.envelopes).map((group, _, all) => {
+        const envelopes = budget.envelopes.filter(
+          (each) => each.group === group,
+        );
+
+        return (
+          <section key={group} className="group">
+            {(group || all.length > 1) && (
+              <GroupHeading name={group} envelopes={envelopes} />
+            )}
+            <ul className="rows">
+              {envelopes.map((envelope) => (
+                <li key={envelope.id}>
+                  <EnvelopeRow
+                    month={month}
+                    envelope={envelope}
+                    needs={hasGoals ? envelope.needs : 0}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
       <details open={budget.envelopes.length === 0}>
         <summary>New envelope</summary>
         <ActionForm
@@ -113,6 +126,31 @@ function ReadyToAssign({ budget }: { budget: Budget }) {
         </small>
       )}
     </section>
+  );
+}
+
+/** Every group in use, by name, with '' last for the envelopes that are in none. */
+function groupNames(envelopes: Envelope[]): string[] {
+  const names = new Set(envelopes.map((each) => each.group));
+
+  return [...names].sort((a, b) =>
+    a && b ? a.localeCompare(b) : b.length - a.length,
+  );
+}
+
+function GroupHeading({
+  name,
+  envelopes,
+}: {
+  name: string;
+  envelopes: Envelope[];
+}) {
+  const left = envelopes.reduce((total, each) => total + each.left, 0);
+
+  return (
+    <h2>
+      <span>{name || 'Other'}</span> <span>{formatMoney(left)}</span>
+    </h2>
   );
 }
 

@@ -16,15 +16,15 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
 
     private static readonly Money Pay = Money.FromDollars(2450m);
 
-    private static readonly (string Name, Money EachMonth)[] Envelopes =
+    private static readonly (string Name, string Group, Money EachMonth)[] Envelopes =
     [
-        ("Rent", Money.FromDollars(2100m)),
-        ("Groceries", Money.FromDollars(620m)),
-        ("Eating out", Money.FromDollars(180m)),
-        ("Transport", Money.FromDollars(140m)),
-        ("Phone and internet", Money.FromDollars(95m)),
-        ("Holiday", Money.FromDollars(500m)),
-        ("Emergency fund", Money.FromDollars(900m)),
+        ("Rent", "Home", Money.FromDollars(2100m)),
+        ("Groceries", "Day to day", Money.FromDollars(620m)),
+        ("Eating out", "Day to day", Money.FromDollars(180m)),
+        ("Transport", "Day to day", Money.FromDollars(140m)),
+        ("Phone and internet", "Home", Money.FromDollars(95m)),
+        ("Holiday", "Savings goals", Money.FromDollars(500m)),
+        ("Emergency fund", "Savings goals", Money.FromDollars(900m)),
     ];
 
     /// <summary>Eating out costs more each month, and is overspent from the 20th of this one, to show what that looks like.</summary>
@@ -67,9 +67,10 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
         ledger.OpenAccount(savings, "Savings", Money.FromDollars(1200m), firstMonth, today);
         var envelopes = Envelopes.ToDictionary(envelope => envelope.Name, _ => clock.NewId(), StringComparer.Ordinal);
 
-        foreach (var (name, id) in envelopes)
+        foreach (var (name, group, _) in Envelopes)
         {
-            ledger.CreateEnvelope(id, name);
+            ledger.CreateEnvelope(envelopes[name], name);
+            ledger.GroupEnvelope(envelopes[name], group);
         }
 
         for (var count = 0; count < _months; count++)
@@ -81,7 +82,7 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
                 ledger.RecordIncome(clock.NewId(), everyday, Pay, payDay, "Pay", today);
             }
 
-            foreach (var (name, eachMonth) in Envelopes)
+            foreach (var (name, _, eachMonth) in Envelopes)
             {
                 ledger.Assign(envelopes[name], month, eachMonth, today);
             }
