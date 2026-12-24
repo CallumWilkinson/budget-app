@@ -4,6 +4,7 @@ using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
+using BudgetLedger.Application.Examples;
 using BudgetLedger.Application.LookingBack;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Infrastructure;
@@ -30,6 +31,7 @@ public static class ApiServices
             .AddSingleton<PreviewImport>()
             .AddSingleton<ImportCommand>()
             .AddSingleton<LookBack>()
+            .AddSingleton<ExampleCommand>()
             .AddSingleton<GetSpendingReport>();
 
         services.AddProblemDetails();

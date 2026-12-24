@@ -6,6 +6,19 @@ namespace BudgetLedger.Api.IntegrationTests;
 public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
 {
     [Fact]
+    public async Task Given_AnEmptyBudget_When_ExamplesAreAdded_Then_TheyAreSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        await DoAsync(browser, "examples", new { });
+
+        // Then
+        (await GetAsync<AccountRow[]>(browser, "accounts")).Select(account => account.Name).Should().Equal("Everyday", "Savings");
+    }
+
+    [Fact]
     public async Task Given_PayAndSpending_When_TheMonthIsReadLater_Then_TheSavedBudgetAddsUp()
     {
         // Given

@@ -20,6 +20,14 @@ export function BudgetPage({ month }: { month: string }) {
               <a className="button" href="#/accounts">
                 Add an account
               </a>
+              <p>
+                Only looking around? Fill this budget with example money. For
+                your own budget later, sign up with another email.
+              </p>
+              <ActionForm
+                button="Try it with example money"
+                action={() => send('examples')}
+              />
             </section>
           ) : (
             <Load<Budget> path={`budget/${month}`}>

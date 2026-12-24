@@ -2,6 +2,8 @@
 
 An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
 
+![Four phone screens: this month's envelopes, the spending report, the activity list, and the budget in dark mode](docs/screens.png)
+
 It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/how-it-was-built.md](docs/how-it-was-built.md) for how that works, and [docs/spec.md](docs/spec.md) for the full brief.
 
 ## Architecture
@@ -56,7 +58,7 @@ You need Docker.
 docker compose up --build
 ```
 
-Then open http://localhost:8080. To put it on the internet, see [docs/launch.md](docs/launch.md). The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
+Then open http://localhost:8080, create an account with any email, and choose "Try it with example money" to look around. To put it on the internet, see [docs/launch.md](docs/launch.md). The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
 
 To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
 

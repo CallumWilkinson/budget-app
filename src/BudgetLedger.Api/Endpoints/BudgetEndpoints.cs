@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BudgetLedger.Application.Budgets;
+using BudgetLedger.Application.Examples;
 using BudgetLedger.Domain;
 
 namespace BudgetLedger.Api.Endpoints;
@@ -8,6 +9,9 @@ public static class BudgetEndpoints
 {
     public static void MapBudgetEndpoints(this IEndpointRouteBuilder api)
     {
+        api.MapPost("/examples", (ClaimsPrincipal user, ExampleCommand command, CancellationToken cancellationToken) =>
+            command.ExecuteAsync(user.HouseholdId(), cancellationToken));
+
         var budget = api.MapGroup("/budget/{month}");
 
         budget.MapGet("/", (Month month, ClaimsPrincipal user, GetMonthBudget query, CancellationToken cancellationToken) =>

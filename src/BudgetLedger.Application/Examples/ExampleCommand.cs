@@ -1,0 +1,96 @@
+using BudgetLedger.Application.Ledgers;
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Application.Examples;
+
+/// <summary>
+/// Command: fills an empty budget with a made-up household's last three months, for looking around.
+/// </summary>
+/// <param name="ledgers">Where ledgers are kept.</param>
+/// <param name="clock">Says what today is, and makes the IDs.</param>
+public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
+{
+    private const int _months = 3;
+
+    private static readonly int[] PayDays = [1, 15];
+
+    private static readonly Money Pay = Money.FromDollars(2450m);
+
+    private static readonly (string Name, Money EachMonth)[] Envelopes =
+    [
+        ("Rent", Money.FromDollars(2100m)),
+        ("Groceries", Money.FromDollars(620m)),
+        ("Eating out", Money.FromDollars(180m)),
+        ("Transport", Money.FromDollars(140m)),
+        ("Phone and internet", Money.FromDollars(95m)),
+        ("Holiday", Money.FromDollars(500m)),
+        ("Emergency fund", Money.FromDollars(900m)),
+    ];
+
+    /// <summary>Eating out costs more each month, and is overspent from the 20th of this one, to show what that looks like.</summary>
+    private static readonly ExampleSpending[] Spending =
+    [
+        new(1, "Rent", Money.FromDollars(2100m), Money.Zero, "Rent"),
+        new(2, "Groceries", Money.FromDollars(142.35m), Money.FromDollars(4.20m), "Supermarket"),
+        new(3, "Transport", Money.FromDollars(50m), Money.Zero, "Myki top-up"),
+        new(5, "Eating out", Money.FromDollars(38.50m), Money.FromDollars(6m), "Thai takeaway"),
+        new(8, "Phone and internet", Money.FromDollars(95m), Money.Zero, "Phone and internet"),
+        new(9, "Groceries", Money.FromDollars(128.90m), Money.FromDollars(7.15m), "Supermarket"),
+        new(12, "Eating out", Money.FromDollars(24m), Money.FromDollars(9.50m), "Brunch"),
+        new(16, "Groceries", Money.FromDollars(151.20m), Money.FromDollars(2.60m), "Supermarket"),
+        new(18, "Transport", Money.FromDollars(64.75m), Money.FromDollars(3.10m), "Petrol"),
+        new(20, "Eating out", Money.FromDollars(71m), Money.FromDollars(18m), "Dinner with friends"),
+        new(23, "Groceries", Money.FromDollars(133.05m), Money.FromDollars(5.45m), "Supermarket"),
+        new(27, "Eating out", Money.FromDollars(19.80m), Money.FromDollars(2m), "Coffee and cake"),
+    ];
+
+    public Task ExecuteAsync(Guid householdId, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(
+            householdId,
+            ledger =>
+            {
+                if (ledger.Accounts.Any() || ledger.Envelopes.Any())
+                {
+                    throw new RefusedException("Example money can only go into an empty budget.");
+                }
+
+                Fill(ledger, clock.Today());
+            },
+            cancellationToken);
+
+    private void Fill(Ledger ledger, DateOnly today)
+    {
+        var firstMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - _months);
+        var everyday = clock.NewId();
+        var savings = clock.NewId();
+        ledger.OpenAccount(everyday, "Everyday", Money.FromDollars(850m), firstMonth, today);
+        ledger.OpenAccount(savings, "Savings", Money.FromDollars(1200m), firstMonth, today);
+        var envelopes = Envelopes.ToDictionary(envelope => envelope.Name, _ => clock.NewId(), StringComparer.Ordinal);
+
+        foreach (var (name, id) in envelopes)
+        {
+            ledger.CreateEnvelope(id, name);
+        }
+
+        for (var count = 0; count < _months; count++)
+        {
+            var month = firstMonth.AddMonths(count);
+
+            foreach (var payDay in PayDays.Select(day => month.AddDays(day - 1)).Where(date => date <= today))
+            {
+                ledger.RecordIncome(clock.NewId(), everyday, Pay, payDay, "Pay", today);
+            }
+
+            foreach (var (name, eachMonth) in Envelopes)
+            {
+                ledger.Assign(envelopes[name], month, eachMonth, today);
+            }
+
+            foreach (var spending in Spending.Where(spending => month.AddDays(spending.Day - 1) <= today))
+            {
+                var amount = new Money(spending.Amount.Cents + (count * spending.Rise.Cents));
+                ledger.RecordSpending(clock.NewId(), everyday, envelopes[spending.Envelope], amount, month.AddDays(spending.Day - 1), spending.Description, today);
+            }
+        }
+    }
+}
