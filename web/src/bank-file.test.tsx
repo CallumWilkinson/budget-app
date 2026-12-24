@@ -50,7 +50,6 @@ describe('adding a bank file', () => {
         path: 'bank-file',
         body: {
           csv: '05/11/2026,-5,ALDI',
-          moneyOutIsPlus: false,
           accountId: null,
         },
       },
@@ -122,6 +121,35 @@ describe('adding a bank file', () => {
     expect(screen.queryByText(/stays on this computer/)).toBeNull();
   });
 
+  it('Given one account, When a file is added, Then the page says that it goes there', async () => {
+    // Given
+    serve(answers([everyday]));
+
+    // When
+    open('bank-file');
+
+    // Then
+    expect(
+      await screen.findByText(/This goes into Everyday\./),
+    ).toBeInTheDocument();
+  });
+
+  it('Given a file that was dropped in, When the button is pressed again, Then it asks for a file', async () => {
+    // Given
+    serve({ ...answers([]), 'POST bank-file': { ...sortedFile, added: 0 } });
+
+    // When
+    open('bank-file');
+    await dropIn('csv');
+    await screen.findByRole('status');
+    await press('Show where my money went');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Choose a file first.',
+    );
+  });
+
   it('Given no file, When it is sent, Then it asks for one', async () => {
     // Given
     serve(answers([]));
@@ -153,11 +181,11 @@ describe('adding a bank file', () => {
   for (const { file, says } of [
     {
       file: { added: 0, alreadyThere: 1 },
-      says: 'Nothing in that file is new. 1 line already there.',
+      says: 'Nothing was added. 1 line already there.',
     },
     {
       file: { added: 0, alreadyThere: 0 },
-      says: 'Nothing in that file is new.',
+      says: 'Nothing was added.',
     },
     {
       file: { added: 1, tooEarly: 2 },
@@ -232,15 +260,20 @@ describe('sorting shops', () => {
     ]);
   });
 
-  it('Given a shop, When another category is chosen, Then the shop and the category are sent', async () => {
+  async function moveToHealth(): Promise<void> {
+    fireEvent.change(await screen.findByLabelText(/^ZYXW/), {
+      target: { value: 'Health' },
+    });
+    await press('Move to Health');
+  }
+
+  it('Given a shop, When it is moved to another category, Then the shop and the category are sent', async () => {
     // Given
     const sent = serve(shops);
 
     // When
     open('shops');
-    fireEvent.change(await screen.findByLabelText(/^ZYXW/), {
-      target: { value: 'Health' },
-    });
+    await moveToHealth();
 
     // Then
     expect(await saved(sent)).toEqual([
@@ -252,18 +285,16 @@ describe('sorting shops', () => {
     ]);
   });
 
-  it('Given a move that takes a moment, When it is on its way, Then the new category shows and can’t change', async () => {
+  it('Given shops where they belong, When they are listed, Then there is no button to move them', async () => {
     // Given
-    serve({ ...shops, 'PUT shops': new Promise(() => undefined) });
+    serve(shops);
 
     // When
     open('shops');
-    const list = await screen.findByLabelText<HTMLSelectElement>(/^ZYXW/);
-    fireEvent.change(list, { target: { value: 'Health' } });
-    await vi.waitUntil(() => list.disabled);
+    await screen.findByLabelText(/^ZYXW/);
 
     // Then
-    expect(list).toHaveValue('Health');
+    expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull();
   });
 
   it('Given a move that is refused, When it comes back, Then the reason shows', async () => {
@@ -272,9 +303,7 @@ describe('sorting shops', () => {
 
     // When
     open('shops');
-    fireEvent.change(await screen.findByLabelText(/^ZYXW/), {
-      target: { value: 'Health' },
-    });
+    await moveToHealth();
 
     // Then
     expect(await screen.findByRole('alert')).toHaveTextContent('It is closed.');

@@ -288,7 +288,10 @@ test('Given a shop in the wrong place, When it is moved, Then the next file’s 
   // When
   await page.getByRole('link', { name: /Sort your shops/ }).click();
   await page.getByLabel(/^ZYXW/).selectOption('Health');
-  await page.getByText('Everything you ever spent there moves').waitFor();
+  await page.getByRole('button', { name: 'Move to Health' }).click();
+  await page
+    .getByRole('button', { name: 'Move to Health' })
+    .waitFor({ state: 'detached' });
   await addBankFile(page, '05/11/2026,-60.00,ZYXW 34');
 
   // Then
@@ -348,7 +351,7 @@ test('Given a budget, When everything is deleted, Then the example money is back
 const pages = [
   { name: 'spending', shows: 'Went out' },
   { name: 'bank-file', shows: 'CSV file' },
-  { name: 'shops', shows: 'Everything you ever spent there moves' },
+  { name: 'shops', shows: 'Choose where a shop belongs' },
   { name: 'backup', shows: 'Your copy' },
 ];
 

@@ -26,7 +26,8 @@ export function BankFilePage() {
       <p>
         In your bank’s app or website, download your last three months of
         transactions as a CSV file, then choose it here. The app sorts them for
-        you. Anything it already has isn’t counted twice.
+        you. Anything it already has isn’t counted twice. If you have several
+        files, start with the oldest.
       </p>
       {isBrowserEdition() && (
         <p>
@@ -38,7 +39,10 @@ export function BankFilePage() {
         {({ isExample }) =>
           isExample ? (
             <>
-              <p>Your own money takes the place of the example money.</p>
+              <p>
+                Your own money takes the place of the example money, and of
+                anything you added to it.
+              </p>
               <FileForm accounts={[]} />
             </>
           ) : (
@@ -67,7 +71,7 @@ function FileForm({ accounts }: { accounts: Account[] }) {
 
           const result = await ask<SortedFile>('bank-file', {
             csv: await file.text(),
-            moneyOutIsPlus: read('money-out') === 'plus',
+            moneyOutIsPlus: { minus: false, plus: true }[read('money-out')],
             accountId: read('account'),
           });
 
@@ -76,6 +80,7 @@ function FileForm({ accounts }: { accounts: Account[] }) {
           }
 
           setSorted(result);
+          setFile(undefined);
         }}
       >
         <Field
@@ -87,6 +92,12 @@ function FileForm({ accounts }: { accounts: Account[] }) {
             setFile(event.target.files?.[0]);
           }}
         />
+        {accounts.length === 1 && (
+          <p>
+            This goes into {accounts[0]?.name}. If the file is for another
+            account, <a href="#/accounts">add that account</a> first.
+          </p>
+        )}
         {accounts.length > 1 && (
           <Choice
             label="Which account it is for"
@@ -99,6 +110,7 @@ function FileForm({ accounts }: { accounts: Account[] }) {
           label="How this file shows money out"
           name="money-out"
           options={[
+            { id: 'unsure', name: 'I’m not sure' },
             { id: 'minus', name: 'With a minus, or in its own column' },
             { id: 'plus', name: 'Without a minus, like some cards' },
           ]}
@@ -113,9 +125,7 @@ function Outcome({ added, alreadyThere, tooEarly, lastDay }: SortedFile) {
   return (
     <section className="card">
       <p role="status">
-        {added === 0
-          ? 'Nothing in that file is new.'
-          : `Added ${lines(added)}.`}
+        {added === 0 ? 'Nothing was added.' : `Added ${lines(added)}.`}
         {alreadyThere > 0 && ` ${lines(alreadyThere)} already there.`}
         {tooEarly > 0 &&
           ` ${lines(tooEarly)} left out, from before this account was opened or matched with the bank.`}

@@ -48,7 +48,7 @@ public static class Requests
 
     public sealed record BankCsv(string Csv, bool MoneyOutIsPlus = false);
 
-    public sealed record FileToSort(string Csv, bool MoneyOutIsPlus = false, Guid? AccountId = null);
+    public sealed record FileToSort(string Csv, bool? MoneyOutIsPlus = null, Guid? AccountId = null);
 
     public sealed record SortedShop(string Shop, string Category);
 

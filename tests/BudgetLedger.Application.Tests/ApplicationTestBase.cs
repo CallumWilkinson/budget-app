@@ -138,8 +138,15 @@ public abstract class ApplicationTestBase
     /// <summary>Drops in a bank's file, without naming the columns or choosing anything.</summary>
     /// <param name="csv">The file.</param>
     /// <param name="accountId">The account it is for, when that is chosen.</param>
-    protected Task<SortedFile> SortFileAsync(string csv, Guid? accountId = null) =>
-        new SortBankFile(Recorded, _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: false, CancellationToken.None);
+    /// <param name="moneyOutIsPlus">How it shows money out, when that is chosen.</param>
+    protected Task<SortedFile> SortFileAsync(string csv, Guid? accountId = null, bool? moneyOutIsPlus = null) =>
+        new SortBankFile(Recorded, _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus, CancellationToken.None);
+
+    /// <summary>Sends the same file twice at the same moment.</summary>
+    /// <param name="csv">The file.</param>
+    protected Task SortFileTwiceAtOnceAsync(string csv) =>
+        new SortBankFile(new RecordedEntryReader(() => SavedEvents, () => SortFileAsync(csv)), _ledgers, Clock)
+            .ExecuteAsync(Household, null, csv, moneyOutIsPlus: null, CancellationToken.None);
 
     protected Task<ShopList> ListShopsAsync() => new ListShops(Recorded, _ledgers).ExecuteAsync(Household, CancellationToken.None);
 

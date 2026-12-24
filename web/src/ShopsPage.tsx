@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { ActionForm } from './ActionForm';
 import { send } from './api';
 import { Load } from './Load';
 import { formatMoney } from './money';
@@ -18,8 +19,8 @@ export function ShopsPage() {
       <a href="#/spending">‹ Spending</a>
       <h1>Sort your shops</h1>
       <p>
-        Choose where a shop belongs. Everything you ever spent there moves, and
-        your next bank file follows.
+        Choose where a shop belongs. What you spent there moves, and your next
+        bank file follows. A bill keeps the envelope you chose for it.
       </p>
       <Load<{ shops: Shop[]; categories: string[] }> path="shops">
         {({ shops, categories }) =>
@@ -47,30 +48,32 @@ function ShopRow({
   shop: Shop;
   categories: string[];
 }) {
-  const queries = useQueryClient();
-  const { mutate, error, isPending, variables } = useMutation({
-    mutationFn: (to: string) =>
-      send('shops', { shop: name, category: to }, 'PUT'),
-    onSettled: () => queries.invalidateQueries(),
-  });
+  const [chosen, setChosen] = useState(category);
 
   return (
-    <label>
-      <span>{name}</span>
-      <strong>{formatMoney(spent)}</strong>
-      <small>{visits === 1 ? '1 entry' : `${String(visits)} entries`}</small>
-      <select
-        value={isPending ? variables : category}
-        disabled={isPending}
-        onChange={(event) => {
-          mutate(event.target.value);
-        }}
-      >
-        {[...new Set([category, ...categories])].map((each) => (
-          <option key={each}>{each}</option>
-        ))}
-      </select>
-      {error && <p role="alert">{error.message}</p>}
-    </label>
+    <>
+      <label>
+        <span>{name}</span>
+        <strong>{formatMoney(spent)}</strong>
+        <small>{visits === 1 ? '1 entry' : `${String(visits)} entries`}</small>
+        <select
+          value={chosen}
+          onChange={(event) => {
+            setChosen(event.target.value);
+          }}
+        >
+          {[...new Set([category, ...categories])].map((each) => (
+            <option key={each}>{each}</option>
+          ))}
+        </select>
+      </label>
+      {/* A button, because the arrow keys change the list before anybody has chosen. */}
+      {chosen !== category && (
+        <ActionForm
+          button={`Move to ${chosen}`}
+          action={() => send('shops', { shop: name, category: chosen }, 'PUT')}
+        />
+      )}
+    </>
   );
 }

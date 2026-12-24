@@ -49,8 +49,11 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .GroupBy(purchase => (Day: purchase.Max(part => part.Date.DayNumber), Amount: purchase.Select(part => ChangeTo(accountId, part)).Aggregate((total, part) => total + part)))
             .ToDictionary(same => same.Key, same => same.Count());
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
+        var closedAccounts = ledger.Accounts.Where(each => each.IsClosed).Select(each => each.Id).ToHashSet();
         var lastEnvelopes = recorded
             .Where(entry => entry.EnvelopeId is { } envelopeId && activeEnvelopes.Contains(envelopeId))
+            // Moving a shop leaves these where they are, so they don't say where it belongs now.
+            .OrderBy(entry => entry.SplitId is not null || closedAccounts.Contains(entry.AccountId))
             .DistinctBy(entry => Shop.Of(entry.Description).Name, StringComparer.Ordinal)
             .ToDictionary(entry => Shop.Of(entry.Description).Name, entry => entry.EnvelopeId, StringComparer.Ordinal);
 
@@ -114,20 +117,26 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
     {
         var next = bills.ToDictionary(bill => bill.Id);
 
-        // Oldest first, because a line can pay the bill that is due after the one an earlier line paid.
-        foreach (var index in Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList())
-        {
-            var row = preview[index];
-            // The one due that very day or, when none is, the one due first, so that bills for the same amount keep their order.
-            var likely = next.Values
-                .Where(bill => row.Amount == bill.ChangeTo(accountId)
-                    && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= _daysFromDue)
-                .MinBy(bill => bill.Due == row.Date ? DateOnly.MinValue : bill.Due);
+        // Oldest first, because a line can pay the bill that is due after the one an earlier line paid. Lines on the day
+        // a bill is due get their chance before the ones near it, which may only happen to be for the same amount.
+        var oldestFirst = Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList();
 
-            if (row is { Status: ImportStatus.New, SimilarOn: null } && likely is not null)
+        foreach (var daysFromDue in new[] { 0, _daysFromDue })
+        {
+            foreach (var index in oldestFirst)
             {
-                preview[index] = row with { BillId = likely.Id };
-                next[likely.Id] = likely with { Settled = likely.Settled + 1 };
+                var row = preview[index];
+                // The one due that very day or, when none is, the one due first, so that bills for the same amount keep their order.
+                var likely = next.Values
+                    .Where(bill => row.Amount == bill.ChangeTo(accountId)
+                        && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
+                    .MinBy(bill => bill.Due == row.Date ? DateOnly.MinValue : bill.Due);
+
+                if (row is { Status: ImportStatus.New, SimilarOn: null, BillId: null } && likely is not null)
+                {
+                    preview[index] = row with { BillId = likely.Id };
+                    next[likely.Id] = likely with { Settled = likely.Settled + 1 };
+                }
             }
         }
     }

@@ -48,7 +48,7 @@ internal sealed record Shop(string Name, Category Category)
             ["ELECTRICITY", "ENERGY", "GAS", "WATER"]),
         new("Phone and internet", "Home", ["TELSTRA", "OPTUS", "VODAFONE", "TPG", "IINET", "AUSSIE BROADBAND", "BELONG", "BOOST MOBILE", "AMAYSIM", "FELIX MOBILE", "SUPERLOOP"], ["INTERNET", "BROADBAND", "TELECOM"]),
         new("Insurance", "Home", ["AAMI", "NRMA", "RACV", "RACQ", "BUDGET DIRECT", "ALLIANZ", "SUNCORP INSURANCE", "YOUI", "MEDIBANK", "BUPA", "HCF", "NIB", "AHM"], ["INSURANCE"]),
-        new("Cash", "Other", [], ["ATM", "CASH", "WITHDRAWAL"]),
+        new("Cash", "Other", [], ["ATM", "CASH"]),
         new("Bank fees", "Other", [], ["FEE", "FEES", "INTEREST"]),
     ];
 
@@ -61,6 +61,9 @@ internal sealed record Shop(string Name, Category Category)
         ["VISA", "MASTERCARD", "DEBIT", "CREDIT", "CARD", "PURCHASE", "EFTPOS", "POS", "DIRECT", "PAYMENT", "TO", "BY", "AUTHORITY", "SQ", "PAYPAL", "XX", "INTERNET", "BPAY"],
         StringComparer.Ordinal);
 
+    /// <summary>What banks write when somebody pays a person, whose name can come after a receipt number.</summary>
+    private static readonly string[] OnlinePayments = [.. Transfers.Words, "ONLINE", "BANKING", "PYMT"];
+
     public static Shop Of(string description)
     {
         var text = Plain(description);
@@ -72,10 +75,18 @@ internal sealed record Shop(string Name, Category Category)
             : new Shop(chain.Name, chain.Category);
     }
 
-    /// <summary>The words between what banks write first and the first number, which is a branch, a card or a date.</summary>
+    /// <summary>
+    /// The words between what banks write first and the first number, which is a branch, a card or a date. A payment to
+    /// a person keeps every word, so that two people aren't taken for one.
+    /// </summary>
     /// <param name="text">The plain description.</param>
     private static string NameIn(string text)
     {
+        if (OnlinePayments.Any(word => Has(text, word)))
+        {
+            return string.Join(' ', text.Split(' ').Where(word => !word.All(char.IsDigit)));
+        }
+
         var name = text.Split(' ')
             .SkipWhile(word => Openers.Contains(word) || IsNumber(word))
             .TakeWhile(word => !IsNumber(word));
@@ -107,6 +118,6 @@ internal sealed record Shop(string Name, Category Category)
             }
         }
 
-        return plain.ToString().TrimEnd();
+        return plain.ToString().TrimEnd() is { Length: > 0 } words ? words : "NO DESCRIPTION";
     }
 }

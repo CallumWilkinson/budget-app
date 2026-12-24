@@ -19,22 +19,28 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
     /// <param name="householdId">Whose ledger to change.</param>
     /// <param name="accountId">The account the file is for, or nothing when there is only one or none yet.</param>
     /// <param name="csv">The file.</param>
-    /// <param name="moneyOutIsPlus">Whether this file shows money out without a minus, as some credit cards do.</param>
+    /// <param name="moneyOutIsPlus">Whether this file shows money out without a minus, as some credit cards do, when somebody said so.</param>
     /// <param name="cancellationToken">Stops the work when the request is abandoned.</param>
     /// <exception cref="RefusedException">The file can't be read, or it isn't clear which account it is for.</exception>
-    public async Task<SortedFile> ExecuteAsync(Guid householdId, Guid? accountId, string csv, bool moneyOutIsPlus, CancellationToken cancellationToken)
+    public async Task<SortedFile> ExecuteAsync(Guid householdId, Guid? accountId, string csv, bool? moneyOutIsPlus, CancellationToken cancellationToken)
     {
-        var rows = BankFile.Read(csv, moneyOutIsPlus);
-        var known = (await ledgers.LoadAsync(householdId, cancellationToken)).InAccounts(clock.Today());
+        var rows = BankFile.Read(csv, moneyOutIsPlus ?? false);
+        var known = MoneyIn(await ledgers.LoadAsync(householdId, cancellationToken));
         // shortcut: reads every entry; limit it to recent years if a household ever has too many.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
-        var sorted = new SortedFile(0, 0, 0, rows.Max(row => row.Date));
+        var (firstDay, lastDay) = (rows.Min(row => row.Date), rows.Max(row => row.Date));
+        var sorted = new SortedFile(0, 0, 0, lastDay);
+
+        if (moneyOutIsPlus is null && rows.Count(row => !row.Amount.IsNegative) * 2 > rows.Count)
+        {
+            throw new RefusedException("Most of this file looks like money coming in. Choose how it shows money out, then try again.");
+        }
 
         await ledgers.ChangeAsync(
             householdId,
             ledger =>
             {
-                if (ledger.InAccounts(clock.Today()) != known)
+                if (MoneyIn(ledger) != known)
                 {
                     // The same file sent twice at once would otherwise count twice.
                     throw new RefusedException("Something else was saved at the same moment. Try again.");
@@ -46,31 +52,31 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
                     recorded = [];
                 }
 
-                var account = accountId ?? OnlyAccount(ledger, rows.Min(row => row.Date));
+                var account = accountId ?? OnlyAccount(ledger, firstDay);
                 var preview = PreviewImport.Preview(ledger, recorded, account, rows, clock);
-                var firstDay = rows.Min(row => row.Date);
-                var added = preview.Where(row => row.Status is ImportStatus.New && !IsOldLineWithNewDate(row, firstDay)).ToList();
+                var added = preview.Where(row => row.Status is ImportStatus.New && !IsOldLineWithNewDate(row)).ToList();
                 ImportCommand.Record(ledger, householdId, account, added.ConvertAll(row => Sort(ledger, row)), clock.Today());
 
                 sorted = sorted with
                 {
                     Added = added.Count,
-                    AlreadyThere = preview.Count(row => row.Status is ImportStatus.AlreadyThere || IsOldLineWithNewDate(row, firstDay)),
+                    AlreadyThere = preview.Count(row => row.Status is ImportStatus.AlreadyThere || IsOldLineWithNewDate(row)),
                     TooEarly = preview.Count(row => row.Status is ImportStatus.BeforeOpening or ImportStatus.BeforeCorrection),
                 };
             },
             cancellationToken);
 
         return sorted;
+
+        // The account already has this line, but the bank has dated it a few days differently since. This file would
+        // show an entry from its own days on that day too, so if it doesn't, the date has changed.
+        bool IsOldLineWithNewDate(ImportPreviewRow row) => row.SimilarOn >= firstDay && row.SimilarOn <= lastDay;
     }
 
-    /// <summary>
-    /// Whether a line is one that the account already has, which the bank has dated a few days differently since.
-    /// This file would show an entry from its own days on that day too, so if it doesn't, the date has changed.
-    /// </summary>
-    /// <param name="row">The line.</param>
-    /// <param name="firstDay">The first day in the file.</param>
-    private static bool IsOldLineWithNewDate(ImportPreviewRow row, DateOnly firstDay) => row.SimilarOn >= firstDay;
+    /// <summary>Changes with every line, even when what came in and what went out are the same.</summary>
+    /// <param name="ledger">The household's ledger.</param>
+    private (Money InAccounts, Money Unassigned) MoneyIn(Ledger ledger) =>
+        (ledger.InAccounts(clock.Today()), ledger.Unassigned(clock.Today()));
 
     private Guid OnlyAccount(Ledger ledger, DateOnly firstDay)
     {
