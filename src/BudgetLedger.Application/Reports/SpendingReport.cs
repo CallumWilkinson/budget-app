@@ -1,8 +1,12 @@
+using BudgetLedger.Domain;
+
 namespace BudgetLedger.Application.Reports;
 
 /// <summary>
 /// Where the money went.
 /// </summary>
+/// <param name="Income">What came in during the month asked for, without opening balances and corrections.</param>
+/// <param name="Spent">What was spent in it, less refunds.</param>
 /// <param name="Months">The last few months, oldest first, ending with the month asked for.</param>
 /// <param name="Envelopes">The month asked for, by envelope, with the most spent first.</param>
-public sealed record SpendingReport(IReadOnlyList<MonthSpending> Months, IReadOnlyList<EnvelopeSpending> Envelopes);
+public sealed record SpendingReport(Money Income, Money Spent, IReadOnlyList<MonthSpending> Months, IReadOnlyList<EnvelopeSpending> Envelopes);

@@ -1,3 +1,4 @@
+using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Domain;
 
@@ -54,6 +55,27 @@ public sealed class ReportTests : ApplicationTestBase
             new EnvelopeSpending(gym, "Gym", Money.Zero, Money.FromDollars(15m)));
     }
 
+    [Fact]
+    public async Task Given_PayAndSpending_When_Reported_Then_OnlyThatMonthsPayCountsAsIncome()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 500m);
+        var food = await CreateEnvelopeAsync("Food");
+        await SpendAsync(account, food, 10m, February);
+        var pay = NewEntry(account, EntryKind.Income, 100_00, February);
+        var bonus = NewEntry(account, EntryKind.Income, 5_00, new DateOnly(2026, 2, 28));
+        var lastPay = NewEntry(account, EntryKind.Income, 90_00, new DateOnly(2026, 1, 31));
+        var nextPay = NewEntry(account, EntryKind.Income, 90_00, FirstOfMarch);
+        var refund = NewEntry(account, EntryKind.Refund, 1_00, February);
+        var correction = NewEntry(account, EntryKind.Correction, 2_00, February);
+
+        // When
+        var report = await GetSpendingReportAsync(February, pay, bonus, lastPay, nextPay, refund, correction);
+
+        // Then
+        (report.Income, report.Spent).Should().Be((Money.FromDollars(105m), Money.FromDollars(10m)));
+    }
+
     [Theory]
     [InlineData("2026-01-15", "2026-01-15T13:00:00Z")]
     [InlineData("2025-07-15", "2025-07-15T14:00:00Z")]
@@ -96,6 +118,9 @@ public sealed class ReportTests : ApplicationTestBase
         // Then
         await look.Should().ThrowAsync<RefusedException>().WithMessage("The date can't be in the future.");
     }
+
+    private static Entry NewEntry(Guid account, EntryKind kind, long cents, DateOnly date) =>
+        new(Guid.NewGuid(), Household, kind, date, new Money(cents), "", account);
 
     private Task<Guid> SpendAsync(Guid account, Guid envelope, decimal amount, DateOnly date) =>
         Entries.RecordSpendingAsync(Household, account, envelope, Money.FromDollars(amount), date, "Shop", null, CancellationToken.None);
