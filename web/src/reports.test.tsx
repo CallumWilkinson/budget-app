@@ -134,7 +134,7 @@ describe('looking back', () => {
 
     // Then
     expect(
-      await screen.findByText('The end of Sat, 5 Dec 2026:'),
+      await screen.findByText('The end of Sat, 5 Dec:'),
     ).toBeInTheDocument();
   });
 });

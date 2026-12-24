@@ -64,6 +64,24 @@ public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBas
     }
 
     [Fact]
+    public async Task Given_TwoHouseholds_When_OneLooksForAnEntry_Then_ItFindsOnlyItsOwn()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        using var stranger = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var theirs = await OpenAccountAsync(stranger, "Theirs", 100_00);
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 50_00, date = "2026-01-15", description = "Tea & cake" });
+        await AddAsync(stranger, "entries/income", new { accountId = theirs, amount = 1_00, date = "2026-01-15", description = "Tea & cake" });
+
+        // When
+        var found = await GetAsync<EntryRow[]>(browser, "entries/find?text=tea%20%26");
+
+        // Then
+        found.Should().Equal(new EntryRow("Income", new DateOnly(2026, 1, 15), 50_00, "Tea & cake", "Everyday", null, null));
+    }
+
+    [Fact]
     public async Task Given_AnEntry_When_Undone_Then_ItLeavesTheList()
     {
         // Given

@@ -33,4 +33,15 @@ describe('dates', () => {
     // Then
     expect(names).toEqual(['December 2026', 'Sat, 5 Dec']);
   });
+
+  it('Given a day in another year, When named, Then the year is there', () => {
+    // Given
+    const day = '2025-12-05';
+
+    // When
+    const name = dayName(day);
+
+    // Then
+    expect(name).toBe('Fri, 5 Dec 2025');
+  });
 });

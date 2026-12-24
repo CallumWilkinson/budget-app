@@ -30,8 +30,14 @@ export function shortMonthName(month: string): string {
   return write(`${month}-01`, { month: 'short' });
 }
 
+/** A day such as Sat, 5 Dec, with the year when it isn't this one. */
 export function dayName(date: string): string {
-  return write(date, { weekday: 'short', day: 'numeric', month: 'short' });
+  return write(date, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: date.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric',
+  });
 }
 
 function write(date: string, parts: Intl.DateTimeFormatOptions): string {

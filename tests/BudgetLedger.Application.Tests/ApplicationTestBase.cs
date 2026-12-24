@@ -64,6 +64,9 @@ public abstract class ApplicationTestBase
     protected Task<string> ExportAsync(params Entry[] entries) =>
         new ExportEntries(new ListEntries(new InMemoryEntryReader(entries), _ledgers)).ExecuteAsync(Household, CancellationToken.None);
 
+    protected Task<IReadOnlyList<EntrySummary>> FindEntriesAsync(string text, params Entry[] entries) =>
+        new FindEntries(new ListEntries(new InMemoryEntryReader(entries), _ledgers)).ExecuteAsync(Household, text, CancellationToken.None);
+
     protected Task<PastDay> LookBackAsync(DateOnly day) => new LookBack(_ledgers, Clock).ExecuteAsync(Household, day, CancellationToken.None);
 
     protected Task<SpendingReport> GetSpendingReportAsync(DateOnly month) =>

@@ -14,6 +14,9 @@ public static class EntryEndpoints
         entries.MapGet("/{month}", (Month month, ClaimsPrincipal user, ListEntries query, CancellationToken cancellationToken) =>
             query.ExecuteAsync(user.HouseholdId(), month.FirstDay, month.FirstDay.AddMonths(1).AddDays(-1), cancellationToken));
 
+        entries.MapGet("/find", (string text, ClaimsPrincipal user, FindEntries query, CancellationToken cancellationToken) =>
+            query.ExecuteAsync(user.HouseholdId(), text, cancellationToken));
+
         entries.MapGet("/export", async (ClaimsPrincipal user, ExportEntries query, CancellationToken cancellationToken) =>
             // Excel only reads accents correctly when the file starts with a byte order mark.
             Results.File(Encoding.UTF8.GetBytes($"\uFEFF{await query.ExecuteAsync(user.HouseholdId(), cancellationToken)}"), "text/csv", "budget.csv"));
