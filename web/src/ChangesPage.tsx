@@ -16,20 +16,29 @@ export function ChangesPage() {
         from this list.
       </p>
       <Load<Change[]> path="changes">
-        {(changes) => (
-          <>
-            {changes.length === most && <p>Only the newest {most} show.</p>}
-            <ul className="rows">
-              {changes.map(({ number, savedAt, text }) => (
-                <li key={number} className="change">
-                  {text}
-                  <small>{momentName(savedAt)}</small>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {(changes) => <ChangeList changes={changes} />}
       </Load>
     </main>
+  );
+}
+
+function ChangeList({ changes }: { changes: Change[] }) {
+  const people = new Set(changes.map(({ by }) => by).filter(Boolean));
+
+  return (
+    <>
+      {changes.length === most && <p>Only the newest {most} show.</p>}
+      <ul className="rows">
+        {changes.map(({ number, savedAt, text, by }) => (
+          <li key={number} className="change">
+            {text}
+            <small>
+              {momentName(savedAt)}
+              {by && people.size > 1 && ` · ${by}`}
+            </small>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

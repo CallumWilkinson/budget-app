@@ -17,7 +17,7 @@ public sealed class ListChanges(ILedgerStore ledgers)
         var writer = new ChangeWriter();
 
         return history
-            .Select((saved, index) => new Change(index + 1, saved.SavedAt, writer.Write(saved.Event)))
+            .Select((saved, index) => new Change(index + 1, saved.SavedAt, writer.Write(saved.Event), saved.By))
             .TakeLast(Most)
             .Reverse()
             .ToList();

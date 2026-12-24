@@ -377,10 +377,26 @@ describe('what changed', () => {
       number: count - index,
       savedAt: '2026-12-23T20:48:00.123+00:00',
       text: `Closed account ${String(count - index)}`,
+      by: ['sam@example.com', 'kim@example.com', null][index] ?? null,
     }));
   }
 
-  it('Given a change late in the UTC day, When changes are listed, Then it shows with the time in Melbourne', async () => {
+  it('Given changes late in the UTC day, When they are listed, Then each shows the time in Melbourne and which of the two people did it, if known', async () => {
+    // Given
+    serve({ 'GET changes': changes(3) });
+
+    // When
+    open('changes');
+
+    // Then
+    expect(await rows()).toEqual([
+      'Closed account 3Thu, 24 Dec, 7:48 am · sam@example.com',
+      'Closed account 2Thu, 24 Dec, 7:48 am · kim@example.com',
+      'Closed account 1Thu, 24 Dec, 7:48 am',
+    ]);
+  });
+
+  it('Given only one person, When changes are listed, Then it doesn’t repeat who they are', async () => {
     // Given
     serve({ 'GET changes': changes(1) });
 

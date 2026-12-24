@@ -6,4 +6,5 @@ namespace BudgetLedger.Application.LookingBack;
 /// <param name="Number">Its place in the history, starting from 1.</param>
 /// <param name="SavedAt">When it was done.</param>
 /// <param name="Text">What was done, in plain English.</param>
-public sealed record Change(int Number, DateTimeOffset SavedAt, string Text);
+/// <param name="By">The email address of whoever did it, when that is known.</param>
+public sealed record Change(int Number, DateTimeOffset SavedAt, string Text, string? By);
