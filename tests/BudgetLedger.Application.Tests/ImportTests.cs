@@ -311,5 +311,198 @@ public sealed class ImportTests : ApplicationTestBase
     private static Entry NewEntry(EntryKind kind, string description, Guid accountId) =>
         new(Guid.NewGuid(), Household, kind, February, FiveDollars, description, accountId);
 
+    [Fact]
+    public async Task Given_AWeeklyBill_When_ItsLinesArePreviewed_Then_EachThatFitsItsNextDateIsForTheBill()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var bill = await Bills.AddAsync(Household, "Gym", account, await CreateEnvelopeAsync("Fun"), FiveDollars, new DateOnly(2026, 2, 9), BillFrequency.Weekly, CancellationToken.None);
+
+        // When
+        var rows = await PreviewImportAsync(account, "20/02/2026,-5.00,D\n13/02/2026,-5.00,C\n12/02/2026,+5.00,B\n12/02/2026,-5.00,A\n05/02/2026,-5.00,Early");
+
+        // Then
+        rows.Select(row => (row.Description, row.BillId)).Should().Equal(("D", bill), ("C", bill), ("B", null), ("A", bill), ("Early", null));
+    }
+
+    [Fact]
+    public async Task Given_TwoWeeklyBillsForTheSameAmount_When_TheirLinesArePreviewed_Then_EachIsForItsOwnBill()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var fun = await CreateEnvelopeAsync("Fun");
+        var monday = await Bills.AddAsync(Household, "Gym", account, fun, FiveDollars, new DateOnly(2026, 2, 9), BillFrequency.Weekly, CancellationToken.None);
+        var friday = await Bills.AddAsync(Household, "Pool", account, fun, FiveDollars, new DateOnly(2026, 2, 13), BillFrequency.Weekly, CancellationToken.None);
+
+        // When
+        var rows = await PreviewImportAsync(account, "09/02/2026,-5.00,A\n13/02/2026,-5.00,B\n16/02/2026,-5.00,C\n20/02/2026,-5.00,D");
+
+        // Then
+        rows.Select(row => row.BillId).Should().Equal(monday, friday, monday, friday);
+    }
+
+    [Theory]
+    [InlineData("13/02/2026,-5.00,A\n14/02/2026,-5.00,B", "Gym", "Pool")]
+    [InlineData("13/02/2026,-5.00,A\n13/02/2026,-5.00,B", "Gym", "Pool")]
+    [InlineData("11/02/2026,-5.00,A\n14/02/2026,-5.00,B", "Gym", "Pool")]
+    public async Task Given_BillsForTheSameAmountDueOnThe11thAndThe14th_When_OneIsPaidLate_Then_TheyKeepTheirOrder(string csv, string first, string second)
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Bills.AddAsync(Household, "Pool", account, fun, FiveDollars, new DateOnly(2026, 2, 14), BillFrequency.Monthly, CancellationToken.None);
+        await Bills.AddAsync(Household, "Gym", account, fun, FiveDollars, new DateOnly(2026, 2, 11), BillFrequency.Monthly, CancellationToken.None);
+        var names = (await ListBillsAsync()).ToDictionary(bill => bill.Id, bill => bill.Name);
+
+        // When
+        var rows = await PreviewImportAsync(account, csv);
+
+        // Then
+        rows.Select(row => names[row.BillId!.Value]).Should().Equal(first, second);
+    }
+
+    [Fact]
+    public async Task Given_ALineOnTheDayOneBillIsDue_When_AnotherWasDueJustBefore_Then_ItIsForTheOneDueThatDay()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Bills.AddAsync(Household, "Gym", account, fun, FiveDollars, new DateOnly(2026, 2, 11), BillFrequency.Monthly, CancellationToken.None);
+        var pool = await Bills.AddAsync(Household, "Pool", account, fun, FiveDollars, new DateOnly(2026, 2, 14), BillFrequency.Monthly, CancellationToken.None);
+
+        // When
+        var rows = await PreviewImportAsync(account, "14/02/2026,-5.00,A");
+
+        // Then
+        rows.Single().BillId.Should().Be(pool);
+    }
+
+    [Fact]
+    public async Task Given_ALineThatIsAlreadyThere_When_Previewed_Then_TheNextLineIsForTheBill()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var bill = await Bills.AddAsync(Household, "Gym", account, await CreateEnvelopeAsync("Fun"), FiveDollars, February, BillFrequency.Monthly, CancellationToken.None);
+        var recorded = NewEntry(EntryKind.Spending, "Coffee", account) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-5.00,Coffee\n01/02/2026,-5.00,Gym", recorded);
+
+        // Then
+        rows.Select(row => row.BillId).Should().Equal(null, bill);
+    }
+
+    [Fact]
+    public async Task Given_RegularPay_When_ItsLineIsPreviewed_Then_OnlyMoneyInIsForIt()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var pay = await Bills.AddAsync(Household, "Pay", account, null, FiveDollars, February, BillFrequency.Monthly, CancellationToken.None);
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-5.00,Coffee\n01/02/2026,+5.00,Pay\n01/02/2026,+6.00,Refund");
+
+        // Then
+        rows.Select(row => row.BillId).Should().Equal(null, pay, null);
+    }
+
+    [Fact]
+    public async Task Given_ABillThatWasTypedInAndOneFromAnotherAccount_When_Previewed_Then_NoLineIsForThem()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var otherAccount = await OpenAccountAsync("Savings", 0m);
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Bills.AddAsync(Household, "Gym", account, fun, FiveDollars, February, BillFrequency.Monthly, CancellationToken.None);
+        await Bills.AddAsync(Household, "Club", otherAccount, fun, Money.FromDollars(6m), February, BillFrequency.Monthly, CancellationToken.None);
+        var typedIn = NewEntry(EntryKind.Spending, "Gym", account) with { Date = February.AddDays(1) };
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-5.00,Gym\n01/02/2026,-6.00,Club", typedIn);
+
+        // Then
+        rows.Should().OnlyContain(row => row.BillId == null);
+    }
+
+    [Fact]
+    public async Task Given_ABillWhoseEnvelopeWasArchived_When_ItsLineIsPreviewed_Then_ItIsNotForTheBill()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Bills.AddAsync(Household, "Gym", account, fun, FiveDollars, February, BillFrequency.Monthly, CancellationToken.None);
+        await Envelopes.ArchiveAsync(Household, fun, CancellationToken.None);
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-5.00,Gym");
+
+        // Then
+        rows.Single().BillId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_AWeeklyBill_When_TwoOfItsLinesAreImportedNewestFirst_Then_ItIsDueTwoWeeksLaterForTheNewestAmount()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var bill = new PaidBill(await Bills.AddAsync(Household, "Gym", account, await CreateEnvelopeAsync("Fun"), FiveDollars, February, BillFrequency.Weekly, CancellationToken.None), February);
+
+        // When
+        await ImportAsync(
+            account,
+            NewRow(Money.FromDollars(-7m), "GYM") with { Date = new DateOnly(2026, 2, 8), Bill = bill },
+            NewRow(FiveDollarsOut, "GYM") with { Bill = bill });
+
+        // Then
+        (await ListBillsAsync()).Select(each => (each.Due, each.Amount)).Should().Equal((new DateOnly(2026, 2, 15), Money.FromDollars(7m)));
+    }
+
+    [Fact]
+    public async Task Given_RegularPay_When_ItsLineIsImported_Then_TheIncomeIsRecorded()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var pay = new PaidBill(await Bills.AddAsync(Household, "Pay", account, null, FiveDollars, February, BillFrequency.Monthly, CancellationToken.None), February);
+
+        // When
+        await ImportAsync(account, NewRow(FiveDollars, "SALARY") with { Bill = pay });
+
+        // Then
+        (await ListAccountsAsync()).Single().Balance.Should().Be(FiveDollars);
+    }
+
+    [Fact]
+    public async Task Given_ABillThatSomebodyJustPaid_When_ItsLineIsImported_Then_ItIsRefused()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var bill = new PaidBill(await Bills.AddAsync(Household, "Gym", account, await CreateEnvelopeAsync("Fun"), FiveDollars, February, BillFrequency.Monthly, CancellationToken.None), February);
+        await Bills.PayAsync(Household, bill.Id, February, FiveDollars, February, CancellationToken.None);
+
+        // When
+        var import = () => ImportAsync(account, NewRow(FiveDollarsOut, "GYM") with { Bill = bill });
+
+        // Then
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("GYM on 1 Feb: That one was already recorded, skipped or changed.");
+    }
+
+    [Theory]
+    [InlineData("Everyday", 5)]
+    [InlineData("Savings", -5)]
+    public async Task Given_ABillPaidFromEveryday_When_MoneyInOrAnotherAccountsLineIsImportedForIt_Then_ItIsRefused(string accountName, int dollars)
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var bill = new PaidBill(await Bills.AddAsync(Household, "Gym", everyday, await CreateEnvelopeAsync("Fun"), FiveDollars, February, BillFrequency.Monthly, CancellationToken.None), February);
+        var account = string.Equals(accountName, "Everyday", StringComparison.Ordinal) ? everyday : savings;
+
+        // When
+        var import = () => ImportAsync(account, NewRow(Money.FromDollars(dollars), "GYM") with { Bill = bill });
+
+        // Then
+        await import.Should().ThrowAsync<RefusedException>().WithMessage("GYM on 1 Feb: That one was changed or stopped, or isn't for this line.");
+    }
+
     private static ImportRow NewRow(Money amount, string description) => new(Guid.CreateVersion7(), February, amount, description);
 }

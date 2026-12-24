@@ -82,6 +82,8 @@ export interface BankRow {
   status: 'New' | 'AlreadyThere' | 'BeforeOpening' | 'BeforeCorrection';
   envelopeId: string | null;
   similarOn: string | null;
+  /** The bill or regular income that it is probably for. */
+  billId: string | null;
 }
 
 export interface MonthTotal {

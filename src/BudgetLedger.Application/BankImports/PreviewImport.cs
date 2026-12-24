@@ -5,7 +5,7 @@ using BudgetLedger.Domain;
 namespace BudgetLedger.Application.BankImports;
 
 /// <summary>
-/// Query: what a bank's file says, which lines the account already has, and which envelope each is probably for.
+/// Query: what a bank's file says, which lines the account already has, and which envelope or bill each is probably for.
 /// </summary>
 /// <param name="entries">The list of entries.</param>
 /// <param name="ledgers">Where ledgers are kept.</param>
@@ -14,6 +14,9 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
 {
     /// <summary>A bank often dates a purchase a few days after it was made, and people may type it in late.</summary>
     private static readonly int[] DaysApart = [-1, 1, -2, 2, -3, 3];
+
+    /// <summary>A bill may be paid a little early, or late because of a weekend. Less than half a week keeps weekly bills apart.</summary>
+    private const int _daysFromDue = 3;
 
     public async Task<IReadOnlyList<ImportPreviewRow>> ExecuteAsync(Guid householdId, Guid accountId, string csv, bool moneyOutIsPlus, CancellationToken cancellationToken)
     {
@@ -47,10 +50,12 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 row.Description,
                 StatusOf(row),
                 row.Amount.IsNegative ? lastEnvelopes.GetValueOrDefault(row.Description) : null,
-                SimilarOn: null))
+                SimilarOn: null,
+                BillId: null))
             .ToList();
 
         MarkSimilar(preview, alreadyThere);
+        MarkBills(preview, ledger.Bills.Where(bill => bill.AccountId == accountId && (bill.EnvelopeId is not { } envelopeId || activeEnvelopes.Contains(envelopeId))));
 
         return preview;
 
@@ -84,6 +89,28 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 {
                     preview[index] = row with { SimilarOn = DateOnly.FromDayNumber(day) };
                 }
+            }
+        }
+    }
+
+    private static void MarkBills(List<ImportPreviewRow> preview, IEnumerable<Bill> bills)
+    {
+        var next = bills.ToDictionary(bill => bill.Id);
+
+        // Oldest first, because a line can pay the bill that is due after the one an earlier line paid.
+        foreach (var index in Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList())
+        {
+            var row = preview[index];
+            // The one due that very day or, when none is, the one due first, so that bills for the same amount keep their order.
+            var likely = next.Values
+                .Where(bill => row.Amount == (bill.EnvelopeId is null ? bill.Amount : Money.Zero - bill.Amount)
+                    && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= _daysFromDue)
+                .MinBy(bill => bill.Due == row.Date ? DateOnly.MinValue : bill.Due);
+
+            if (row is { Status: ImportStatus.New, SimilarOn: null } && likely is not null)
+            {
+                preview[index] = row with { BillId = likely.Id };
+                next[likely.Id] = likely with { Settled = likely.Settled + 1 };
             }
         }
     }

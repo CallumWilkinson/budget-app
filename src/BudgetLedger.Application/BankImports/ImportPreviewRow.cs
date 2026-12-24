@@ -12,4 +12,5 @@ namespace BudgetLedger.Application.BankImports;
 /// <param name="Status">Whether it is worth importing.</param>
 /// <param name="EnvelopeId">For money out, the envelope last used for the same description.</param>
 /// <param name="SimilarOn">For a new line, the date of an entry for the same amount a few days apart, which may be the same thing.</param>
-public sealed record ImportPreviewRow(Guid Id, DateOnly Date, Money Amount, string Description, ImportStatus Status, Guid? EnvelopeId, DateOnly? SimilarOn);
+/// <param name="BillId">For any other new line, the bill or regular income for the same amount that is due then.</param>
+public sealed record ImportPreviewRow(Guid Id, DateOnly Date, Money Amount, string Description, ImportStatus Status, Guid? EnvelopeId, DateOnly? SimilarOn, Guid? BillId);
