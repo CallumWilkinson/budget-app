@@ -44,6 +44,9 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
         new(27, "Eating out", Money.FromDollars(19.80m), Money.FromDollars(2m), "Coffee and cake"),
     ];
 
+    /// <summary>The spending that is the same every month.</summary>
+    private static readonly string[] Bills = ["Rent", "Phone and internet"];
+
     public Task ExecuteAsync(Guid householdId, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(
             householdId,
@@ -92,6 +95,13 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
                 var amount = new Money(spending.Amount.Cents + (count * spending.Rise.Cents));
                 ledger.RecordSpending(clock.NewId(), everyday, envelopes[spending.Envelope], amount, month.AddDays(spending.Day - 1), spending.Description, today);
             }
+        }
+
+        foreach (var bill in Spending.Where(spending => Bills.Contains(spending.Description, StringComparer.Ordinal)))
+        {
+            var thisMonth = firstMonth.AddMonths(_months - 1).AddDays(bill.Day - 1);
+            var due = thisMonth <= today ? thisMonth.AddMonths(1) : thisMonth;
+            ledger.AddBill(clock.NewId(), bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, due, BillFrequency.Monthly, today);
         }
     }
 }
