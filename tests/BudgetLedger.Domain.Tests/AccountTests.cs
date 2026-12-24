@@ -99,6 +99,58 @@ public sealed class AccountTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_AClosedAccount_When_Reopened_Then_ItIsOpenAgain()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 0m), new AccountClosed(Everyday)]);
+
+        // When
+        ledger.ReopenAccount(Everyday);
+
+        // Then
+        ledger.Accounts.Should().Equal(new Account(Everyday, "Everyday", OpeningDay));
+    }
+
+    [Fact]
+    public void Given_AnOpenAccount_When_Reopened_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 0m)]);
+
+        // When
+        var reopen = () => ledger.ReopenAccount(Everyday);
+
+        // Then
+        reopen.Should().Throw<RefusedException>().WithMessage("That account doesn't exist or is open.");
+    }
+
+    [Fact]
+    public void Given_AnUnknownAccount_When_Reopened_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        var reopen = () => ledger.ReopenAccount(Everyday);
+
+        // Then
+        reopen.Should().Throw<RefusedException>().WithMessage("That account doesn't exist or is open.");
+    }
+
+    [Fact]
+    public void Given_AClosedAccountWhoseNameWasTaken_When_Reopened_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 0m), new AccountClosed(Everyday), new AccountOpened(Savings, "everyday", Money.Zero, OpeningDay)]);
+
+        // When
+        var reopen = () => ledger.ReopenAccount(Everyday);
+
+        // Then
+        reopen.Should().Throw<RefusedException>().WithMessage("There is already one called Everyday.");
+    }
+
+    [Fact]
     public void Given_AClosedAccount_When_AnotherTakesItsName_Then_ItIsAccepted()
     {
         // Given

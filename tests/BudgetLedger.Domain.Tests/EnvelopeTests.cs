@@ -112,6 +112,58 @@ public sealed class EnvelopeTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_AnArchivedEnvelope_When_Restored_Then_ItIsInUseAgainWithItsGoal()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeGoalSet(Groceries, Dollars(60m)), new EnvelopeArchived(Groceries)]);
+
+        // When
+        ledger.RestoreEnvelope(Groceries);
+
+        // Then
+        ledger.Envelopes.Should().Equal(new Envelope(Groceries, "Groceries", Goal: Dollars(60m)));
+    }
+
+    [Fact]
+    public void Given_AnEnvelopeInUse_When_Restored_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries)]);
+
+        // When
+        var restore = () => ledger.RestoreEnvelope(Groceries);
+
+        // Then
+        restore.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or isn't archived.");
+    }
+
+    [Fact]
+    public void Given_AnUnknownEnvelope_When_Restored_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([]);
+
+        // When
+        var restore = () => ledger.RestoreEnvelope(Groceries);
+
+        // Then
+        restore.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or isn't archived.");
+    }
+
+    [Fact]
+    public void Given_AnArchivedEnvelopeWhoseNameWasTaken_When_Restored_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries), new EnvelopeCreated(Fun, "groceries")]);
+
+        // When
+        var restore = () => ledger.RestoreEnvelope(Groceries);
+
+        // Then
+        restore.Should().Throw<RefusedException>().WithMessage("There is already one called Groceries.");
+    }
+
+    [Fact]
     public void Given_AnArchivedEnvelope_When_AnotherTakesItsName_Then_ItIsAccepted()
     {
         // Given

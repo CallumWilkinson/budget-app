@@ -125,6 +125,14 @@ public sealed class Ledger
         Record(new AccountClosed(id));
     }
 
+    public void ReopenAccount(Guid id)
+    {
+        RefuseWhen(!_accounts.TryGetValue(id, out var account) || !account.IsClosed, "That account doesn't exist or is open.");
+        NewAccountName(id, account!.Name);
+
+        Record(new AccountReopened(id));
+    }
+
     public void CreateEnvelope(Guid id, string name) => Record(new EnvelopeCreated(id, NewEnvelopeName(id, name)));
 
     public void RenameEnvelope(Guid id, string name)
@@ -174,6 +182,14 @@ public sealed class Ledger
             $"{envelope.Name} can only be archived when it holds $0.");
 
         Record(new EnvelopeArchived(id));
+    }
+
+    public void RestoreEnvelope(Guid id)
+    {
+        RefuseWhen(!_envelopes.TryGetValue(id, out var envelope) || !envelope.IsArchived, "That envelope doesn't exist or isn't archived.");
+        NewEnvelopeName(id, envelope!.Name);
+
+        Record(new EnvelopeRestored(id));
     }
 
     public void RecordIncome(Guid entryId, Guid accountId, Money amount, DateOnly date, string description, DateOnly today)
@@ -565,6 +581,9 @@ public sealed class Ledger
             case AccountClosed e:
                 _accounts[e.AccountId] = _accounts[e.AccountId] with { IsClosed = true };
                 break;
+            case AccountReopened e:
+                _accounts[e.AccountId] = _accounts[e.AccountId] with { IsClosed = false };
+                break;
             case IncomeRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
                 break;
@@ -611,6 +630,9 @@ public sealed class Ledger
                 break;
             case EnvelopeArchived e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = true };
+                break;
+            case EnvelopeRestored e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = false };
                 break;
             case MoneyAssigned e:
                 PostToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);

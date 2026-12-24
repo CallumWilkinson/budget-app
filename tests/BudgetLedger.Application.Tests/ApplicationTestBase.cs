@@ -6,6 +6,7 @@ using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
 using BudgetLedger.Application.Examples;
 using BudgetLedger.Application.LookingBack;
+using BudgetLedger.Application.PutAway;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
@@ -57,6 +58,8 @@ public abstract class ApplicationTestBase
     protected Task<Guid> CreateEnvelopeAsync(string name) => Envelopes.CreateAsync(Household, name, CancellationToken.None);
 
     protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
+
+    protected Task<PutAwayList> ListPutAwayAsync() => new ListPutAway(_ledgers).ExecuteAsync(Household, CancellationToken.None);
 
     protected Task<IReadOnlyList<AccountSummary>> ListAccountsAsync() =>
         new ListAccounts(_ledgers).ExecuteAsync(Household, CancellationToken.None);

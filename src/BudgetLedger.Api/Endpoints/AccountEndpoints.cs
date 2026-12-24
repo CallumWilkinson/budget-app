@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BudgetLedger.Application.Accounts;
+using BudgetLedger.Application.PutAway;
 using BudgetLedger.Domain;
 
 namespace BudgetLedger.Api.Endpoints;
@@ -24,6 +25,12 @@ public static class AccountEndpoints
 
         accounts.MapPost("/{id:guid}/close", (Guid id, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
             commands.CloseAsync(user.HouseholdId(), id, cancellationToken));
+
+        accounts.MapPost("/{id:guid}/reopen", (Guid id, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
+            commands.ReopenAsync(user.HouseholdId(), id, cancellationToken));
+
+        api.MapGet("/put-away", (ClaimsPrincipal user, ListPutAway query, CancellationToken cancellationToken) =>
+            query.ExecuteAsync(user.HouseholdId(), cancellationToken));
     }
 
     internal sealed record NewAccount(string Name, Money OpeningBalance, DateOnly OpenedOn);

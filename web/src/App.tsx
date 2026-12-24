@@ -21,6 +21,7 @@ import { ImportPage } from './ImportPage';
 import { PasswordPage } from './PasswordPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
+import { PutAwayPage } from './PutAwayPage';
 import { SharePage } from './SharePage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
@@ -144,6 +145,8 @@ function Page({
       return <FixPage id={String(second)} month={monthOf(first)} />;
     case 'again':
       return <AgainPage id={String(second)} month={monthOf(first)} />;
+    case 'put-away':
+      return <PutAwayPage />;
     case 'bills':
       return <BillsPage />;
     case 'bill':

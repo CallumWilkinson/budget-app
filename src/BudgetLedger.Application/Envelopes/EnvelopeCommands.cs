@@ -24,4 +24,7 @@ public sealed class EnvelopeCommands(ILedgerStore ledgers, TimeProvider clock)
 
     public Task ArchiveAsync(Guid householdId, Guid envelopeId, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(householdId, ledger => ledger.ArchiveEnvelope(envelopeId, clock.Today()), cancellationToken);
+
+    public Task RestoreAsync(Guid householdId, Guid envelopeId, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.RestoreEnvelope(envelopeId), cancellationToken);
 }

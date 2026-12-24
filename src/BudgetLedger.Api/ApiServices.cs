@@ -7,6 +7,7 @@ using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
 using BudgetLedger.Application.Examples;
 using BudgetLedger.Application.LookingBack;
+using BudgetLedger.Application.PutAway;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Infrastructure;
 using BudgetLedger.Infrastructure.Users;
@@ -36,7 +37,8 @@ public static class ApiServices
             .AddSingleton<ExampleCommands>()
             .AddSingleton<GetSpendingReport>()
             .AddSingleton<BillCommands>()
-            .AddSingleton<ListBills>();
+            .AddSingleton<ListBills>()
+            .AddSingleton<ListPutAway>();
 
         services.AddProblemDetails();
         services.AddExceptionHandler<RefusalHandler>();
