@@ -172,18 +172,9 @@ public sealed class Ledger
         RefuseWhen(postings.Count == 0, "That entry doesn't exist or was already undone.");
 
         // Undoing changes balances, and closed accounts and archived envelopes must stay at $0.
-        foreach (var posting in postings)
-        {
-            if (posting.AccountId is { } accountId)
-            {
-                OpenAccountWith(accountId);
-            }
-
-            if (posting.EnvelopeId is { } envelopeId)
-            {
-                ActiveEnvelopeWith(envelopeId);
-            }
-        }
+        RefuseWhen(
+            postings.Exists(posting => posting.AccountId is { } accountId ? _accounts[accountId].IsClosed : _envelopes[posting.EnvelopeId!.Value].IsArchived),
+            "That entry can't change any more, because its account is closed or its envelope is archived.");
 
         Record(new EntryUndone(entryId));
     }

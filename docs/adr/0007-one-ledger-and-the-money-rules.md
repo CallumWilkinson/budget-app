@@ -21,7 +21,7 @@ ADR 0002 names accounts, categories and monthly budgets as separate aggregates. 
 2. Overspending an envelope is allowed, because the purchase has already happened. Assigning, moving or taking back money that isn't there is refused.
 3. "There" includes later months: money that a later month already relies on can't be used twice, and pay can't be assigned in a month before it arrived.
 4. A credit card is an account that can go below zero. Money owed when it is added reduces unassigned money.
-5. A mistake is undone and recorded again. The history keeps both.
+5. A mistake is undone and recorded again, in one step when an entry is fixed. The history keeps both.
 6. Entries can't be in the future, or older than their account, because the opening balance already includes everything before it. Budgets can be set up to 12 months ahead.
 7. An account closes, and an envelope is archived, only at $0, this month and in every later month it is budgeted for. Entries in them can't be undone afterwards, so they stay at $0.
 

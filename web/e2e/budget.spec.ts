@@ -67,6 +67,26 @@ test('Given a mistaken entry, When it is undone, Then the account has its money 
   await expect(page.getByRole('listitem')).toHaveText('Everyday$1,000.00');
 });
 
+test('Given a wrong amount, When the entry is fixed, Then the activity shows only the right one', async ({
+  page,
+}) => {
+  // Given
+  await signUp(page);
+  await openAccount(page, 'Everyday', '1000.00');
+  await createEnvelope(page, 'Groceries', '250.00');
+  await spend(page, 'Groceries', '45.50', 'Fruit');
+
+  // When
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await page.getByText('Fruit').click();
+  await page.getByRole('link', { name: 'Fix this entry' }).click();
+  await page.getByLabel('Amount', { exact: true }).fill('54.50');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // Then
+  await expect(page.getByRole('listitem')).toContainText('Fruit-$54.50');
+});
+
 test('Given not enough unassigned money, When too much is put in an envelope, Then the app says why it can’t', async ({
   page,
 }) => {

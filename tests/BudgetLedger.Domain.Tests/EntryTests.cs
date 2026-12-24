@@ -391,7 +391,7 @@ public sealed class EntryTests : LedgerTestBase
         var undo = () => ledger.UndoEntry(Entry);
 
         // Then
-        undo.Should().Throw<RefusedException>().WithMessage("That account doesn't exist or is closed.");
+        undo.Should().Throw<RefusedException>().WithMessage("That entry can't change any more, because its account is closed or its envelope is archived.");
     }
 
     [Fact]
@@ -411,7 +411,7 @@ public sealed class EntryTests : LedgerTestBase
         var undo = () => ledger.UndoEntry(Entry);
 
         // Then
-        undo.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
+        undo.Should().Throw<RefusedException>().WithMessage("That entry can't change any more, because its account is closed or its envelope is archived.");
     }
 
     private static Money[] Balances(Ledger ledger) =>

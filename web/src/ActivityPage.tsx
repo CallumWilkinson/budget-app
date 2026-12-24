@@ -45,9 +45,18 @@ function EntryRow({ entry }: { entry: Entry }) {
         </small>
       </summary>
       <p>
-        {entry.kind} of {formatMoney(entry.amount)}. If this is a mistake, undo
-        it and add the right one.
+        {entry.kind} of {formatMoney(entry.amount)}.
       </p>
+      {entry.kind !== 'Correction' && (
+        <p>
+          <a
+            className="button"
+            href={`#/fix/${entry.date.slice(0, 7)}/${entry.id}`}
+          >
+            Fix this entry
+          </a>
+        </p>
+      )}
       <ActionForm
         button="Undo this entry"
         action={() => send(`entries/${entry.id}/undo`)}

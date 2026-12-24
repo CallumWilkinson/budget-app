@@ -66,7 +66,7 @@ public sealed class BudgetTests : ApplicationTestBase
         var groceries = await CreateEnvelopeAsync("Groceries");
         await Budgets.AssignAsync(Household, groceries, OpeningDay, new Money(1000), CancellationToken.None);
         await Budgets.AssignAsync(Household, groceries, February, new Money(500), CancellationToken.None);
-        await Entries.RecordSpendingAsync(Household, account, groceries, new Money(300), TwelfthOfFebruary, "", CancellationToken.None);
+        await Entries.RecordSpendingAsync(Household, account, groceries, new Money(300), TwelfthOfFebruary, "", null, CancellationToken.None);
         await Budgets.TakeBackAsync(Household, groceries, FirstOfMarch, new Money(200), CancellationToken.None);
 
         // When

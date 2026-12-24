@@ -955,6 +955,9 @@ describe('activity', () => {
     account: 'Everyday',
     toAccount: null,
     envelope: 'Groceries',
+    accountId: 'a1',
+    toAccountId: null,
+    envelopeId: 'e1',
   };
 
   it('Given each kind of entry, When listed, Then each shows what, how much, when and where', async () => {
@@ -986,6 +989,55 @@ describe('activity', () => {
       'Transfer$25.50Sat, 5 Dec · Everyday → Savings',
       'Milk$25.50Sat, 5 Dec · Everyday',
     ]);
+  });
+
+  it('Given a mistake, When fixed, Then the form starts as it was and the right entry replaces it', async () => {
+    // Given
+    const sent = serve({
+      'GET entries/2026-12': [spending],
+      'GET accounts': [{ ...everyday, id: 'a0', name: 'Cash' }, everyday],
+      'GET budget/2026-12': {
+        envelopes: [
+          { id: 'e0', name: 'Fun' },
+          { id: 'e1', name: 'Groceries' },
+        ],
+      },
+    });
+    open('activity/2026-12');
+    fireEvent.click(await screen.findByText('Fix this entry'));
+
+    // When
+    await fill('Amount', '26.50');
+    await press('Save');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'entries/spending',
+        body: {
+          replaces: 'x1',
+          amount: 2650,
+          date: '2026-12-05',
+          description: 'Milk',
+          accountId: 'a1',
+          envelopeId: 'e1',
+        },
+      },
+    ]);
+  });
+
+  it('Given an entry somebody else undid, When it is opened to fix, Then the app says so', async () => {
+    // Given
+    serve({ 'GET entries/2026-12': [] });
+
+    // When
+    open('fix/2026-12/x1');
+
+    // Then
+    expect(
+      await screen.findByText('This entry was already undone or replaced.'),
+    ).toBeInTheDocument();
   });
 
   it('Given a mistake, When undone, Then that entry is sent', async () => {
