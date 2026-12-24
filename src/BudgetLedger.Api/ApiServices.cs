@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+using BudgetLedger.Application;
 using BudgetLedger.Application.Accounts;
 using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Bills;
@@ -9,7 +9,6 @@ using BudgetLedger.Application.Examples;
 using BudgetLedger.Application.LookingBack;
 using BudgetLedger.Application.PutAway;
 using BudgetLedger.Application.Reports;
-using BudgetLedger.Infrastructure;
 using BudgetLedger.Infrastructure.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -24,14 +23,7 @@ public static class ApiServices
         services.AddProblemDetails();
         services.AddExceptionHandler<RefusalHandler>();
 
-        services.ConfigureHttpJsonOptions(options =>
-        {
-            options.SerializerOptions.Converters.Add(new MoneyJsonConverter());
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
-            // A missing or null field is a bad request, not a null that fails later.
-            options.SerializerOptions.RespectNullableAnnotations = true;
-            options.SerializerOptions.RespectRequiredConstructorParameters = true;
-        });
+        services.ConfigureHttpJsonOptions(options => WebJson.Configure(options.SerializerOptions));
 
         services.AddAuthentication(IdentityConstants.ApplicationScheme).AddCookie(IdentityConstants.ApplicationScheme, options =>
         {

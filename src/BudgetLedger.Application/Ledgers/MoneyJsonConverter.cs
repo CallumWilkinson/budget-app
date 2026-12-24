@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BudgetLedger.Domain;
 
-namespace BudgetLedger.Infrastructure;
+namespace BudgetLedger.Application.Ledgers;
 
 /// <summary>
 /// Writes money as a whole number of cents, both in saved events and to the web app.

@@ -1,7 +1,8 @@
 using System.Security.Claims;
 using System.Text;
+using BudgetLedger.Application;
 using BudgetLedger.Application.Entries;
-using BudgetLedger.Domain;
+using static BudgetLedger.Application.Requests;
 
 namespace BudgetLedger.Api.Endpoints;
 
@@ -39,12 +40,4 @@ public static class EntryEndpoints
         entries.MapPost("/{id:guid}/undo", (Guid id, ClaimsPrincipal user, EntryCommands commands, CancellationToken cancellationToken) =>
             commands.UndoAsync(user.HouseholdId(), id, cancellationToken));
     }
-
-    internal sealed record NewIncome(Guid AccountId, Money Amount, DateOnly Date, string Description, Guid? Replaces = null);
-
-    internal sealed record NewSpending(Guid AccountId, Guid EnvelopeId, Money Amount, DateOnly Date, string Description, Guid? Replaces = null);
-
-    internal sealed record SplitPurchase(Guid AccountId, DateOnly Date, string Description, IReadOnlyList<SplitPart?> Parts);
-
-    internal sealed record NewTransfer(Guid FromAccountId, Guid ToAccountId, Money Amount, DateOnly Date, string Description, Guid? Replaces = null);
 }

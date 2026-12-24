@@ -1,6 +1,7 @@
 using System.Security.Claims;
+using BudgetLedger.Application;
 using BudgetLedger.Application.Envelopes;
-using BudgetLedger.Domain;
+using static BudgetLedger.Application.Requests;
 
 namespace BudgetLedger.Api.Endpoints;
 
@@ -37,12 +38,4 @@ public static class EnvelopeEndpoints
         envelopes.MapPost("/{id:guid}/restore", (Guid id, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.RestoreAsync(user.HouseholdId(), id, cancellationToken));
     }
-
-    internal sealed record NewEnvelopes(IReadOnlyList<NewEnvelope?> Envelopes);
-
-    internal sealed record Note(string Text);
-
-    internal sealed record Pin(bool IsPinned);
-
-    internal sealed record NewGoal(Money Goal, DateOnly? By);
 }

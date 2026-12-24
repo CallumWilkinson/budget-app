@@ -1,3 +1,3 @@
-namespace BudgetLedger.Api.Endpoints;
+namespace BudgetLedger.Application;
 
 public sealed record Created(Guid Id);
