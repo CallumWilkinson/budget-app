@@ -15,9 +15,12 @@ import { createElement } from 'react';
 import { App } from './App';
 import { createQueries } from './queries';
 
-// Mutation testing makes tests fail hundreds of times, so failing has to be quick.
+// A slow machine can take more than half a second to draw the first screen. Mutation testing makes tests fail
+// hundreds of times, so there failing has to be quick. Stryker says that it is running with this variable.
+const isMutationTest = '__stryker__' in globalThis;
+
 configure({
-  asyncUtilTimeout: 500,
+  asyncUtilTimeout: isMutationTest ? 500 : 3000,
   getElementError: (message) => new Error(message ?? 'Not found.'),
 });
 
