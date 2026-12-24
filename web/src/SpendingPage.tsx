@@ -1,4 +1,5 @@
-import type { Entry, SpendingReport } from './api';
+import { useQuery } from '@tanstack/react-query';
+import { get, type Budget, type Entry, type SpendingReport } from './api';
 import { addMonths, monthName, thisMonth, today } from './dates';
 import { Load } from './Load';
 import { formatMoney } from './money';
@@ -11,6 +12,7 @@ export function SpendingPage({ month }: { month: string }) {
     <main>
       <title>{`Spending in ${monthName(month)} · Budget Ledger`}</title>
       <MonthHeading page="spending" month={month} />
+      <ExampleNote />
       <Load<SpendingReport> path={`spending/${month}`}>
         {({ income, spent, months, balances, envelopes }) => (
           <>
@@ -28,11 +30,16 @@ export function SpendingPage({ month }: { month: string }) {
             {envelopes.length === 0 ? (
               <p>Nothing was spent this month or the one before.</p>
             ) : (
-              <EnvelopeBars
-                month={month}
-                before={`in ${monthName(addMonths(month, -1))}`}
-                envelopes={envelopes}
-              />
+              <>
+                <EnvelopeBars
+                  month={month}
+                  before={`in ${monthName(addMonths(month, -1))}`}
+                  envelopes={envelopes}
+                />
+                <a href="#/shops">
+                  Something in the wrong place? Sort your shops
+                </a>
+              </>
             )}
             <Load<Entry[]> path={`entries/${month}`}>
               {(entries) => <Places entries={entries} />}
@@ -49,10 +56,31 @@ export function SpendingPage({ month }: { month: string }) {
           </>
         )}
       </Load>
-      <p>
+      <div className="more">
+        <a href="#/bank-file">Add a bank file</a>
         <a href={`#/year/${month}`}>See a whole year</a>
-      </p>
+      </div>
     </main>
+  );
+}
+
+/** Invites somebody who is looking around to use their own money. */
+function ExampleNote() {
+  const path = `budget/${thisMonth()}`;
+  const { data } = useQuery({
+    queryKey: [path],
+    queryFn: () => get<Budget>(path),
+  });
+
+  return (
+    data?.isExample && (
+      <section className="card">
+        <p>This is example money. See where your own went:</p>
+        <a className="button" href="#/bank-file">
+          Use my bank file
+        </a>
+      </section>
+    )
   );
 }
 

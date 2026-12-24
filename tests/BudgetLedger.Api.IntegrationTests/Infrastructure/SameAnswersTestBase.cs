@@ -133,6 +133,10 @@ public abstract partial class SameAnswersTestBase(PostgresApiFactory factory) : 
         var line = JsonDocument.Parse(preview).RootElement[0].GetProperty("id").GetGuid();
         await talk.DoAsync("POST", "accounts/{accountId:guid}/import", $"accounts/{home.Everyday}/import", new { rows = new[] { new { id = line, date = "2026-01-21", amount = -4_50, description = "Cafe", envelopeId = home.Groceries } } });
 
+        await talk.DoAsync("POST", "bank-file", "bank-file", new { csv = "05/02/2026,-12.00,ALDI 45\n06/02/2026,-7.00,ZYXW 12", accountId = home.Everyday });
+        await talk.LookAsync("shops");
+        await talk.DoAsync("PUT", "shops", "shops", new { shop = "ZYXW", category = "Pets" });
+
         // Only an empty envelope or account can be put away.
         var unused = await talk.AddAsync("envelopes", new { name = "Unused" });
         var empty = await talk.AddAsync("accounts", new { name = "Old bank", openingBalance = 0, openedOn = "2026-01-01" });

@@ -114,7 +114,7 @@ describe('sharing a budget', () => {
 
     // Then
     expect(
-      await screen.findByText('Start with an account'),
+      await screen.findByText('Start with a bank file'),
     ).toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe('sharing a budget', () => {
 
     // Then
     expect(
-      await screen.findByText('Start with an account'),
+      await screen.findByText('Start with a bank file'),
     ).toBeInTheDocument();
   });
 

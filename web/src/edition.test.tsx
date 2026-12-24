@@ -14,6 +14,11 @@ const accounts = {
   ],
 };
 
+const noMoney = {
+  'GET accounts': [],
+  'GET budget/2026-12': { isExample: false },
+};
+
 /** What the browser is told to download, as the name, the kind and the text of each file. */
 function downloads(): () => Promise<string[]> {
   const files: Promise<string>[] = [];
@@ -62,6 +67,32 @@ describe('the edition without a server', () => {
 
     // Then
     expect(await screen.findByText('Everyday')).toBeInTheDocument();
+  });
+
+  it('Given no page in the address, When it opens, Then it shows where the money went', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': { months: [], balances: [], envelopes: [] },
+    });
+
+    // When
+    openBrowserEdition();
+
+    // Then
+    expect(await screen.findByText('Went out')).toBeInTheDocument();
+  });
+
+  it('Given somebody with a bank file, When they add it, Then the page says that it stays on this computer', async () => {
+    // Given
+    serve(noMoney);
+
+    // When
+    openBrowserEdition('bank-file');
+
+    // Then
+    expect(
+      await screen.findByText(/The file stays on this computer/),
+    ).toBeInTheDocument();
   });
 
   it('Given one person on one computer, When the accounts open, Then nothing is about signing in or sharing', async () => {

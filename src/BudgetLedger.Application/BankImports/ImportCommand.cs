@@ -21,34 +21,40 @@ public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
             throw new RefusedException($"You can import up to {BankFile.MostRows} lines at a time.");
         }
 
-        return ledgers.ChangeAsync(
-            householdId,
-            ledger =>
-            {
-                var startedBills = new HashSet<Guid>();
+        return ledgers.ChangeAsync(householdId, ledger => Record(ledger, householdId, accountId, rows, clock.Today()), cancellationToken);
+    }
 
-                // Oldest first, because the bank may start with the newest, and bills move on from one date to the next.
-                foreach (var row in rows.OrderBy(row => row.Date))
+    /// <summary>Records the lines of a bank's file.</summary>
+    /// <param name="ledger">The household's ledger.</param>
+    /// <param name="householdId">Whose ledger it is.</param>
+    /// <param name="accountId">The account the bank's file is for.</param>
+    /// <param name="rows">What to record.</param>
+    /// <param name="today">Today's date for the household.</param>
+    /// <exception cref="RefusedException">A row breaks a rule.</exception>
+    internal static void Record(Ledger ledger, Guid householdId, Guid accountId, IReadOnlyList<ImportRow> rows, DateOnly today)
+    {
+        var startedBills = new HashSet<Guid>();
+
+        // Oldest first, because the bank may start with the newest, and bills move on from one date to the next.
+        foreach (var row in rows.OrderBy(row => row.Date))
+        {
+            try
+            {
+                if (row.Bill is { } bill)
                 {
-                    try
-                    {
-                        if (row.Bill is { } bill)
-                        {
-                            // A file can pay a weekly bill several times. Only the first date was on the household's screen.
-                            PayBill(ledger, EntryIdFor(householdId, row.Id), accountId, row, startedBills.Add(bill.Id) ? bill.Due : null, clock.Today());
-                        }
-                        else
-                        {
-                            Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, clock.Today());
-                        }
-                    }
-                    catch (RefusedException refused)
-                    {
-                        throw new RefusedException($"{row.Description} on {row.Date:d MMM}: {refused.Message}");
-                    }
+                    // A file can pay a weekly bill several times. Only the first date was on the household's screen.
+                    PayBill(ledger, EntryIdFor(householdId, row.Id), accountId, row, startedBills.Add(bill.Id) ? bill.Due : null, today);
                 }
-            },
-            cancellationToken);
+                else
+                {
+                    Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, today);
+                }
+            }
+            catch (RefusedException refused)
+            {
+                throw new RefusedException($"{row.Description} on {row.Date:d MMM}: {refused.Message}");
+            }
+        }
     }
 
     private static void PayBill(Ledger ledger, Guid entryId, Guid accountId, ImportRow row, DateOnly? due, DateOnly today)

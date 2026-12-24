@@ -10,7 +10,7 @@ const bankFile = [
 
 async function openApp(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByText('ready to assign').waitFor();
+  await page.getByText('Went out').waitFor();
 }
 
 /** Waits until the browser has its own copy of the app, and uses it. */
@@ -120,7 +120,7 @@ test('Given a second visit, When the internet is off, Then the app still opens',
   await page.reload();
 
   // Then
-  await expect(page.getByText('ready to assign')).toBeVisible();
+  await expect(page.getByText('Went out')).toBeVisible();
 });
 
 test('Given the app is open, When a bank file is read and spending is saved, Then nothing is sent anywhere', async ({
@@ -139,6 +139,7 @@ test('Given the app is open, When a bank file is read and spending is saved, The
   await page.getByText('CINEMA').waitFor();
   await spend(page, '12.34', 'Secret purchase');
   await downloadCopy(page);
+  await addBankFile(page, bankFile);
 
   // Then
   expect(await leftTheBrowser(asked)).toEqual([]);
@@ -244,6 +245,58 @@ test('Given a copy of a budget, When another browser uses it, Then it has the sa
   await expect(theirs.getByText('New lamp')).toBeVisible();
 });
 
+async function addBankFile(page: Page, ...lines: string[]): Promise<void> {
+  await page.goto('/#/bank-file');
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'bank.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(lines.join('\n')),
+  });
+  await page.getByRole('button', { name: 'Show where my money went' }).click();
+  await page.getByText('Went out').waitFor();
+}
+
+test('Given a first visit, When three months from a bank are dropped in, Then the last one shows spending by category', async ({
+  page,
+}) => {
+  // Given
+  await openApp(page);
+
+  // When
+  await addBankFile(
+    page,
+    '05/09/2026,-10.00,WOOLWORTHS 3187 RICHMOND',
+    '05/10/2026,-40.00,WOOLWORTHS 3187 RICHMOND',
+    '04/11/2026,-18.50,SQ *THE CORNER CAFE',
+    '05/11/2026,-60.00,WOOLWORTHS 3187 RICHMOND',
+    '06/11/2026,-20.00,COLES 0456 HAWTHORN',
+  );
+
+  // Then
+  await expect(page.getByRole('link', { name: /in October 2026$/ })).toHaveText(
+    [/^Groceries\$80\.00\$40\.00/, /^Eating out\$18\.50\$0\.00/],
+  );
+});
+
+test('Given a shop in the wrong place, When it is moved, Then the next file’s spending there follows', async ({
+  page,
+}) => {
+  // Given
+  await openApp(page);
+  await addBankFile(page, '05/10/2026,-40.00,ZYXW 12');
+
+  // When
+  await page.getByRole('link', { name: /Sort your shops/ }).click();
+  await page.getByLabel(/^ZYXW/).selectOption('Health');
+  await page.getByText('Everything you ever spent there moves').waitFor();
+  await addBankFile(page, '05/11/2026,-60.00,ZYXW 34');
+
+  // Then
+  await expect(page.getByRole('link', { name: /in October 2026$/ })).toHaveText(
+    [/^Health\$60\.00\$40\.00/],
+  );
+});
+
 const damages = [
   { file: 'something else', damage: () => 'My shopping list' },
   { file: 'empty', damage: () => '' },
@@ -292,16 +345,25 @@ test('Given a budget, When everything is deleted, Then the example money is back
   await expect(page.getByText('New lamp')).toHaveCount(0);
 });
 
-test('Given the backup page, When it is checked for accessibility, Then there are no problems', async ({
-  page,
-}) => {
-  // Given
-  await openApp(page);
-  await openBackups(page);
+const pages = [
+  { name: 'spending', shows: 'Went out' },
+  { name: 'bank-file', shows: 'CSV file' },
+  { name: 'shops', shows: 'Everything you ever spent there moves' },
+  { name: 'backup', shows: 'Your copy' },
+];
 
-  // When
-  const { violations } = await new AxeBuilder({ page }).analyze();
+for (const { name, shows } of pages) {
+  test(`Given the ${name} page, When it is checked for accessibility, Then there are no problems`, async ({
+    page,
+  }) => {
+    // Given
+    await page.goto(`/#/${name}`);
+    await page.getByText(shows).first().waitFor();
 
-  // Then
-  expect(violations).toEqual([]);
-});
+    // When
+    const { violations } = await new AxeBuilder({ page }).analyze();
+
+    // Then
+    expect(violations).toEqual([]);
+  });
+}

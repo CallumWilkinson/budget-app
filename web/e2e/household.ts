@@ -9,7 +9,7 @@ export async function signUp(page: Page): Promise<string> {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('correct horse battery');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await page.getByText('Start with an account').waitFor();
+  await page.getByText('Start with a bank file').waitFor();
 
   return email;
 }

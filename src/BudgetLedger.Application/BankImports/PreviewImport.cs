@@ -22,11 +22,23 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
     {
         var rows = BankFile.Read(csv, moneyOutIsPlus);
         var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
-        var account = ledger.Accounts.SingleOrDefault(each => each.Id == accountId && !each.IsClosed)
-            ?? throw new RefusedException("That account doesn't exist or is closed.");
-
         // shortcut: reads every entry; limit it to recent years if a household ever has too many.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
+
+        return Preview(ledger, recorded, accountId, rows, clock);
+    }
+
+    /// <summary>Compares a bank's file with what a ledger already has.</summary>
+    /// <param name="ledger">The household's ledger.</param>
+    /// <param name="recorded">All its entries, newest first.</param>
+    /// <param name="accountId">The account the file is for.</param>
+    /// <param name="rows">The lines of the file.</param>
+    /// <param name="clock">Makes the IDs of the rows.</param>
+    /// <exception cref="RefusedException">There is no such account.</exception>
+    internal static IReadOnlyList<ImportPreviewRow> Preview(Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId, IReadOnlyList<BankRow> rows, TimeProvider clock)
+    {
+        var account = ledger.Accounts.SingleOrDefault(each => each.Id == accountId && !each.IsClosed)
+            ?? throw new RefusedException("That account doesn't exist or is closed.");
         var inAccount = recorded.Where(entry => entry.AccountId == accountId || entry.ToAccountId == accountId).ToList();
         var lastCorrection = inAccount.Where(entry => entry.Kind is EntryKind.Correction).Max(entry => (DateOnly?)entry.Date);
         // A correction stands for any number of the bank's lines, so it can't be matched with one.
@@ -39,8 +51,8 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
         var lastEnvelopes = recorded
             .Where(entry => entry.EnvelopeId is { } envelopeId && activeEnvelopes.Contains(envelopeId))
-            .DistinctBy(entry => entry.Description, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(entry => entry.Description, entry => entry.EnvelopeId, StringComparer.OrdinalIgnoreCase);
+            .DistinctBy(entry => Shop.Of(entry.Description).Name, StringComparer.Ordinal)
+            .ToDictionary(entry => Shop.Of(entry.Description).Name, entry => entry.EnvelopeId, StringComparer.Ordinal);
 
         var preview = rows
             .Select(row => new ImportPreviewRow(
@@ -49,7 +61,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 row.Amount,
                 row.Description,
                 StatusOf(row),
-                row.Amount.IsNegative ? lastEnvelopes.GetValueOrDefault(row.Description) : null,
+                row.Amount.IsNegative ? lastEnvelopes.GetValueOrDefault(Shop.Of(row.Description).Name) : null,
                 SimilarOn: null,
                 BillId: null))
             .ToList();
