@@ -64,6 +64,7 @@ export interface Bill {
   amount: number;
   due: string;
   every: keyof typeof frequencies;
+  leftThisMonth: number;
   account: string;
   envelope: string;
   accountId: string;

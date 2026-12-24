@@ -10,8 +10,8 @@ It is also an experiment: the code is written by AI agents (Claude Code) with al
 
 - **Budget:** share your money out between envelopes, in groups if you like, move it between them, and see what is ready to assign. Fill a new month the same as the last one, or set monthly goals and reach them all with one tap.
 - **Record:** add spending, income, refunds and transfers. Fix or undo a mistake, add an entry again, or find one from any month.
-- **Bills:** list what you pay regularly. The budget reminds you a week before each one is due.
-- **Bank:** import your bank's CSV file. The app suggests envelopes, spots what is already there, and lets you correct an account that doesn't match the bank.
+- **Bills:** list what you pay regularly. The budget reminds you a week before each one is due, and the list says how much is still to pay this month.
+- **Bank:** import your bank's CSV file. The app suggests envelopes, spots what is already there (even when the bank dates it a few days later), and lets you correct an account that doesn't match the bank.
 - **Look back:** see where the money went over six months, what came in and went out, or the whole budget as it stood on any day.
 - **Share:** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
 - **Keep:** download every entry as a spreadsheet, and add the app to your phone's home screen.
