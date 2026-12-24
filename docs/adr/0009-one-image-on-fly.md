@@ -1,6 +1,6 @@
 # 9. One image on Fly.io, and what a public address needs
 
-- Status: Accepted
+- Status: Superseded by [ADR 0011](0011-a-browser-edition-without-a-server.md) for putting the app online; the image is still used with Docker
 - Date: 2026-12-23
 
 ## Context

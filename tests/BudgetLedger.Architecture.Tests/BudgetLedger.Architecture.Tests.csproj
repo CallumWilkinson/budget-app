@@ -4,5 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\BudgetLedger.Api\BudgetLedger.Api.csproj" />
+    <ProjectReference Include="..\..\src\BudgetLedger.Local\BudgetLedger.Local.csproj" />
   </ItemGroup>
 </Project>

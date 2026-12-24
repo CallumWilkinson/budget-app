@@ -42,7 +42,9 @@ The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_g
 ## Architecture
 
 - Event-sourced with Marten on PostgreSQL; CQRS.
-- Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`. Architecture tests enforce this.
+- Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`, and for the edition without a server `Browser -> Local -> Application -> Domain`. Architecture tests enforce this.
+- A person's transactions never leave their computer in the browser edition (ADR 0011). `Local`, Application and Domain never use the network, and `web/e2e/browser` proves that nothing is sent.
+- A new API address needs the same one in `BudgetLedger.Local` and a line in `SameAnswersTestBase`; a test fails without them.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
 - Domain never reads the clock or the machine's time zone, makes random values or IDs, touches files or uses floating point (`double`, `float`, `Half`), because replaying the same events must always give the same result. Pass the time and new IDs in from Application. `DeterministicDomainTests` enforces this on the compiled code. `DateTimeOffset.AddDays` takes a `double`, so use `DateOnly` or a `TimeSpan` built from whole numbers; give `new DateTimeOffset` an explicit offset, or it assumes the machine's.
 - `scripts/check_project_files.py` fails if the analyzer packages are removed from `Directory.Packages.props`, and `scripts/check_gate_wiring.sh` if the web gate scripts are removed from `web/package.json`.
@@ -61,7 +63,7 @@ The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_g
 ## TypeScript tests
 
 - Vitest unit tests and Playwright e2e titles read `Given ..., When ..., Then ...`, with `// Given`, `// When`, `// Then` comments and one `expect()` each.
-- e2e tests run at a phone viewport against the Docker Compose stack.
+- e2e tests run at a phone viewport: `web/e2e` against the Docker Compose stack, `web/e2e/browser` against the browser edition.
 
 ## Secrets
 
@@ -73,6 +75,7 @@ Never commit secrets, tokens, connection strings for real environments, or `.env
 | --- | --- |
 | Everything CI runs, except CodeQL | `scripts/check.sh` |
 | One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `workflows`, `mutation`, `frontend`, `web-mutation`, `e2e`) |
+| Run the browser edition | `scripts/build_browser.sh && cd web && npx vite preview --outDir ../artifacts/browser` |
 | Run the full stack | `docker compose up --build` then open http://localhost:8080 |
 | API only (needs Postgres) | `docker compose up db -d && dotnet run --project src/BudgetLedger.Api` |
 | Web dev server | `cd web && npm run dev` |

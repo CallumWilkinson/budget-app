@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BudgetLedger.Local\BudgetLedger.Local.csproj" />
+  </ItemGroup>
+</Project>

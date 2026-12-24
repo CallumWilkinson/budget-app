@@ -111,7 +111,10 @@ e2e() {
   # Skipped when a local Chromium is supplied (see web/playwright.config.ts).
   [[ -n ${PLAYWRIGHT_CHROMIUM_EXECUTABLE:-} ]] || (cd web && npx playwright install --with-deps chromium)
 
-  step "End-to-end: Playwright at a phone viewport against the Docker Compose stack"
+  step "Build the browser edition, which needs no server"
+  scripts/build_browser.sh
+
+  step "End-to-end: Playwright at a phone viewport against the Docker Compose stack and the browser edition"
   if docker compose up --detach --build --wait && scan_images && (cd web && npx playwright test); then
     docker compose down --volumes
   else

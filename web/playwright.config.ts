@@ -1,8 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Runs against the Docker Compose stack (see docker-compose.yml) at a phone viewport.
+const phone = {
+  ...devices['Pixel 7'],
+  launchOptions: {
+    // Optional: use a preinstalled Chromium instead of `npx playwright install`.
+    executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'],
+  },
+};
+
+const browserEdition = 'http://localhost:4173';
+
+// Everything runs at a phone viewport. The phone project needs the Docker Compose stack (see docker-compose.yml);
+// the browser project needs only the files that scripts/build_browser.sh makes.
 export default defineConfig({
-  testDir: './e2e',
   forbidOnly: true,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
@@ -11,15 +21,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    { name: 'phone', testDir: './e2e', testIgnore: 'browser/**', use: phone },
     {
-      name: 'phone',
-      use: {
-        ...devices['Pixel 7'],
-        launchOptions: {
-          // Optional: use a preinstalled Chromium instead of `npx playwright install`.
-          executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'],
-        },
-      },
+      name: 'browser',
+      testDir: './e2e/browser',
+      use: { ...phone, baseURL: browserEdition },
     },
   ],
+  webServer: {
+    command:
+      'npx vite preview --outDir ../artifacts/browser --port 4173 --strictPort',
+    url: browserEdition,
+  },
 });
