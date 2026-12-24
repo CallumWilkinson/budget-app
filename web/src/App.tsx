@@ -13,7 +13,7 @@ import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
 import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
-import { FixPage } from './FixPage';
+import { AgainPage, FixPage } from './FixPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { PasswordPage } from './PasswordPage';
@@ -137,6 +137,8 @@ function Page({
       return <AddPage />;
     case 'fix':
       return <FixPage id={String(second)} month={monthOf(first)} />;
+    case 'again':
+      return <AgainPage id={String(second)} month={monthOf(first)} />;
     case 'activity':
       return <ActivityPage month={monthOf(first)} />;
     case 'find':

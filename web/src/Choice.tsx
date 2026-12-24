@@ -4,15 +4,17 @@ interface Props {
   options: { id: string; name: string }[];
   /** Shown first and can't be chosen, so that nobody picks the wrong one by accident. */
   prompt?: string;
-  /** The ID of the option to start on. */
+  /** The ID of the option to start on, if it is still there. */
   chosen?: string | null;
 }
 
 export function Choice({ label, name, options, prompt, chosen }: Props) {
+  const start = options.find((option) => option.id === chosen)?.id;
+
   return (
     <label>
       {label}
-      <select name={name} required defaultValue={chosen ?? (prompt && '')}>
+      <select name={name} required defaultValue={start ?? (prompt && '')}>
         {prompt && (
           <option value="" disabled>
             {prompt}
