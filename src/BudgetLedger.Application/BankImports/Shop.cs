@@ -58,35 +58,34 @@ internal sealed record Shop(string Name, Category Category)
 
     /// <summary>What banks write before a shop's name.</summary>
     private static readonly HashSet<string> Openers = new(
-        ["VISA", "MASTERCARD", "DEBIT", "CREDIT", "CARD", "PURCHASE", "EFTPOS", "POS", "DIRECT", "PAYMENT", "TO", "BY", "AUTHORITY", "SQ", "PAYPAL", "XX", "INTERNET", "BPAY"],
+        ["WITHDRAWAL", "ONLINE", "MOBILE", "BANKING", "ANZ", "PYMT", "VISA", "MASTERCARD", "DEBIT", "CREDIT", "CARD", "PURCHASE", "EFTPOS", "POS", "DIRECT", "PAYMENT", "TO", "BY", "AUTHORITY", "SQ", "PAYPAL", "XX", "INTERNET", "BPAY"],
         StringComparer.Ordinal);
-
-    /// <summary>What banks write when somebody pays a person, whose name can come after a receipt number.</summary>
-    private static readonly string[] OnlinePayments = [.. Transfers.Words, "ONLINE", "BANKING", "PYMT"];
 
     public static Shop Of(string description)
     {
         var text = Plain(description);
         var isTransfer = Transfers.Words.Any(word => Has(text, word));
-        var chain = Chains.FirstOrDefault(each => !isTransfer && Has(text, each.Name));
+        // Westpac writes PYMT before a person's name, who can also be called Stan.
+        var chain = Chains.FirstOrDefault(each => !isTransfer && !Has(text, "PYMT") && Has(text, each.Name));
 
         return chain.Name is null
-            ? new Shop(NameIn(text), Categories.FirstOrDefault(category => category.Words.Any(word => Has(text, word))) ?? NotSorted)
+            ? new Shop(isTransfer ? WithoutReceipt(text) : NameIn(text), Categories.FirstOrDefault(category => category.Words.Any(word => Has(text, word))) ?? NotSorted)
             : new Shop(chain.Name, chain.Category);
     }
 
-    /// <summary>
-    /// The words between what banks write first and the first number, which is a branch, a card or a date. A payment to
-    /// a person keeps every word, so that two people aren't taken for one.
-    /// </summary>
+    /// <summary>Keeps the rest, such as XX1234, so that transfers to two people aren't taken for one.</summary>
+    /// <param name="text">The plain description.</param>
+    private static string WithoutReceipt(string text)
+    {
+        const int ShortestReceipt = 6;
+
+        return string.Join(' ', text.Split(' ').Where(word => !word.All(char.IsDigit) && word.Count(char.IsDigit) < ShortestReceipt));
+    }
+
+    /// <summary>The words between what banks write first and the first number, which is a branch, a card or a date.</summary>
     /// <param name="text">The plain description.</param>
     private static string NameIn(string text)
     {
-        if (OnlinePayments.Any(word => Has(text, word)))
-        {
-            return string.Join(' ', text.Split(' ').Where(word => !word.All(char.IsDigit)));
-        }
-
         var name = text.Split(' ')
             .SkipWhile(word => Openers.Contains(word) || IsNumber(word))
             .TakeWhile(word => !IsNumber(word));

@@ -150,6 +150,21 @@ describe('adding a bank file', () => {
     );
   });
 
+  it('Given a file that was dropped in, When the next try fails, Then the old result is gone', async () => {
+    // Given
+    serve({ ...answers([]), 'POST bank-file': { ...sortedFile, added: 0 } });
+
+    // When
+    open('bank-file');
+    await dropIn('csv');
+    await screen.findByRole('status');
+    await press('Show where my money went');
+    await screen.findByRole('alert');
+
+    // Then
+    expect(screen.queryByText('Nothing was added.')).toBeNull();
+  });
+
   it('Given no file, When it is sent, Then it asks for one', async () => {
     // Given
     serve(answers([]));
@@ -295,6 +310,32 @@ describe('sorting shops', () => {
 
     // Then
     expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull();
+  });
+
+  it('Given a shop, When it was moved, Then the page says so and the keyboard goes on from there', async () => {
+    // Given
+    serve(shops);
+
+    // When
+    open('shops');
+    await moveToHealth();
+    await screen.findByText('ZYXW moved to Health.');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  it('Given a shop that was moved, When the list is fetched again, Then it shows what the server says', async () => {
+    // Given
+    serve(shops);
+
+    // When
+    open('shops');
+    await moveToHealth();
+    await screen.findByText('ZYXW moved to Health.');
+
+    // Then
+    expect(screen.getByLabelText(/^ZYXW/)).toHaveValue('Not sorted yet');
   });
 
   it('Given a move that is refused, When it comes back, Then the reason shows', async () => {

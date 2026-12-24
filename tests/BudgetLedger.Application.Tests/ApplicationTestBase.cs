@@ -144,9 +144,10 @@ public abstract class ApplicationTestBase
 
     /// <summary>Sends the same file twice at the same moment.</summary>
     /// <param name="csv">The file.</param>
-    protected Task SortFileTwiceAtOnceAsync(string csv) =>
-        new SortBankFile(new RecordedEntryReader(() => SavedEvents, () => SortFileAsync(csv)), _ledgers, Clock)
-            .ExecuteAsync(Household, null, csv, moneyOutIsPlus: null, CancellationToken.None);
+    /// <param name="accountId">The account it is for, when that is chosen.</param>
+    protected Task SortFileTwiceAtOnceAsync(string csv, Guid? accountId = null) =>
+        new SortBankFile(new RecordedEntryReader(() => SavedEvents, () => SortFileAsync(csv, accountId)), _ledgers, Clock)
+            .ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: null, CancellationToken.None);
 
     protected Task<ShopList> ListShopsAsync() => new ListShops(Recorded, _ledgers).ExecuteAsync(Household, CancellationToken.None);
 

@@ -25,7 +25,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         // shortcut: reads every entry; limit it to recent years if a household ever has too many.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
 
-        return Preview(ledger, recorded, accountId, rows, clock);
+        return Preview(ledger, recorded, accountId, rows, clock, DateOnly.MinValue, DateOnly.MaxValue);
     }
 
     /// <summary>Compares a bank's file with what a ledger already has.</summary>
@@ -34,8 +34,10 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
     /// <param name="accountId">The account the file is for.</param>
     /// <param name="rows">The lines of the file.</param>
     /// <param name="clock">Makes the IDs of the rows.</param>
+    /// <param name="similarFrom">The first day to look for the same line on another date.</param>
+    /// <param name="similarTo">The last day to look for the same line on another date.</param>
     /// <exception cref="RefusedException">There is no such account.</exception>
-    internal static IReadOnlyList<ImportPreviewRow> Preview(Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId, IReadOnlyList<BankRow> rows, TimeProvider clock)
+    internal static IReadOnlyList<ImportPreviewRow> Preview(Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId, IReadOnlyList<BankRow> rows, TimeProvider clock, DateOnly similarFrom, DateOnly similarTo)
     {
         var account = ledger.Accounts.SingleOrDefault(each => each.Id == accountId && !each.IsClosed)
             ?? throw new RefusedException("That account doesn't exist or is closed.");
@@ -49,11 +51,10 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .GroupBy(purchase => (Day: purchase.Max(part => part.Date.DayNumber), Amount: purchase.Select(part => ChangeTo(accountId, part)).Aggregate((total, part) => total + part)))
             .ToDictionary(same => same.Key, same => same.Count());
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
-        var closedAccounts = ledger.Accounts.Where(each => each.IsClosed).Select(each => each.Id).ToHashSet();
+        var canMove = MoveShop.CanMove(ledger);
         var lastEnvelopes = recorded
             .Where(entry => entry.EnvelopeId is { } envelopeId && activeEnvelopes.Contains(envelopeId))
-            // Moving a shop leaves these where they are, so they don't say where it belongs now.
-            .OrderBy(entry => entry.SplitId is not null || closedAccounts.Contains(entry.AccountId))
+            .OrderByDescending(canMove)
             .DistinctBy(entry => Shop.Of(entry.Description).Name, StringComparer.Ordinal)
             .ToDictionary(entry => Shop.Of(entry.Description).Name, entry => entry.EnvelopeId, StringComparer.Ordinal);
 
@@ -69,7 +70,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 BillId: null))
             .ToList();
 
-        MarkSimilar(preview, alreadyThere);
+        MarkSimilar(preview, alreadyThere.Where(entry => entry.Key.Day >= similarFrom.DayNumber && entry.Key.Day <= similarTo.DayNumber).ToDictionary());
         MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid));
 
         return preview;
@@ -117,27 +118,41 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
     {
         var next = bills.ToDictionary(bill => bill.Id);
 
-        // Oldest first, because a line can pay the bill that is due after the one an earlier line paid. Lines on the day
-        // a bill is due get their chance before the ones near it, which may only happen to be for the same amount.
+        // Oldest first, because a line can pay the bill that is due after the one an earlier line paid.
         var oldestFirst = Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList();
 
-        foreach (var daysFromDue in new[] { 0, _daysFromDue })
+        // Lines on the day a bill is due come before the ones near it, which may only happen to be for the same amount.
+        while (PayNext(daysFromDue: 0) || PayNext(_daysFromDue))
+        {
+            // Each one that is paid can bring the next due date to another line.
+        }
+
+        bool PayNext(int daysFromDue)
         {
             foreach (var index in oldestFirst)
             {
                 var row = preview[index];
-                // The one due that very day or, when none is, the one due first, so that bills for the same amount keep their order.
-                var likely = next.Values
-                    .Where(bill => row.Amount == bill.ChangeTo(accountId)
-                        && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
-                    .MinBy(bill => bill.Due == row.Date ? DateOnly.MinValue : bill.Due);
 
-                if (row is { Status: ImportStatus.New, SimilarOn: null, BillId: null } && likely is not null)
+                if (row is not { Status: ImportStatus.New, SimilarOn: null, BillId: null })
+                {
+                    continue;
+                }
+
+                // The one due first, so that bills for the same amount keep their order.
+                var likely = next.Values
+                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
+                    .MinBy(bill => bill.Due);
+
+                if (likely is not null)
                 {
                     preview[index] = row with { BillId = likely.Id };
                     next[likely.Id] = likely with { Settled = likely.Settled + 1 };
+
+                    return true;
                 }
             }
+
+            return false;
         }
     }
 

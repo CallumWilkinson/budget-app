@@ -26,8 +26,7 @@ export function BankFilePage() {
       <p>
         In your bank’s app or website, download your last three months of
         transactions as a CSV file, then choose it here. The app sorts them for
-        you. Anything it already has isn’t counted twice. If you have several
-        files, start with the oldest.
+        you. Anything it already has isn’t counted twice.
       </p>
       {isBrowserEdition() && (
         <p>
@@ -65,6 +64,8 @@ function FileForm({ accounts }: { accounts: Account[] }) {
       <ActionForm
         button="Show where my money went"
         action={async (read) => {
+          setSorted(undefined);
+
           if (!file) {
             throw new Problem('Choose a file first.');
           }
@@ -95,7 +96,8 @@ function FileForm({ accounts }: { accounts: Account[] }) {
         {accounts.length === 1 && (
           <p>
             This goes into {accounts[0]?.name}. If the file is for another
-            account, <a href="#/accounts">add that account</a> first.
+            account, <a href="#/accounts">add that account</a> first, as of the
+            day its file starts.
           </p>
         )}
         {accounts.length > 1 && (

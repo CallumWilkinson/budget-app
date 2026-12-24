@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { send } from './api';
 import { Load } from './Load';
@@ -13,6 +14,9 @@ interface Shop {
 
 /** Where every shop's spending goes. Moving one moves all of it, and the next bank file follows. */
 export function ShopsPage() {
+  const [moved, setMoved] = useState('');
+  const result = useRef<HTMLParagraphElement>(null);
+
   return (
     <main>
       <title>Sort your shops · Budget Ledger</title>
@@ -22,6 +26,9 @@ export function ShopsPage() {
         Choose where a shop belongs. What you spent there moves, and your next
         bank file follows. A bill keeps the envelope you chose for it.
       </p>
+      <p role="status" ref={result} tabIndex={-1}>
+        {moved}
+      </p>
       <Load<{ shops: Shop[]; categories: string[] }> path="shops">
         {({ shops, categories }) =>
           shops.length === 0 ? (
@@ -30,7 +37,15 @@ export function ShopsPage() {
             <ul className="rows">
               {shops.map((shop) => (
                 <li key={shop.name} className="bank-row">
-                  <ShopRow shop={shop} categories={categories} />
+                  <ShopRow
+                    shop={shop}
+                    categories={categories}
+                    onMoved={(message) => {
+                      setMoved(message);
+                      // The button goes away, and the keyboard would lose its place with it.
+                      result.current?.focus({ preventScroll: true });
+                    }}
+                  />
                 </li>
               ))}
             </ul>
@@ -44,11 +59,14 @@ export function ShopsPage() {
 function ShopRow({
   shop: { name, category, visits, spent },
   categories,
+  onMoved,
 }: {
   shop: Shop;
   categories: string[];
+  onMoved: (message: string) => void;
 }) {
-  const [chosen, setChosen] = useState(category);
+  const queries = useQueryClient();
+  const [chosen, setChosen] = useState<string>();
 
   return (
     <>
@@ -57,7 +75,7 @@ function ShopRow({
         <strong>{formatMoney(spent)}</strong>
         <small>{visits === 1 ? '1 entry' : `${String(visits)} entries`}</small>
         <select
-          value={chosen}
+          value={chosen ?? category}
           onChange={(event) => {
             setChosen(event.target.value);
           }}
@@ -68,10 +86,16 @@ function ShopRow({
         </select>
       </label>
       {/* A button, because the arrow keys change the list before anybody has chosen. */}
-      {chosen !== category && (
+      {chosen && chosen !== category && (
         <ActionForm
           button={`Move to ${chosen}`}
-          action={() => send('shops', { shop: name, category: chosen }, 'PUT')}
+          action={async () => {
+            await send('shops', { shop: name, category: chosen }, 'PUT');
+            // Before the choice is forgotten, or the old category would show for a moment.
+            await queries.invalidateQueries({ queryKey: ['shops'] });
+            setChosen(undefined);
+            onMoved(`${name} moved to ${chosen}.`);
+          }}
         />
       )}
     </>

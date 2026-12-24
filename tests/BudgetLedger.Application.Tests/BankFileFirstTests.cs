@@ -48,6 +48,13 @@ public sealed class BankFileFirstTests : ApplicationTestBase
     [InlineData("APPLE.COM/BILL SYDNEY", "APPLE COM BILL", "Fun and subscriptions")]
     [InlineData("SQ *THE CORNER CAFE 12 SMITH ST", "THE CORNER CAFE", "Eating out")]
     [InlineData("Transfer to xx1234 Stan", "TRANSFER TO XX1234 STAN", "Transfers")]
+    [InlineData("EFTPOS PURCHASE ZYXW ONLINE 1234 SYDNEY AU Card xx1234", "ZYXW ONLINE", "Not sorted yet")]
+    [InlineData("WITHDRAWAL MOBILE 1234567 BPAY CITY COUNCIL", "CITY COUNCIL", "Not sorted yet")]
+    [InlineData("WITHDRAWAL BY EFTPOS 1234567 ZYXW BOOKS", "ZYXW BOOKS", "Not sorted yet")]
+    [InlineData("WITHDRAWAL ONLINE 1234567 PYMT STAN SMITH", "STAN SMITH", "Not sorted yet")]
+    [InlineData("ONLINE T1234567890 JOHN SMITH", "JOHN SMITH", "Not sorted yet")]
+    [InlineData("OSKO PAYMENT T1234567890 JOHN SMITH", "OSKO PAYMENT JOHN SMITH", "Transfers")]
+    [InlineData("WITHDRAWAL ATM 1234 RICHMOND", "ATM", "Cash")]
     [InlineData("Smith Real Estate 0042", "SMITH REAL ESTATE", "Rent or mortgage")]
     [InlineData("SHELLEY'S FLOWERS", "SHELLEYS FLOWERS", "Not sorted yet")]
     [InlineData("VISA PURCHASE 1234", "VISA PURCHASE 1234", "Not sorted yet")]
@@ -143,7 +150,7 @@ public sealed class BankFileFirstTests : ApplicationTestBase
         await SortFileAsync("01/02/2026,-10.00,ALDI");
 
         // Then
-        (await ListAccountsAsync()).Select(account => (account.Name, account.OpenedOn, account.Balance)).Should().Equal(("Everyday", February, Money.FromDollars(-10m)));
+        (await ListAccountsAsync()).Select(account => (account.Name, account.OpenedOn, account.Balance)).Should().Equal(("Everyday", new DateOnly(2000, 1, 1), Money.FromDollars(-10m)));
     }
 
     [Fact]
@@ -345,7 +352,7 @@ public sealed class BankFileFirstTests : ApplicationTestBase
         await SortFileAsync(File);
 
         // Then
-        (await ListShopsAsync()).Shops.Should().Equal(new ShopSpending("WITHDRAWAL ONLINE PYMT LANDLORD", "Not sorted yet", 2, Money.FromDollars(60m)));
+        (await ListShopsAsync()).Shops.Should().Equal(new ShopSpending("LANDLORD", "Not sorted yet", 2, Money.FromDollars(60m)));
     }
 
     [Fact]
@@ -455,6 +462,99 @@ public sealed class BankFileFirstTests : ApplicationTestBase
 
         // When
         var reason = await AttemptAsync(() => SortFileTwiceAtOnceAsync("01/02/2026,-50.00,ALDI\n01/02/2026,+50.00,PAY"));
+
+        // Then
+        reason.Should().Be("Something else was saved at the same moment. Try again.");
+    }
+
+    [Fact]
+    public async Task Given_ANewerFileCameFirst_When_AnOlderOneIsDroppedIn_Then_AllItsLinesAreAdded()
+    {
+        // Given
+        await SortFileAsync("10/02/2026,-5.00,COFFEE");
+
+        // When
+        var sorted = await SortFileAsync("01/12/2025,-5.00,COFFEE\n02/12/2025,-5.00,COFFEE");
+
+        // Then
+        sorted.Should().Be(new SortedFile(Added: 2, AlreadyThere: 0, TooEarly: 0, LastDay: new DateOnly(2025, 12, 2)));
+    }
+
+    [Fact]
+    public async Task Given_ALineForTheSameAmountJustBeforeTheFile_When_TheFileHasABillsPayment_Then_TheBillIsPaid()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 100m);
+        var home = await CreateEnvelopeAsync("Home");
+        await SortFileAsync("06/02/2026,-20.00,ALDI 45\n09/02/2026,-20.00,ALDI 45");
+        await Bills.AddAsync(Household, "Gym", account, home, Money.FromDollars(20m), new DateOnly(2026, 2, 10), BillFrequency.Monthly, null, CancellationToken.None);
+
+        // When
+        await SortFileAsync("10/02/2026,-20.00,FITNESS CLUB");
+
+        // Then
+        SavedEvents.OfType<BillPaid>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_ANearerLineOutsideTheFile_When_ALineWasDatedAgain_Then_ItIsNotCountedTwice()
+    {
+        // Given
+        await SortFileAsync("04/02/2026,-5.00,COFFEE\n04/02/2026,-1.00,PEN\n07/02/2026,-5.00,COFFEE");
+
+        // When
+        var sorted = await SortFileAsync("04/02/2026,-1.00,PEN\n06/02/2026,-5.00,COFFEE");
+
+        // Then
+        sorted.Should().Be(new SortedFile(Added: 0, AlreadyThere: 2, TooEarly: 0, LastDay: new DateOnly(2026, 2, 6)));
+    }
+
+    [Fact]
+    public async Task Given_AWeeklyBillPaidLateOnce_When_AnotherLineIsNearItsNextDate_Then_TheLineOnThatDatePaysIt()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 100m);
+        var home = await CreateEnvelopeAsync("Home");
+        await Bills.AddAsync(Household, "Gym", account, home, Money.FromDollars(20m), February, BillFrequency.Weekly, null, CancellationToken.None);
+
+        // When
+        await SortFileAsync("02/02/2026,-20.00,FITNESS CLUB\n07/02/2026,-20.00,ALDI 45\n08/02/2026,-20.00,FITNESS CLUB");
+
+        // Then
+        (await ListSpendingAsync()).Should().BeEquivalentTo(new Dictionary<string, Money>(StringComparer.Ordinal)
+        {
+            ["Home"] = Money.FromDollars(40m),
+            ["Groceries"] = Money.FromDollars(20m),
+        });
+    }
+
+    [Fact]
+    public async Task Given_TheNewestVisitWasSplit_When_TheShopIsMoved_Then_ItIsListedWhereItMovedTo()
+    {
+        // Given
+        await SortFileAsync("01/02/2026,-10.00,ZYXW 12");
+        var account = (await ListAccountsAsync()).Single().Id;
+        var home = await CreateEnvelopeAsync("Home");
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Entries.SplitSpendingAsync(Household, account, new DateOnly(2026, 2, 5), "ZYXW", [new SplitPart(home, Money.FromDollars(1m)), new SplitPart(fun, Money.FromDollars(2m))], CancellationToken.None);
+
+        // When
+        await MoveShopAsync("ZYXW", "Pets");
+
+        // Then
+        (await ListShopsAsync()).Shops.Should().Equal(new ShopSpending("ZYXW", "Pets", 3, Money.FromDollars(13m)));
+    }
+
+    [Fact]
+    public async Task Given_AFileWithOnlyMoneyMovedToSavings_When_ItIsSentTwiceAtOnce_Then_ItCountsOnce()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 1000m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(500m), new DateOnly(2026, 2, 10), BillFrequency.Monthly, savings, CancellationToken.None);
+
+        // When
+        var reason = await AttemptAsync(() => SortFileTwiceAtOnceAsync("10/02/2026,-500.00,TO SAVINGS", everyday));
 
         // Then
         reason.Should().Be("Something else was saved at the same moment. Try again.");

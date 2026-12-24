@@ -24,9 +24,8 @@ public sealed class MoveShop(IEntryReader entries, ILedgerStore ledgers, TimePro
     public async Task ExecuteAsync(Guid householdId, string shop, string category, CancellationToken cancellationToken)
     {
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
-        // The parts of a split purchase were put where they are by hand.
         var visits = recorded
-            .Where(entry => entry is { EnvelopeId: not null, SplitId: null } && Shop.Of(entry.Description).Name.Equals(shop, StringComparison.Ordinal))
+            .Where(entry => entry.EnvelopeId is not null && Shop.Of(entry.Description).Name.Equals(shop, StringComparison.Ordinal))
             .Reverse()
             .ToList();
 
@@ -34,12 +33,9 @@ public sealed class MoveShop(IEntryReader entries, ILedgerStore ledgers, TimePro
             householdId,
             ledger =>
             {
-                var closed = ledger.Accounts.Where(account => account.IsClosed).Select(account => account.Id)
-                    .Concat(ledger.Envelopes.Where(envelope => envelope.IsArchived).Select(envelope => envelope.Id))
-                    .ToHashSet();
-                var canMove = visits.Where(entry => !closed.Contains(entry.AccountId) && !closed.Contains(entry.EnvelopeId!.Value)).ToList();
+                var moving = visits.Where(CanMove(ledger)).ToList();
 
-                if (canMove.Count == 0)
+                if (moving.Count == 0)
                 {
                     throw new RefusedException("Nothing was spent there that can still move.");
                 }
@@ -47,12 +43,26 @@ public sealed class MoveShop(IEntryReader entries, ILedgerStore ledgers, TimePro
                 var group = Shop.Categories.FirstOrDefault(each => each.Name.Equals(category, StringComparison.OrdinalIgnoreCase))?.Group ?? "";
                 var envelope = SortBankFile.EnvelopeFor(ledger, new Category(category, group, [], []), clock);
 
-                foreach (var entry in canMove.Where(entry => entry.EnvelopeId != envelope))
+                foreach (var entry in moving.Where(entry => entry.EnvelopeId != envelope))
                 {
                     Move(ledger, entry, envelope);
                 }
             },
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether an entry moves with its shop. The ones that don't say nothing about where the shop belongs now.
+    /// </summary>
+    /// <param name="ledger">The household's ledger.</param>
+    internal static Func<Entry, bool> CanMove(Ledger ledger)
+    {
+        var closed = ledger.Accounts.Where(account => account.IsClosed).Select(account => account.Id)
+            .Concat(ledger.Envelopes.Where(envelope => envelope.IsArchived).Select(envelope => envelope.Id))
+            .ToHashSet();
+
+        // The parts of a split purchase were put where they are by hand.
+        return entry => entry.SplitId is null && !closed.Contains(entry.AccountId) && !closed.Contains(entry.EnvelopeId!.Value);
     }
 
     private void Move(Ledger ledger, Entry entry, Guid envelopeId)

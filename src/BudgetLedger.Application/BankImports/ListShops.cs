@@ -16,12 +16,13 @@ public sealed class ListShops(IEntryReader entries, ILedgerStore ledgers)
         // The entries first, so that the ledger has every envelope they are in.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
         var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
+        var canMove = MoveShop.CanMove(ledger);
         var names = ledger.Envelopes.ToDictionary(envelope => envelope.Id, envelope => envelope.Name);
 
         var shops = recorded
             .Where(entry => entry.EnvelopeId is not null)
             .GroupBy(entry => Shop.Of(entry.Description).Name, StringComparer.Ordinal)
-            .Select(visits => new ShopSpending(visits.Key, names[visits.First().EnvelopeId!.Value], visits.Count(), Total(visits)))
+            .Select(visits => new ShopSpending(visits.Key, names[visits.OrderByDescending(canMove).First().EnvelopeId!.Value], visits.Count(), Total(visits)))
             .OrderByDescending(shop => shop.Category.Equals(Shop.NotSorted.Name, StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(shop => shop.Spent.Cents)
             .ToList();

@@ -13,6 +13,8 @@ namespace BudgetLedger.Application.BankImports;
 /// <param name="clock">Says what today is, and makes the IDs.</param>
 public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, TimeProvider clock)
 {
+    private static readonly DateOnly LongAgo = new(2000, 1, 1);
+
     /// <summary>
     /// Records every line that the account doesn't have yet or, if any is refused, none of them.
     /// </summary>
@@ -25,7 +27,7 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
     public async Task<SortedFile> ExecuteAsync(Guid householdId, Guid? accountId, string csv, bool? moneyOutIsPlus, CancellationToken cancellationToken)
     {
         var rows = BankFile.Read(csv, moneyOutIsPlus ?? false);
-        var known = MoneyIn(await ledgers.LoadAsync(householdId, cancellationToken));
+        var known = Balances(await ledgers.LoadAsync(householdId, cancellationToken));
         // shortcut: reads every entry; limit it to recent years if a household ever has too many.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
         var (firstDay, lastDay) = (rows.Min(row => row.Date), rows.Max(row => row.Date));
@@ -40,7 +42,7 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
             householdId,
             ledger =>
             {
-                if (MoneyIn(ledger) != known)
+                if (!Balances(ledger).SequenceEqual(known))
                 {
                     // The same file sent twice at once would otherwise count twice.
                     throw new RefusedException("Something else was saved at the same moment. Try again.");
@@ -53,30 +55,27 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
                 }
 
                 var account = accountId ?? OnlyAccount(ledger, firstDay);
-                var preview = PreviewImport.Preview(ledger, recorded, account, rows, clock);
-                var added = preview.Where(row => row.Status is ImportStatus.New && !IsOldLineWithNewDate(row)).ToList();
+                // This file shows every entry from its own days. One that is there on another day has a new date since.
+                var preview = PreviewImport.Preview(ledger, recorded, account, rows, clock, firstDay, lastDay);
+                var added = preview.Where(row => row is { Status: ImportStatus.New, SimilarOn: null }).ToList();
                 ImportCommand.Record(ledger, householdId, account, added.ConvertAll(row => Sort(ledger, row)), clock.Today());
 
                 sorted = sorted with
                 {
                     Added = added.Count,
-                    AlreadyThere = preview.Count(row => row.Status is ImportStatus.AlreadyThere || IsOldLineWithNewDate(row)),
+                    AlreadyThere = preview.Count(row => row.Status is ImportStatus.AlreadyThere || row.SimilarOn is not null),
                     TooEarly = preview.Count(row => row.Status is ImportStatus.BeforeOpening or ImportStatus.BeforeCorrection),
                 };
             },
             cancellationToken);
 
         return sorted;
-
-        // The account already has this line, but the bank has dated it a few days differently since. This file would
-        // show an entry from its own days on that day too, so if it doesn't, the date has changed.
-        bool IsOldLineWithNewDate(ImportPreviewRow row) => row.SimilarOn >= firstDay && row.SimilarOn <= lastDay;
     }
 
     /// <summary>Changes with every line, even when what came in and what went out are the same.</summary>
     /// <param name="ledger">The household's ledger.</param>
-    private (Money InAccounts, Money Unassigned) MoneyIn(Ledger ledger) =>
-        (ledger.InAccounts(clock.Today()), ledger.Unassigned(clock.Today()));
+    private List<Money> Balances(Ledger ledger) =>
+        [ledger.Unassigned(clock.Today()), .. ledger.Accounts.Select(account => ledger.AccountBalance(account.Id))];
 
     private Guid OnlyAccount(Ledger ledger, DateOnly firstDay)
     {
@@ -94,7 +93,8 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
 
         var id = clock.NewId();
         // The file doesn't say what was in the account before it. Its page has a button to match the bank.
-        ledger.OpenAccount(id, "Everyday", Money.Zero, firstDay, clock.Today());
+        // Opened long ago, so that an older file still fits.
+        ledger.OpenAccount(id, "Everyday", Money.Zero, firstDay < LongAgo ? firstDay : LongAgo, clock.Today());
 
         return id;
     }
