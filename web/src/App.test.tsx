@@ -848,6 +848,67 @@ describe('adding entries', () => {
     },
   };
 
+  function had(...descriptions: string[]) {
+    return descriptions.map((description, index) => ({
+      id: description + String(index),
+      kind: description === 'Fees' ? 'Correction' : 'Spending',
+      date: '2026-12-05',
+      amount: 1250,
+      description,
+      accountId: 'a2',
+      envelopeId: 'e1',
+    }));
+  }
+
+  it('Given entries from two months, When adding, Then the latest names are offered once each', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET entries/2026-12': had('Bus', '', 'Milk', 'Fees', 'Bus'),
+      'GET entries/2026-11': had('Milk', 'Rent', 'Gym', 'Film', 'Gas', 'Tea'),
+    });
+
+    // When
+    open('add');
+
+    // Then
+    expect(await rows()).toEqual(['Bus', 'Milk', 'Rent', 'Gym', 'Film', 'Gas']);
+  });
+
+  it('Given an entry from last month, When its name is chosen, Then the form starts from it with today’s date', async () => {
+    // Given
+    const [rent] = had('Rent');
+    serve({
+      ...answers,
+      'GET entries/2026-11': [{ ...rent, date: '2026-11-30' }],
+    });
+    open('add');
+
+    // When
+    fireEvent.click(await screen.findByRole('link', { name: 'Rent' }));
+    await screen.findByText('Add it again');
+    await screen.findByLabelText('Amount');
+
+    // Then
+    expect(
+      [...document.querySelectorAll('form input, form select')].map(
+        (field) => (field as HTMLInputElement).value,
+      ),
+    ).toEqual(['12.50', 'e1', 'a2', '2026-12-24', 'Rent']);
+  });
+
+  it('Given nothing was recorded, When adding, Then no names are offered', async () => {
+    // Given
+    serve(answers);
+
+    // When
+    open('add');
+    await screen.findByLabelText('Amount');
+
+    // Then
+    expect(screen.queryByText(/had before/)).not.toBeInTheDocument();
+  });
+
   it('Given spending, When saved, Then the envelope, account, amount and date are sent', async () => {
     // Given
     const sent = serve(answers);

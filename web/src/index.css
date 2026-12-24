@@ -357,6 +357,29 @@ button:disabled {
   accent-color: var(--brand);
 }
 
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.recent a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--card);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent li {
+  max-width: 100%;
+}
+
 .month {
   display: grid;
   grid-template-columns: 2.75rem 1fr 2.75rem;
