@@ -39,6 +39,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
         ReopenAccount = 14,
         ArchiveEnvelope = 15,
         RestoreEnvelope = 16,
+        CoverOverspending = 17,
     }
 
     [Fact]
@@ -170,6 +171,9 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 break;
             case ActionKind.PayBill:
                 ledger.PayBill(entryId, RentBill, ledger.Bills.Single().Due, action.Amount, date, Today);
+                break;
+            case ActionKind.CoverOverspending:
+                ledger.CoverOverspending(date, Today);
                 break;
             default:
                 PutAwayOrBringBack(action.Kind, ledger, account, envelope);

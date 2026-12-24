@@ -333,6 +333,20 @@ public sealed class Ledger
         AssignEach(amounts, month, today);
     }
 
+    /// <summary>Puts enough in every overspent envelope to bring it back to $0.</summary>
+    /// <param name="month">Any day in the month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void CoverOverspending(DateOnly month, DateOnly today)
+    {
+        var amounts = Envelopes
+            .Select(envelope => (envelope.Id, Amount: Money.Zero - EnvelopeBalance(envelope.Id, month)))
+            .Where(overspent => overspent.Amount.Cents > 0)
+            .ToList();
+        RefuseWhen(amounts.Count == 0, "Nothing is overspent.");
+
+        AssignEach(amounts, month, today);
+    }
+
     public void TakeBack(Guid envelopeId, DateOnly month, Money amount, DateOnly today)
     {
         CheckBudgeting(month, amount, today);

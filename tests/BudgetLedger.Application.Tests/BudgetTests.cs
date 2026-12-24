@@ -108,6 +108,21 @@ public sealed class BudgetTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_AnOverspentEnvelope_When_ItIsCovered_Then_WhatWasMissingIsSaved()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 100m);
+        var groceries = await CreateEnvelopeAsync("Groceries");
+        await Entries.RecordSpendingAsync(Household, account, groceries, new Money(900), February, "Shop", null, CancellationToken.None);
+
+        // When
+        await Budgets.CoverOverspendingAsync(Household, February, CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(new MoneyAssigned(groceries, February, new Money(900)));
+    }
+
+    [Fact]
     public async Task Given_LeftoversFromJanuary_When_FebruaryIsRead_Then_EveryColumnAddsUp()
     {
         // Given

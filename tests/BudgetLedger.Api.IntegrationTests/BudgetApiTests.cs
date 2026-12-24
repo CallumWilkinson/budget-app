@@ -314,6 +314,23 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AnOverspentEnvelope_When_OverspendingIsCovered_Then_ItHoldsNothing()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 20_00, date = "2026-01-10", description = "Shop" });
+
+        // When
+        await DoAsync(browser, "budget/2026-01/cover-overspending", new { });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Should().BeEquivalentTo(
+            new BudgetRow(80_00, 80_00, [new EnvelopeRow("Groceries", 0, 20_00, 20_00, 0, 0)]));
+    }
+
+    [Fact]
     public async Task Given_AFilledMonth_When_TheNextGetsTheSame_Then_ItsEnvelopesAreFilled()
     {
         // Given
