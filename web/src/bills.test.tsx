@@ -358,16 +358,115 @@ describe('bills', () => {
     ).toHaveAttribute('href', '#/bills');
   });
 
+  function withLeft(home: number, fun: number) {
+    const envelope = { carriedOver: 0, assigned: 0, spent: 0, needs: 0 };
+
+    return {
+      ...budget,
+      envelopes: [
+        { ...envelope, id: 'e1', name: 'Home', group: '', left: home },
+        { ...envelope, id: 'e2', name: 'Fun', group: '', left: fun },
+      ],
+    };
+  }
+
+  it('Given an envelope with less than its bills still cost, When the budget opens, Then it says how much more it needs', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET budget/2026-12': withLeft(100000, 0),
+      'GET bills': [rent, internet],
+    });
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(await screen.findByText(/ more for /)).toHaveTextContent(
+      'Home needs $279.50 more for this month’s bills',
+    );
+  });
+
+  it('Given an envelope with just enough for its bills, When the budget opens, Then nothing more is needed', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET budget/2026-12': withLeft(127950, -500),
+      'GET bills': [rent, internet],
+    });
+
+    // When
+    open('budget/2026-12');
+    await screen.findByText(/^Due by/);
+
+    // Then
+    expect(screen.queryByText(/ more for /)).toBeNull();
+  });
+
+  it('Given an archived envelope that still has a bill, When the budget opens, Then it asks for no money, because it can’t get any', async () => {
+    // Given
+    const { envelopes } = withLeft(0, 0);
+    serve({
+      ...answers,
+      'GET budget/2026-12': {
+        ...budget,
+        envelopes: envelopes.map((each) => ({ ...each, isArchived: true })),
+      },
+      'GET bills': [internet],
+    });
+
+    // When
+    open('budget/2026-12');
+    await screen.findByText(/^Due by/);
+
+    // Then
+    expect(screen.queryByText(/ more for /)).toBeNull();
+  });
+
+  it('Given an overspent envelope, When it has a bill, Then what it needs makes up for both', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET budget/2026-12': withLeft(-1000, 0),
+      'GET bills': [internet],
+    });
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(await screen.findByText(/ more for /)).toHaveTextContent('$89.50');
+  });
+
+  it('Given an envelope that needs more for its bills, When that is tapped, Then it leads to the envelope this month', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET budget/2026-12': withLeft(0, 0),
+      'GET bills': [internet],
+    });
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(await screen.findByText(/ more for /)).toHaveAttribute(
+      'href',
+      '#/envelope/e1/2026-12',
+    );
+  });
+
   it('Given only later bills, When the budget opens, Then nothing is said about them', async () => {
     // Given
     serve({
       ...answers,
+      'GET budget/2026-12': withLeft(0, 0),
       'GET bills': [{ ...internet, due: '2027-01-01' }],
     });
 
     // When
     open('budget/2026-12');
-    await screen.findByText('ready to assign');
+    await screen.findByText(/ more for /);
 
     // Then
     expect(screen.queryByText(/^Due by/)).toBeNull();
