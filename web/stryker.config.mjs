@@ -7,9 +7,11 @@ const [part, parts] = (process.env.WEB_MUTATION_PART ?? '0/1')
   .split('/')
   .map(Number);
 // Dealt out from the largest file to the smallest, so that the parts take about as long as each other.
+// Only plain names, because the patterns below would read a name like "[id].tsx" as other files too.
 const files = globSync('src/**/*.{ts,tsx}', {
-  exclude: ['src/**/*.test.{ts,tsx}'],
+  exclude: ['src/**/*.test.{ts,tsx}', 'src/test-setup.ts', 'src/main.tsx'],
 })
+  .filter((file) => /^[\w./-]+$/.test(file))
   .sort()
   .sort((a, b) => statSync(b).size - statSync(a).size);
 const otherParts = files.filter((_, index) => index % parts !== part);
@@ -24,7 +26,7 @@ export default {
     '!src/**/*.test.{ts,tsx}',
     '!src/test-setup.ts',
     '!src/main.tsx',
-    // Leaving out the other parts' files means that a file this list misses is mutated in every part, not in none.
+    // Leaving out the other parts' files means that a file missing from the list is mutated in every part, not in none.
     ...otherParts.map((file) => `!${file}`),
   ],
   reporters: ['progress', 'clear-text', 'html'],
