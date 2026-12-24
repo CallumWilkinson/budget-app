@@ -123,6 +123,49 @@ public sealed class ReportTests : ApplicationTestBase
         (report.Income, report.Spent).Should().Be((Money.FromDollars(105m), Money.FromDollars(10m)));
     }
 
+    [Fact]
+    public async Task Given_TwoYearsOfSpending_When_AYearIsReported_Then_EachEnvelopeComparesItWithTheYearBefore()
+    {
+        // Given
+        var account = await Accounts.OpenAsync(Household, "Everyday", Money.FromDollars(500m), new DateOnly(2024, 1, 1), CancellationToken.None);
+        var food = await CreateEnvelopeAsync("Food");
+        var fun = await CreateEnvelopeAsync("Fun");
+        await SpendAsync(account, food, 1m, new DateOnly(2024, 2, 29));
+        await SpendAsync(account, food, 2m, new DateOnly(2024, 3, 1));
+        await SpendAsync(account, food, 4m, new DateOnly(2025, 2, 28));
+        await SpendAsync(account, food, 8m, new DateOnly(2025, 3, 1));
+        await SpendAsync(account, fun, 16m, new DateOnly(2026, 2, 28));
+        await SpendAsync(account, food, 32m, FirstOfMarch);
+
+        // When
+        var report = await GetYearReportAsync(February);
+
+        // Then
+        report.Envelopes.Should().Equal(
+            new EnvelopeSpending(fun, "Fun", Money.FromDollars(16m), Money.Zero),
+            new EnvelopeSpending(food, "Food", Money.FromDollars(8m), Money.FromDollars(6m)));
+    }
+
+    [Fact]
+    public async Task Given_PayInAndAroundAYear_When_ItIsReported_Then_OnlyThatYearsPayAndSpendingCount()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 500m);
+        var food = await CreateEnvelopeAsync("Food");
+        await SpendAsync(account, food, 10m, OpeningDay);
+        await SpendAsync(account, food, 5m, February);
+        var first = NewEntry(account, EntryKind.Income, 1_00, new DateOnly(2025, 3, 1));
+        var last = NewEntry(account, EntryKind.Income, 2_00, new DateOnly(2026, 2, 28));
+        var tooEarly = NewEntry(account, EntryKind.Income, 4_00, new DateOnly(2025, 2, 28));
+        var tooLate = NewEntry(account, EntryKind.Income, 8_00, FirstOfMarch);
+
+        // When
+        var report = await GetYearReportAsync(February, first, last, tooEarly, tooLate);
+
+        // Then
+        (report.Income, report.Spent).Should().Be((Money.FromDollars(3m), Money.FromDollars(15m)));
+    }
+
     [Theory]
     [InlineData("2026-01-15", "2026-01-15T13:00:00Z")]
     [InlineData("2025-07-15", "2025-07-15T14:00:00Z")]

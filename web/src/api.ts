@@ -88,18 +88,23 @@ export interface MonthTotal {
   total: number;
 }
 
-export interface SpendingReport {
+/** What came in and went out in twelve months. */
+export interface YearReport {
   income: number;
   spent: number;
-  months: MonthTotal[];
-  /** What was in all accounts at the end of each of those months. */
-  balances: MonthTotal[];
   envelopes: {
     id: string;
     name: string;
     spent: number;
-    spentMonthBefore: number;
+    /** In the twelve months, or the one month, before. */
+    spentBefore: number;
   }[];
+}
+
+export interface SpendingReport extends YearReport {
+  months: MonthTotal[];
+  /** What was in all accounts at the end of each of those months. */
+  balances: MonthTotal[];
 }
 
 export interface Change {
