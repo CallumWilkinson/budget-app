@@ -172,6 +172,72 @@ describe('spending report', () => {
     expect(screen.queryByText(/^You usually/)).toBeNull();
   });
 
+  it('Given a month of entries, When it is reported, Then the five things that cost the most show, less refunds', async () => {
+    // Given
+    const entry = (
+      description: string,
+      amount: number,
+      kind = 'Spending',
+      index = 0,
+    ) => ({ id: description + String(index), kind, description, amount });
+    serve({
+      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET entries/2026-12': [
+        entry('Coles 0412', 5000),
+        entry('COLES-0398', 2500),
+        entry('Coles', 500, 'Refund'),
+        entry('Fuel', 6000),
+        entry('Rent', 200000),
+        entry('Pay', 900000, 'Income'),
+        entry('To savings', 900000, 'Transfer'),
+        entry('', 900000),
+        entry('0412', 900000),
+        entry('Shoes', 900),
+        entry('Shoes', 900, 'Refund'),
+        entry('Tea Shop', 4000),
+        entry('Teas Hop', 3500),
+        entry('7-Eleven', 3000),
+        entry('Tea', 100),
+      ],
+    });
+
+    // When
+    open('spending/2026-12');
+    const heading = await screen.findByText('Most spent on');
+
+    // Then
+    expect(
+      [...(heading.parentElement?.querySelectorAll('a') ?? [])].map((each) => [
+        each.textContent,
+        each.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Rent$2,000.001 entry', '#/find/Rent'],
+      ['Coles 0412$70.003 entries', '#/find/Coles'],
+      ['Fuel$60.001 entry', '#/find/Fuel'],
+      ['Tea Shop$40.001 entry', '#/find/Shop'],
+      ['Teas Hop$35.001 entry', '#/find/Teas'],
+    ]);
+  });
+
+  it('Given more refunded than spent on something, When the month is reported, Then it isn’t listed', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET entries/2026-12': [
+        { id: 'r', kind: 'Refund', description: 'Shoes', amount: 900 },
+        { id: 's', kind: 'Spending', description: 'Tea', amount: 100 },
+      ],
+    });
+
+    // When
+    open('spending/2026-12');
+    const heading = await screen.findByText('Most spent on');
+
+    // Then
+    expect(heading.nextSibling).toHaveTextContent(/^Tea\$1\.001 entry$/);
+  });
+
   it('Given spending from an envelope, When it opens, Then each month links to its own page', async () => {
     // Given
     serve({
