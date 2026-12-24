@@ -22,6 +22,7 @@ export interface Envelope {
   /** What it is shown under, or '' for no group. */
   group: string;
   note: string;
+  isPinned: boolean;
   isArchived: boolean;
 }
 

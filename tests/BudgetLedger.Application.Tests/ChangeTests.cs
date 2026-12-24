@@ -31,6 +31,8 @@ public sealed class ChangeTests : ApplicationTestBase
         (new EnvelopeGrouped(Fun, "Treats"), "Put Fun in the group Treats"),
         (new EnvelopeNoted(Fun, "Cinema on Tuesdays"), "Wrote a note on Fun: Cinema on Tuesdays"),
         (new EnvelopeNoted(Fun, ""), "Removed the note on Fun"),
+        (new EnvelopePinned(Fun, true), "Pinned Fun to the top"),
+        (new EnvelopePinned(Fun, false), "Unpinned Fun"),
         (new EnvelopeGrouped(Fun, ""), "Took Fun out of its group"),
         (new EnvelopeGoalSet(Fun, TwentyDollars), "Set a goal for Fun: $20.00 every month"),
         (new EnvelopeGoalSet(Fun, TwentyDollars, February), "Set a goal for Fun: $20.00 by the end of February 2026"),

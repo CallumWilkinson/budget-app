@@ -101,6 +101,21 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_TwoEnvelopes_When_TheSecondIsPinned_Then_ItComesFirst()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await CreateEnvelopeAsync(browser, "Fun");
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+
+        // When
+        await PinAsync(browser, groceries);
+
+        // Then
+        (await GetAsync<PinnedBudgetRow>(browser, "budget/2026-01")).Envelopes.Should().Equal(new PinnedRow("Groceries", true), new PinnedRow("Fun", false));
+    }
+
+    [Fact]
     public async Task Given_TwoEnvelopes_When_TheyAreGrouped_Then_BothShowTheSameGroup()
     {
         // Given
@@ -413,6 +428,10 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     private sealed record NotedBudgetRow(NotedRow[] Envelopes);
 
     private sealed record NotedRow(string Name, string Note);
+
+    private sealed record PinnedBudgetRow(PinnedRow[] Envelopes);
+
+    private sealed record PinnedRow(string Name, bool IsPinned);
 
     private sealed record GroupedBudgetRow(GroupedRow[] Envelopes);
 
