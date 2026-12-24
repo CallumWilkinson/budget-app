@@ -58,6 +58,22 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_TwoEnvelopes_When_TheyAreGrouped_Then_BothShowTheSameGroup()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+
+        // When
+        await GroupAsync(browser, fun, "Day to day");
+        await GroupAsync(browser, groceries, "day to day");
+
+        // Then
+        (await GetAsync<GroupedBudgetRow>(browser, "budget/2026-01")).Envelopes.Should().Equal(new GroupedRow("Fun", "Day to day"), new GroupedRow("Groceries", "Day to day"));
+    }
+
+    [Fact]
     public async Task Given_TooLittleMoney_When_MoreIsAssigned_Then_TheAnswerSaysWhy()
     {
         // Given
@@ -212,6 +228,23 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AGoal_When_TheMonthIsFilled_Then_TheEnvelopeHasThatMuch()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await SetGoalAsync(browser, groceries, 30_00);
+
+        // When
+        await DoAsync(browser, "budget/2026-01/goals", new { });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Should().BeEquivalentTo(
+            new BudgetRow(70_00, 70_00, [new EnvelopeRow("Groceries", 0, 30_00, 0, 30_00, 30_00)]));
+    }
+
+    [Fact]
     public async Task Given_AFilledMonth_When_TheNextGetsTheSame_Then_ItsEnvelopesAreFilled()
     {
         // Given
@@ -226,4 +259,8 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
         // Then
         (await GetAsync<BudgetRow>(browser, "budget/2026-02")).Unassigned.Should().Be(40_00);
     }
+
+    private sealed record GroupedBudgetRow(GroupedRow[] Envelopes);
+
+    private sealed record GroupedRow(string Name, string Group);
 }

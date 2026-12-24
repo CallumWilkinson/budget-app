@@ -1,11 +1,12 @@
 import { ActionForm } from './ActionForm';
-import { send, type Budget, type Envelope } from './api';
+import { send, type Budget, type Envelope, type MonthSpending } from './api';
 import { Choice } from './Choice';
 import { monthName } from './dates';
 import { MonthEntries } from './EntryList';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseCents } from './money';
+import { MonthBars } from './MonthBars';
 import { goTo } from './route';
 
 interface Props {
@@ -24,7 +25,12 @@ export function EnvelopePage({ id, month }: Props) {
           const envelope = budget.envelopes.find((each) => each.id === id);
 
           return envelope ? (
-            <Details month={month} budget={budget} envelope={envelope} />
+            <Details
+              key={`${id} ${month}`}
+              month={month}
+              budget={budget}
+              envelope={envelope}
+            />
           ) : (
             <p>This envelope isn’t in use this month.</p>
           );
@@ -46,6 +52,8 @@ function Details({
   const others = budget.envelopes.filter(
     (each) => each.id !== envelope.id && !each.isArchived,
   );
+  const groups = new Set(budget.envelopes.map((each) => each.group));
+  groups.delete('');
 
   return (
     <>
@@ -110,7 +118,32 @@ function Details({
             </ActionForm>
           </section>
           <details>
-            <summary>Rename or archive</summary>
+            <summary>
+              {envelope.goal > 0
+                ? `Goal: ${formatMoney(envelope.goal)} every month`
+                : 'Set a monthly goal'}
+            </summary>
+            <ActionForm
+              button="Save goal"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/goal`,
+                  { goal: parseCents(read('amount')) },
+                  'PUT',
+                )
+              }
+            >
+              <MoneyField
+                key={envelope.goal}
+                label="Put in every month, or 0 for no goal"
+                defaultValue={
+                  envelope.goal > 0 ? (envelope.goal / 100).toFixed(2) : ''
+                }
+              />
+            </ActionForm>
+          </details>
+          <details>
+            <summary>Rename, group or archive</summary>
             <ActionForm
               button="Rename"
               action={(read) =>
@@ -129,6 +162,32 @@ function Details({
                 defaultValue={envelope.name}
               />
             </ActionForm>
+            <ActionForm
+              button="Save group"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/group`,
+                  { name: read('group') },
+                  'PUT',
+                )
+              }
+            >
+              <Field
+                key={envelope.group}
+                label="Group, such as Home, or blank for none"
+                name="group"
+                maxLength={100}
+                defaultValue={envelope.group}
+                required={false}
+                list="groups"
+                autoComplete="off"
+              />
+              <datalist id="groups">
+                {[...groups].map((group) => (
+                  <option key={group} value={group} />
+                ))}
+              </datalist>
+            </ActionForm>
             <p>
               You can archive an envelope when it holds $0. Its history stays.
             </p>
@@ -142,6 +201,13 @@ function Details({
           </details>
         </>
       )}
+      <Load<MonthSpending[]> path={`spending/${month}/${envelope.id}`}>
+        {(months) =>
+          months.some(({ spent }) => spent !== 0) && (
+            <MonthBars page={`envelope/${envelope.id}`} months={months} />
+          )
+        }
+      </Load>
       <h2>In {monthName(month)}</h2>
       <MonthEntries
         month={month}

@@ -1,6 +1,7 @@
 import { ActionForm } from './ActionForm';
+import { BillsDue } from './BillsDue';
 import { send, type Account, type Budget, type Envelope } from './api';
-import { monthName } from './dates';
+import { monthName, thisMonth } from './dates';
 import { Field } from './Field';
 import { Load } from './Load';
 import { formatMoney } from './money';
@@ -41,10 +42,20 @@ export function BudgetPage({ month }: { month: string }) {
 }
 
 function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
+  // A goal that an old month missed doesn't need money any more.
+  const hasGoals = month >= thisMonth() && budget.neededForGoals > 0;
+
   return (
     <>
       <ReadyToAssign budget={budget} />
-      {budget.sameAsLastMonth > 0 && (
+      {month === thisMonth() && <BillsDue />}
+      {hasGoals && (
+        <ActionForm
+          button={`Assign ${formatMoney(budget.neededForGoals)} to reach every goal`}
+          action={() => send(`budget/${month}/goals`)}
+        />
+      )}
+      {budget.sameAsLastMonth > 0 && !hasGoals && (
         <ActionForm
           button={`Assign ${formatMoney(budget.sameAsLastMonth)}, the same as last month`}
           action={() => send(`budget/${month}/same-as-last-month`)}
@@ -56,13 +67,30 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           rent. Create your first one.
         </p>
       )}
-      <ul className="rows">
-        {budget.envelopes.map((envelope) => (
-          <li key={envelope.id}>
-            <EnvelopeRow month={month} envelope={envelope} />
-          </li>
-        ))}
-      </ul>
+      {groupNames(budget.envelopes).map((group, _, all) => {
+        const envelopes = budget.envelopes.filter(
+          (each) => each.group === group,
+        );
+
+        return (
+          <section key={group} className="group">
+            {(group || all.length > 1) && (
+              <GroupHeading name={group} envelopes={envelopes} />
+            )}
+            <ul className="rows">
+              {envelopes.map((envelope) => (
+                <li key={envelope.id}>
+                  <EnvelopeRow
+                    month={month}
+                    envelope={envelope}
+                    needs={hasGoals ? envelope.needs : 0}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
       <details open={budget.envelopes.length === 0}>
         <summary>New envelope</summary>
         <ActionForm
@@ -73,6 +101,7 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
         </ActionForm>
       </details>
       <div className="more">
+        <a href="#/bills">Regular bills</a>
         <a href={`#/spending/${month}`}>Where the money went</a>
         <a href="#/history">Look back to a date</a>
       </div>
@@ -100,15 +129,46 @@ function ReadyToAssign({ budget }: { budget: Budget }) {
   );
 }
 
+/** Every group in use, by name, with '' last for the envelopes that are in none. */
+function groupNames(envelopes: Envelope[]): string[] {
+  const names = new Set(envelopes.map((each) => each.group));
+
+  return [...names].sort((a, b) =>
+    a && b ? a.localeCompare(b) : b.length - a.length,
+  );
+}
+
+function GroupHeading({
+  name,
+  envelopes,
+}: {
+  name: string;
+  envelopes: Envelope[];
+}) {
+  const left = envelopes.reduce((total, each) => total + each.left, 0);
+
+  return (
+    <h2>
+      <span>{name || 'Other'}</span> <span>{formatMoney(left)}</span>
+    </h2>
+  );
+}
+
 function EnvelopeRow({
   month,
   envelope,
+  needs,
 }: {
   month: string;
   envelope: Envelope;
+  needs: number;
 }) {
   const available = envelope.carriedOver + envelope.assigned;
   const isOverspent = envelope.left < 0;
+  const notes = [
+    ...(isOverspent ? ['Overspent'] : []),
+    ...(needs > 0 ? [`${formatMoney(needs)} to go`] : []),
+  ];
 
   return (
     <a
@@ -126,7 +186,7 @@ function EnvelopeRow({
         {formatMoney(envelope.spent)} spent
         {available > 0 && ` of ${formatMoney(available)}`}
       </small>
-      {isOverspent && <small>Overspent</small>}
+      {notes.length > 0 && <small>{notes.join(' · ')}</small>}
     </a>
   );
 }

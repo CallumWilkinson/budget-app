@@ -17,6 +17,61 @@ public sealed class EnvelopeTests : LedgerTestBase
         ledger.Envelopes.Should().Equal(new Envelope(Groceries, "Groceries"));
     }
 
+    [Theory]
+    [InlineData(" Home ", "Home")]
+    [InlineData("day TO day", "Day to day")]
+    [InlineData(" ", "")]
+    public void Given_AGroup_When_AnotherEnvelopeIsGrouped_Then_TheSameGroupIsUsedHoweverItIsTyped(string typed, string expected)
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeGrouped(Groceries, "Day to day"), Created(Fun)]);
+
+        // When
+        ledger.GroupEnvelope(Fun, typed);
+
+        // Then
+        ledger.NewEvents.Should().Equal(new EnvelopeGrouped(Fun, expected));
+    }
+
+    [Fact]
+    public void Given_AnEnvelopeAloneInItsGroup_When_OnlyTheCapitalsChange_Then_TheGroupHasTheNewOnes()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeGrouped(Groceries, "home")]);
+
+        // When
+        ledger.GroupEnvelope(Groceries, "Home");
+
+        // Then
+        ledger.Envelopes.Should().Equal(new Envelope(Groceries, "Groceries", Group: "Home"));
+    }
+
+    [Fact]
+    public void Given_ALongGroupName_When_AnEnvelopeIsGrouped_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries)]);
+
+        // When
+        var group = () => ledger.GroupEnvelope(Groceries, new string('a', 101));
+
+        // Then
+        group.Should().Throw<RefusedException>().WithMessage("The name can't be longer than 100 characters.");
+    }
+
+    [Fact]
+    public void Given_AnArchivedEnvelope_When_ItIsGrouped_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries)]);
+
+        // When
+        var group = () => ledger.GroupEnvelope(Groceries, "Home");
+
+        // Then
+        group.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
+    }
+
     [Fact]
     public void Given_ABlankName_When_EnvelopeIsCreated_Then_ItIsRefused()
     {

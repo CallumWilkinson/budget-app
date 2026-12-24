@@ -14,23 +14,26 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
 
     internal static MonthBudget From(Ledger ledger, DateOnly month)
     {
+        var needed = ledger.NeededForGoals(month).ToDictionary(each => each.EnvelopeId, each => each.Amount);
         var envelopes = ledger.Envelopes
-            .Select(envelope => Describe(ledger, envelope, month))
+            .Select(envelope => Describe(ledger, envelope, month, needed.GetValueOrDefault(envelope.Id)))
             .Where(envelope => !envelope.IsArchived || HasAnyMoney(envelope))
             .ToList();
 
-        var sameAsLastMonth = ledger.SameAsLastMonth(month).Aggregate(Money.Zero, (total, last) => total + last.Amount);
+        var sameAsLastMonth = Total(ledger.SameAsLastMonth(month).Select(last => last.Amount));
 
-        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, envelopes);
+        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes);
     }
 
-    private static EnvelopeBudget Describe(Ledger ledger, Envelope envelope, DateOnly month)
+    private static Money Total(IEnumerable<Money> amounts) => amounts.Aggregate(Money.Zero, (total, amount) => total + amount);
+
+    private static EnvelopeBudget Describe(Ledger ledger, Envelope envelope, DateOnly month, Money needs)
     {
         var assigned = ledger.Assigned(envelope.Id, month);
         var spent = ledger.Spent(envelope.Id, month);
         var left = ledger.EnvelopeBalance(envelope.Id, month);
 
-        return new EnvelopeBudget(envelope.Id, envelope.Name, left - assigned + spent, assigned, spent, left, ledger.CanTakeFrom(envelope.Id, month), envelope.IsArchived);
+        return new EnvelopeBudget(envelope.Id, envelope.Name, left - assigned + spent, assigned, spent, left, ledger.CanTakeFrom(envelope.Id, month), envelope.IsArchived, envelope.Goal, needs, envelope.Group);
     }
 
     private static bool HasAnyMoney(EnvelopeBudget envelope) =>

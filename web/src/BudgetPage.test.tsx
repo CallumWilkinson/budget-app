@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { fill, open, press, rows, saved, serve } from './test-setup';
 
 const groceries = {
@@ -9,6 +9,9 @@ const groceries = {
   spent: 2550,
   left: 3450,
   canTake: 3450,
+  goal: 0,
+  needs: 0,
+  group: '',
   isArchived: false,
 };
 const fun = {
@@ -30,6 +33,7 @@ function budget(changes: object) {
       unassigned: 10000,
       canAssign: 10000,
       sameAsLastMonth: 0,
+      neededForGoals: 0,
       envelopes: [groceries, fun, old],
       ...changes,
     },
@@ -88,6 +92,76 @@ describe('the month’s budget', () => {
     expect(
       screen.queryByRole('button', { name: /last month/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('Given goals not reached yet, When they are filled, Then that is sent', async () => {
+    // Given
+    const sent = serve(budget({ neededForGoals: 1500, sameAsLastMonth: 6000 }));
+    open('budget/2026-12');
+
+    // When
+    await press('Assign $15.00 to reach every goal');
+
+    // Then
+    expect((await saved(sent)).map(({ path }) => path)).toEqual([
+      'budget/2026-12/goals',
+    ]);
+  });
+
+  it('Given goals not reached yet, When the budget opens, Then goals are the only way offered to fill it', async () => {
+    // Given
+    serve(budget({ neededForGoals: 1500, sameAsLastMonth: 6000 }));
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Assign/ })
+        .map((button) => button.textContent),
+    ).toEqual(['Assign $15.00 to reach every goal']);
+  });
+
+  it('Given goals not reached yet, When the budget opens, Then each envelope says what is missing', async () => {
+    // Given
+    serve(
+      budget({
+        neededForGoals: 1500,
+        envelopes: [
+          { ...groceries, needs: 1000 },
+          { ...fun, needs: 500 },
+          { ...groceries, id: 'e4', name: 'Rent' },
+        ],
+      }),
+    );
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(await rows()).toEqual([
+      'Groceries$34.50$25.50 spent of $60.00$10.00 to go',
+      'Fun-$30.00$40.00 spent of $10.00Overspent · $5.00 to go',
+      'Rent$34.50$25.50 spent of $60.00',
+    ]);
+  });
+
+  it('Given an old month that missed a goal, When it opens, Then nothing asks for money', async () => {
+    // Given
+    const missed = budget({
+      neededForGoals: 1000,
+      envelopes: [{ ...groceries, needs: 1000 }],
+    });
+    serve({ ...missed, 'GET budget/2026-11': missed['GET budget/2026-12'] });
+
+    // When
+    open('budget/2026-11');
+    await rows();
+
+    // Then
+    expect(screen.queryByText(/goal|to go/)).not.toBeInTheDocument();
   });
 
   it('Given envelopes, When the budget opens, Then each shows what is left and overspending stands out', async () => {
@@ -275,6 +349,149 @@ describe('one envelope', () => {
         (row) => row.firstChild?.textContent,
       ),
     ).toEqual(['Milk']);
+  });
+
+  it('Given an envelope without a goal, When one is set, Then it is sent', async () => {
+    // Given
+    const sent = serve(budget({}));
+    open('envelope/e1/2026-12');
+    fireEvent.click(await screen.findByText('Set a monthly goal'));
+
+    // When
+    await fill('Put in every month, or 0 for no goal', '600');
+    fireEvent.click(await screen.findByText('Save goal'));
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'envelopes/e1/goal', body: { goal: 60000 } },
+    ]);
+  });
+
+  it('Given an envelope without a goal, When it opens, Then the box is empty, ready to type in', async () => {
+    // Given
+    serve(budget({}));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(
+      await screen.findByLabelText('Put in every month, or 0 for no goal'),
+    ).toHaveValue('');
+  });
+
+  it('Given groups, When the budget opens, Then each has its total and the envelopes in none come last', async () => {
+    // Given
+    serve(
+      budget({
+        envelopes: [
+          { ...fun, name: 'Cinema' },
+          { ...groceries, id: 'e4', name: 'Food', group: 'Home' },
+          { ...groceries, id: 'e5', name: 'Gifts', group: 'Family' },
+          { ...groceries, id: 'e6', name: 'Rent', group: 'Home' },
+        ],
+      }),
+    );
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(
+      [...document.querySelectorAll('h2, .row > span')].map(
+        (each) => each.textContent,
+      ),
+    ).toEqual([
+      'Family $34.50',
+      'Gifts',
+      'Home $69.00',
+      'Food',
+      'Rent',
+      'Other -$30.00',
+      'Cinema',
+    ]);
+  });
+
+  it('Given every envelope in one group, When the budget opens, Then the group still shows', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...groceries, group: 'Home' }] }));
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(
+      await screen.findByRole('heading', { name: 'Home $34.50' }),
+    ).toBeVisible();
+  });
+
+  it('Given no groups, When the budget opens, Then there are no group headings', async () => {
+    // Given
+    serve(budget({}));
+
+    // When
+    open('budget/2026-12');
+    await rows();
+
+    // Then
+    expect(screen.queryAllByRole('heading', { level: 2 })).toEqual([]);
+  });
+
+  it('Given a group, When it is typed for another envelope, Then it is sent', async () => {
+    // Given
+    const sent = serve(budget({ envelopes: [groceries] }));
+    open('envelope/e1/2026-12');
+
+    // When
+    await fill('Group, such as Home, or blank for none', 'Home');
+    await press('Save group');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      { method: 'PUT', path: 'envelopes/e1/group', body: { name: 'Home' } },
+    ]);
+  });
+
+  it('Given groups, When an envelope opens, Then its own is filled in and the others are suggested once', async () => {
+    // Given
+    serve(
+      budget({
+        envelopes: [
+          { ...groceries, group: 'Home' },
+          { ...fun, group: 'Home' },
+          { ...old, group: 'Family' },
+          { ...fun, id: 'e4' },
+        ],
+      }),
+    );
+
+    // When
+    open('envelope/e1/2026-12');
+    const box = await screen.findByLabelText<HTMLInputElement>(
+      'Group, such as Home, or blank for none',
+    );
+
+    // Then
+    expect([
+      box.value,
+      ...[...(box.list?.options ?? [])].map((option) => option.value),
+    ]).toEqual(['Home', 'Home', 'Family']);
+  });
+
+  it('Given an envelope with a goal, When it opens, Then the goal shows and can be changed', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...groceries, goal: 60050 }] }));
+
+    // When
+    open('envelope/e1/2026-12');
+    const heading = await screen.findByText(/^Goal/);
+
+    // Then
+    expect([
+      heading.textContent,
+      heading.parentElement?.querySelector('input')?.value,
+    ]).toEqual(['Goal: $600.50 every month', '600.50']);
   });
 
   it('Given unassigned money, When some is put in, Then the amount is sent for that month', async () => {

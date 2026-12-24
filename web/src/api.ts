@@ -13,6 +13,12 @@ export interface Envelope {
   spent: number;
   left: number;
   canTake: number;
+  /** What to put in every month, or 0 for no goal. */
+  goal: number;
+  /** What is still missing this month. */
+  needs: number;
+  /** What it is shown under, or '' for no group. */
+  group: string;
   isArchived: boolean;
 }
 
@@ -21,6 +27,7 @@ export interface Budget {
   canAssign: number;
   /** What it takes to give each envelope with nothing yet the same as last month. */
   sameAsLastMonth: number;
+  neededForGoals: number;
   envelopes: Envelope[];
 }
 
@@ -41,6 +48,24 @@ export interface Entry {
   envelopeId: string | null;
 }
 
+export const frequencies = {
+  Weekly: 'Every week',
+  Fortnightly: 'Every two weeks',
+  Monthly: 'Every month',
+  Quarterly: 'Every three months',
+  Yearly: 'Every year',
+};
+
+export interface Bill {
+  id: string;
+  name: string;
+  amount: number;
+  due: string;
+  every: keyof typeof frequencies;
+  account: string;
+  envelope: string;
+}
+
 export interface BankRow {
   id: string;
   date: string;
@@ -50,8 +75,15 @@ export interface BankRow {
   envelopeId: string | null;
 }
 
+export interface MonthSpending {
+  month: string;
+  spent: number;
+}
+
 export interface SpendingReport {
-  months: { month: string; spent: number }[];
+  income: number;
+  spent: number;
+  months: MonthSpending[];
   envelopes: {
     id: string;
     name: string;

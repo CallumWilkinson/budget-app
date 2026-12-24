@@ -1,5 +1,6 @@
 using BudgetLedger.Application.Accounts;
 using BudgetLedger.Application.BankImports;
+using BudgetLedger.Application.Bills;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
@@ -32,6 +33,7 @@ public abstract class ApplicationTestBase
         Envelopes = new EnvelopeCommands(_ledgers, Clock);
         Entries = new EntryCommands(_ledgers, Clock);
         Budgets = new BudgetCommands(_ledgers, Clock);
+        Bills = new BillCommands(_ledgers, Clock);
     }
 
     protected IReadOnlyList<LedgerEvent> SavedEvents => _ledgers.EventsOf(Household);
@@ -47,10 +49,14 @@ public abstract class ApplicationTestBase
 
     protected BudgetCommands Budgets { get; }
 
+    protected BillCommands Bills { get; }
+
     protected Task<Guid> OpenAccountAsync(string name, decimal balance) =>
         Accounts.OpenAsync(Household, name, Money.FromDollars(balance), OpeningDay, CancellationToken.None);
 
     protected Task<Guid> CreateEnvelopeAsync(string name) => Envelopes.CreateAsync(Household, name, CancellationToken.None);
+
+    protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers).ExecuteAsync(Household, CancellationToken.None);
 
     protected Task<IReadOnlyList<AccountSummary>> ListAccountsAsync() =>
         new ListAccounts(_ledgers).ExecuteAsync(Household, CancellationToken.None);
@@ -69,8 +75,11 @@ public abstract class ApplicationTestBase
 
     protected Task<PastDay> LookBackAsync(DateOnly day) => new LookBack(_ledgers, Clock).ExecuteAsync(Household, day, CancellationToken.None);
 
-    protected Task<SpendingReport> GetSpendingReportAsync(DateOnly month) =>
-        new GetSpendingReport(_ledgers).ExecuteAsync(Household, month, CancellationToken.None);
+    protected Task<SpendingReport> GetSpendingReportAsync(DateOnly month, params Entry[] entries) =>
+        new GetSpendingReport(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, month, CancellationToken.None);
+
+    protected Task<IReadOnlyList<MonthSpending>> GetEnvelopeSpendingAsync(Guid envelopeId, DateOnly month) =>
+        new GetSpendingReport(new InMemoryEntryReader(), _ledgers).ForEnvelopeAsync(Household, envelopeId, month, CancellationToken.None);
 
     protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
         new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: false, CancellationToken.None);

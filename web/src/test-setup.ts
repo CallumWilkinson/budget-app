@@ -69,6 +69,8 @@ export function serve(answers: Record<string, unknown>): Sent[] {
   const all: Record<string, unknown> = {
     'GET auth/me': { email: 'callum@example.com' },
     'GET entries/2026-12': [],
+    'GET bills': [],
+    'GET spending/2026-12/e1': [],
     ...answers,
   };
 

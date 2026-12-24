@@ -18,6 +18,7 @@ public abstract class LedgerTestBase
     protected static readonly Guid Savings = Guid.NewGuid();
     protected static readonly Guid Groceries = Guid.NewGuid();
     protected static readonly Guid Fun = Guid.NewGuid();
+    protected static readonly Guid RentBill = Guid.NewGuid();
     protected static readonly Guid Entry = Guid.NewGuid();
 
     protected static Money Dollars(decimal dollars) => Money.FromDollars(dollars);
@@ -36,6 +37,12 @@ public abstract class LedgerTestBase
 
     protected static MoneyAssigned Assigned(Guid envelopeId, decimal amount, DateOnly month) =>
         new(envelopeId, month, Dollars(amount));
+
+    /// <summary>A $500 bill called Rent, paid from Everyday and Groceries.</summary>
+    /// <param name="firstDue">When it is first due.</param>
+    /// <param name="every">How often it comes.</param>
+    protected static BillAdded Bill(DateOnly firstDue, BillFrequency every) =>
+        new(RentBill, "Rent", Everyday, Groceries, Dollars(500m), firstDue, every);
 
     protected static void AttemptRefusedAction(Action action)
     {

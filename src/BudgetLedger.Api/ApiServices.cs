@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using BudgetLedger.Application.Accounts;
 using BudgetLedger.Application.BankImports;
+using BudgetLedger.Application.Bills;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
@@ -33,7 +34,9 @@ public static class ApiServices
             .AddSingleton<ImportCommand>()
             .AddSingleton<LookBack>()
             .AddSingleton<ExampleCommand>()
-            .AddSingleton<GetSpendingReport>();
+            .AddSingleton<GetSpendingReport>()
+            .AddSingleton<BillCommands>()
+            .AddSingleton<ListBills>();
 
         services.AddProblemDetails();
         services.AddExceptionHandler<RefusalHandler>();

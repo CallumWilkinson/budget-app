@@ -24,6 +24,8 @@ ADR 0002 names accounts, categories and monthly budgets as separate aggregates. 
 5. A mistake is undone and recorded again, in one step when an entry is fixed. The history keeps both.
 6. Entries can't be in the future, or older than their account, because the opening balance already includes everything before it. Budgets can be set up to 12 months ahead.
 7. An account closes, and an envelope is archived, only at $0, this month and in every later month it is budgeted for. Entries in them can't be undone afterwards, so they stay at $0.
+8. A monthly goal is only a wish: it is compared with what was put in that month, and no money moves until somebody assigns it. Money left over from last month doesn't count towards it.
+9. A regular bill is only a reminder. Saying it was paid records ordinary spending and moves the bill to its next date, once for each date it is due. Undoing that spending doesn't bring the date back, because the bill may since have moved on.
 
 ## Consequences
 
