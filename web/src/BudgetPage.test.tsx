@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { goTo } from './route';
 import { fill, open, press, rows, saved, serve } from './test-setup';
 
 const groceries = {
@@ -52,6 +53,217 @@ describe('the month’s budget', () => {
 
     // Then
     expect((await saved(sent)).map(({ path }) => path)).toEqual(['examples']);
+  });
+
+  it('Given two envelopes, When amounts are typed, Then what is left to share out follows', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Groceries, has $34.50', '$60.5');
+    await fill('Fun, has -$30.00', '3');
+
+    // Then
+    expect(
+      screen.getByText('left to share out').previousSibling,
+    ).toHaveTextContent(/^\$36\.50$/);
+  });
+
+  it('Given $100, When more is typed, Then it says so', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Groceries, has $34.50', '100.01');
+
+    // Then
+    expect(
+      screen.getByText('more than you have').previousSibling,
+    ).toHaveTextContent('-$0.01');
+  });
+
+  it('Given three envelopes, When one is filled in, Then only that one gets money', async () => {
+    // Given
+    const more = { ...groceries, id: 'e4', name: 'Rent' };
+    const sent = serve(budget({ envelopes: [groceries, fun, more] }));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Groceries, has $34.50', '60');
+    await fill('Fun, has -$30.00', ' ');
+    await press('Put it in');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'budget/2026-12/assign-many',
+        body: { envelopes: [{ envelopeId: 'e1', amount: 6000 }] },
+      },
+    ]);
+  });
+
+  it('Given money that was shared out, When it is saved, Then the budget opens', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Groceries, has $34.50', '60');
+    await press('Put it in');
+
+    // Then
+    expect(
+      await screen.findByRole('link', { name: 'Share it out' }),
+    ).toHaveAttribute('href', '#/share-out/2026-12');
+  });
+
+  it('Given a comma where the cents go, When it is saved, Then it says which envelope is wrong', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Fun, has -$30.00', '12,50');
+    await press('Put it in');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Fun: enter an amount such as 12.50.',
+    );
+  });
+
+  it('Given an amount below zero, When it is typed, Then it doesn’t count', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Groceries, has $34.50', '-5');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '$100.00left to share out',
+    );
+  });
+
+  it('Given $0 for an envelope, When it is saved, Then it is refused by name', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Fun, has -$30.00', '0');
+    await press('Put it in');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Fun: enter an amount such as 12.50.',
+    );
+  });
+
+  it('Given an amount typed for one month, When another month opens, Then its boxes are empty', async () => {
+    // Given
+    serve({
+      ...budget({}),
+      'GET budget/2026-11': { canAssign: 100, envelopes: [groceries] },
+    });
+    open('share-out/2026-11');
+    await screen.findByLabelText('Groceries, has $34.50');
+    goTo('share-out/2026-12');
+    await screen.findByLabelText('Fun, has -$30.00');
+    await fill('Groceries, has $34.50', '7');
+
+    // When
+    goTo('share-out/2026-11');
+    await screen.findByRole('link', { name: '‹ November 2026' });
+
+    // Then
+    expect(screen.getByLabelText('Groceries, has $34.50')).toHaveValue('');
+  });
+
+  it('Given an amount that isn’t one yet, When it is typed, Then it doesn’t count', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await fill('Groceries, has $34.50', '12,50');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '$100.00left to share out',
+    );
+  });
+
+  it('Given nothing typed, When it is saved, Then it asks for an amount', async () => {
+    // Given
+    serve(budget({}));
+    open('share-out/2026-12');
+
+    // When
+    await press('Put it in');
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Type an amount for at least one envelope.',
+    );
+  });
+
+  it('Given groups, a goal and an archived envelope, When money is shared out, Then only envelopes in use show, by group', async () => {
+    // Given
+    const rent = { ...groceries, id: 'e4', name: 'Rent', group: 'Home' };
+    serve(budget({ envelopes: [{ ...groceries, needs: 500 }, rent, old] }));
+
+    // When
+    open('share-out/2026-12');
+    await screen.findByText('Home');
+
+    // Then
+    expect(
+      screen
+        .getAllByRole('group')
+        .filter((each) => each.className === 'group')
+        .map((each) => each.textContent),
+    ).toEqual([
+      'HomeRent, has $34.50',
+      'OtherGroceries, has $34.50, needs $5.00',
+    ]);
+  });
+
+  it('Given an old month, When money is shared out, Then its missed goals don’t show and neither does a heading', async () => {
+    // Given
+    serve({
+      ...budget({}),
+      'GET budget/2026-11': {
+        canAssign: 100,
+        envelopes: [{ ...groceries, needs: 500 }],
+      },
+    });
+
+    // When
+    open('share-out/2026-11');
+    await screen.findByText('left to share out');
+
+    // Then
+    expect(
+      screen.getAllByRole('group').find((each) => each.className === 'group')
+        ?.textContent,
+    ).toBe('Groceries, has $34.50');
+  });
+
+  it('Given nothing to assign, When the budget opens, Then there is nothing to share out', async () => {
+    // Given
+    serve(budget({ canAssign: 0 }));
+
+    // When
+    open();
+    await screen.findByRole('link', { name: /^Groceries/ });
+
+    // Then
+    expect(screen.queryByText('Share it out')).toBeNull();
   });
 
   it('Given no envelopes, When some of the usual ones are unticked, Then only the others are created', async () => {

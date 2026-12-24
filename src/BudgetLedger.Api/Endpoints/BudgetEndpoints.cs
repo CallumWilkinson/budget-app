@@ -23,6 +23,9 @@ public static class BudgetEndpoints
         budget.MapPost("/assign", (Month month, EnvelopeAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.AssignAsync(user.HouseholdId(), money.EnvelopeId, month.FirstDay, money.Amount, cancellationToken));
 
+        budget.MapPost("/assign-many", (Month month, EnvelopeAmounts money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
+            commands.AssignManyAsync(user.HouseholdId(), month.FirstDay, [.. money.Envelopes.OfType<EnvelopeAmount>().Select(each => (each.EnvelopeId, each.Amount))], cancellationToken));
+
         budget.MapPost("/same-as-last-month", (Month month, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.AssignSameAsLastMonthAsync(user.HouseholdId(), month.FirstDay, cancellationToken));
 
@@ -40,6 +43,8 @@ public static class BudgetEndpoints
     }
 
     internal sealed record EnvelopeAmount(Guid EnvelopeId, Money Amount);
+
+    internal sealed record EnvelopeAmounts(IReadOnlyList<EnvelopeAmount?> Envelopes);
 
     internal sealed record MoveAmount(Guid FromEnvelopeId, Guid ToEnvelopeId, Money Amount);
 }
