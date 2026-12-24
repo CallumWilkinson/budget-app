@@ -56,6 +56,30 @@ public sealed class ReportTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_TwoEnvelopes_When_OneIsReported_Then_OnlyItsSixMonthsShow()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var food = await CreateEnvelopeAsync("Food");
+        var fun = await CreateEnvelopeAsync("Fun");
+        await SpendAsync(account, food, 30m, OpeningDay);
+        await SpendAsync(account, food, 20m, February);
+        await SpendAsync(account, fun, 5m, February);
+
+        // When
+        var months = await GetEnvelopeSpendingAsync(food, February);
+
+        // Then
+        months.Should().Equal(
+            new MonthSpending(new DateOnly(2025, 9, 1), Money.Zero),
+            new MonthSpending(new DateOnly(2025, 10, 1), Money.Zero),
+            new MonthSpending(new DateOnly(2025, 11, 1), Money.Zero),
+            new MonthSpending(new DateOnly(2025, 12, 1), Money.Zero),
+            new MonthSpending(OpeningDay, Money.FromDollars(30m)),
+            new MonthSpending(February, Money.FromDollars(20m)));
+    }
+
+    [Fact]
     public async Task Given_PayAndSpending_When_Reported_Then_OnlyThatMonthsPayCountsAsIncome()
     {
         // Given

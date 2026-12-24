@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { goTo } from './route';
 import { fill, open, press, rows, serve } from './test-setup';
 
 describe('spending report', () => {
@@ -27,6 +28,67 @@ describe('spending report', () => {
       ['$50Nov', 'calc(24.9389% - 0.374083rem)', '#/spending/2026-11', false],
       ['$200Dec', 'calc(100% - 1.5rem)', '#/spending/2026-12', true],
     ]);
+  });
+
+  it('Given spending from an envelope, When it opens, Then each month links to its own page', async () => {
+    // Given
+    serve({
+      'GET budget/2026-12': {
+        envelopes: [{ id: 'e1', name: 'Food', isArchived: true }],
+      },
+      'GET spending/2026-12/e1': months,
+    });
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(
+      await screen.findByRole('link', { name: '$50 Nov' }),
+    ).toHaveAttribute('href', '#/envelope/e1/2026-11');
+  });
+
+  it('Given an amount typed for one month, When another month opens, Then it isn’t kept', async () => {
+    // Given
+    const food = {
+      envelopes: [{ id: 'e1', name: 'Food', isArchived: false }],
+    };
+    serve({
+      'GET budget/2026-11': food,
+      'GET budget/2026-12': food,
+      'GET spending/2026-11/e1': months,
+      'GET spending/2026-12/e1': months,
+      'GET entries/2026-11': [],
+    });
+    open('envelope/e1/2026-11');
+    await screen.findByText('In November 2026');
+    goTo('envelope/e1/2026-12');
+    await screen.findByText('In December 2026');
+    await fill('Amount to put in', '50');
+
+    // When
+    goTo('envelope/e1/2026-11');
+    await screen.findByText('In November 2026');
+
+    // Then
+    expect(screen.getByLabelText('Amount to put in')).toHaveValue('');
+  });
+
+  it('Given an envelope that was never used, When it opens, Then there are no empty bars', async () => {
+    // Given
+    serve({
+      'GET budget/2026-12': {
+        envelopes: [{ id: 'e1', name: 'Food', isArchived: true }],
+      },
+      'GET spending/2026-12/e1': [{ month: '2026-12-01', spent: 0 }],
+    });
+
+    // When
+    open('envelope/e1/2026-12');
+    await screen.findByText('Nothing recorded this month.');
+
+    // Then
+    expect(screen.queryByText('Spent each month')).toBeNull();
   });
 
   it('Given envelopes, When their spending is reported, Then each compares with the month before', async () => {

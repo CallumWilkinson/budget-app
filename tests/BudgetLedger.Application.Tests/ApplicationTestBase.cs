@@ -78,6 +78,9 @@ public abstract class ApplicationTestBase
     protected Task<SpendingReport> GetSpendingReportAsync(DateOnly month, params Entry[] entries) =>
         new GetSpendingReport(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, month, CancellationToken.None);
 
+    protected Task<IReadOnlyList<MonthSpending>> GetEnvelopeSpendingAsync(Guid envelopeId, DateOnly month) =>
+        new GetSpendingReport(new InMemoryEntryReader(), _ledgers).ForEnvelopeAsync(Household, envelopeId, month, CancellationToken.None);
+
     protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
         new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: false, CancellationToken.None);
 
