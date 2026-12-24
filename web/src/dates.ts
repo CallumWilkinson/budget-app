@@ -29,6 +29,11 @@ export function addMonths(month: string, count: number): string {
   return date.toISOString().slice(0, 7);
 }
 
+/** The last day of a month, such as 2026-12-31. */
+export function lastDay(month: string): string {
+  return addDays(`${addMonths(month, 1)}-01`, -1);
+}
+
 export function monthName(month: string): string {
   return write(`${month}-01`, { month: 'long', year: 'numeric' });
 }

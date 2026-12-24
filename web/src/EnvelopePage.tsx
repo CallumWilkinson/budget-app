@@ -1,7 +1,7 @@
 import { ActionForm } from './ActionForm';
 import { send, type Budget, type Envelope, type MonthTotal } from './api';
 import { Choice } from './Choice';
-import { addMonths, monthName, thisMonth } from './dates';
+import { addMonths, lastDay, monthName, thisMonth, today } from './dates';
 import { MonthEntries } from './EntryList';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
@@ -69,6 +69,7 @@ function Details({
         <dt>Left</dt>
         <dd>{formatMoney(envelope.left)}</dd>
       </dl>
+      {month === thisMonth() && <PerDay envelope={envelope} />}
       {envelope.isArchived ? (
         <p>This envelope is archived.</p>
       ) : (
@@ -186,11 +187,14 @@ function Details({
       <Load<MonthTotal[]> path={`spending/${month}/${envelope.id}`}>
         {(months) =>
           months.some(({ total }) => total !== 0) && (
-            <MonthBars
-              title="Spent each month"
-              page={`envelope/${envelope.id}`}
-              months={months}
-            />
+            <>
+              <MonthBars
+                title="Spent each month"
+                page={`envelope/${envelope.id}`}
+                months={months}
+              />
+              <Usually before={months.slice(0, -1)} />
+            </>
           )
         }
       </Load>
@@ -200,6 +204,33 @@ function Details({
         only={(entry) => entry.envelopeId === envelope.id}
       />
     </>
+  );
+}
+
+/** How far the rest goes. An envelope that nothing was spent from, such as savings, isn't used up day by day. */
+function PerDay({ envelope: { spent, left } }: { envelope: Envelope }) {
+  const daysLeft =
+    Number(lastDay(thisMonth()).slice(-2)) - Number(today().slice(-2)) + 1;
+  const perDay = Math.floor(left / daysLeft);
+
+  return (
+    spent > 0 &&
+    perDay > 0 && (
+      <p>That leaves {formatMoney(perDay)} a day until the end of the month.</p>
+    )
+  );
+}
+
+/** What a month costs, from the first one with spending to the last one that is over. */
+function Usually({ before }: { before: MonthTotal[] }) {
+  const over = before.filter(({ month }) => month < thisMonth());
+  const used = over.slice(over.findIndex(({ total }) => total > 0));
+  const average = used.reduce((sum, { total }) => sum + total, 0) / used.length;
+
+  return (
+    average > 0 && (
+      <p>You usually spend about {formatMoney(Math.round(average))} a month.</p>
+    )
   );
 }
 

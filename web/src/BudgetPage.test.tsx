@@ -378,6 +378,70 @@ describe('one envelope', () => {
     ).toEqual(['Milk']);
   });
 
+  it('Given money left on the 24th, When the envelope opens, Then it says how much that is for each of the eight days', async () => {
+    // Given
+    serve(budget({}));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(await screen.findByText(/a day until/)).toHaveTextContent(
+      'That leaves $4.31 a day until the end of the month.',
+    );
+  });
+
+  it('Given savings that nothing was spent from, When they open, Then they aren’t shared out over the days', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...groceries, spent: 0 }] }));
+
+    // When
+    open('envelope/e1/2026-12');
+    await screen.findByText('Take money out');
+
+    // Then
+    expect(screen.queryByText(/a day until/)).toBeNull();
+  });
+
+  it('Given seven cents left for eight days, When the envelope opens, Then it doesn’t offer nothing a day', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...groceries, left: 7 }] }));
+
+    // When
+    open('envelope/e1/2026-12');
+    await screen.findByText('Take money out');
+
+    // Then
+    expect(screen.queryByText(/a day until/)).toBeNull();
+  });
+
+  it('Given an overspent envelope, When it opens, Then there is nothing to share out over the days', async () => {
+    // Given
+    serve(budget({ envelopes: [fun] }));
+
+    // When
+    open('envelope/e2/2026-12');
+    await screen.findByText('Take money out');
+
+    // Then
+    expect(screen.queryByText(/a day until/)).toBeNull();
+  });
+
+  it('Given last month, When the envelope opens, Then there are no days left to share out over', async () => {
+    // Given
+    serve({
+      'GET budget/2026-11': { envelopes: [groceries] },
+      'GET spending/2026-11/e1': [],
+    });
+
+    // When
+    open('envelope/e1/2026-11');
+    await screen.findByText('Take money out');
+
+    // Then
+    expect(screen.queryByText(/a day until/)).toBeNull();
+  });
+
   it('Given an envelope without a goal, When one is set, Then it is sent', async () => {
     // Given
     const sent = serve(budget({}));

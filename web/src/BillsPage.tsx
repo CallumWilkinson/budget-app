@@ -1,6 +1,6 @@
 import { frequencies, send, type Bill } from './api';
 import { BillForm } from './BillForm';
-import { addDays, addMonths, dayName, thisMonth, today } from './dates';
+import { dayName, lastDay, thisMonth, today } from './dates';
 import { Load } from './Load';
 import { formatMoney } from './money';
 
@@ -43,12 +43,11 @@ export function BillsPage() {
 
 function StillToPay({ bills }: { bills: Bill[] }) {
   const left = bills.reduce((total, bill) => total + bill.leftThisMonth, 0);
-  const endOfMonth = addDays(`${addMonths(thisMonth(), 1)}-01`, -1);
 
   return (
     left > 0 && (
       <p>
-        Still to pay by {dayName(endOfMonth)}:{' '}
+        Still to pay by {dayName(lastDay(thisMonth()))}:{' '}
         <strong>{formatMoney(left)}</strong>
       </p>
     )

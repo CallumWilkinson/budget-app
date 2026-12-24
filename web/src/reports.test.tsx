@@ -76,6 +76,73 @@ describe('spending report', () => {
     ).toHaveAttribute('href', '#/envelope/e1/2026-11');
   });
 
+  it('Given an envelope first used in October, When it opens in December, Then the usual month is the average of October and November', async () => {
+    // Given
+    serve({
+      'GET budget/2026-12': {
+        envelopes: [{ id: 'e1', name: 'Food', isArchived: true }],
+      },
+      'GET spending/2026-12/e1': [
+        { month: '2026-09-01', total: 0 },
+        { month: '2026-10-01', total: 10001 },
+        { month: '2026-11-01', total: 5000 },
+        { month: '2026-12-01', total: 90000 },
+      ],
+    });
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
+      'You usually spend about $75.01 a month.',
+    );
+  });
+
+  it('Given a refund before the first spending, When next month opens, Then neither the refund nor this unfinished month counts', async () => {
+    // Given
+    serve({
+      'GET budget/2027-01': {
+        envelopes: [{ id: 'e1', name: 'Food', isArchived: true }],
+      },
+      'GET entries/2027-01': [],
+      'GET spending/2027-01/e1': [
+        { month: '2026-10-01', total: -3000 },
+        { month: '2026-11-01', total: 6000 },
+        { month: '2026-12-01', total: 100 },
+        { month: '2027-01-01', total: 0 },
+      ],
+    });
+
+    // When
+    open('envelope/e1/2027-01');
+
+    // Then
+    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
+      'You usually spend about $60.00 a month.',
+    );
+  });
+
+  it('Given an envelope first used this month, When it opens, Then nothing is usual yet', async () => {
+    // Given
+    serve({
+      'GET budget/2026-12': {
+        envelopes: [{ id: 'e1', name: 'Food', isArchived: true }],
+      },
+      'GET spending/2026-12/e1': [
+        { month: '2026-11-01', total: 0 },
+        { month: '2026-12-01', total: 90000 },
+      ],
+    });
+
+    // When
+    open('envelope/e1/2026-12');
+    await screen.findByText('Spent each month');
+
+    // Then
+    expect(screen.queryByText(/^You usually/)).toBeNull();
+  });
+
   it('Given an amount typed for one month, When another month opens, Then it isn’t kept', async () => {
     // Given
     const food = {
