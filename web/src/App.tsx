@@ -9,6 +9,8 @@ import { AccountsPage } from './AccountsPage';
 import { ActivityPage } from './ActivityPage';
 import { AddPage } from './AddPage';
 import { get, Problem } from './api';
+import { BillPage } from './BillPage';
+import { BillsPage } from './BillsPage';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
 import { EnvelopePage } from './EnvelopePage';
@@ -139,6 +141,10 @@ function Page({
       return <FixPage id={String(second)} month={monthOf(first)} />;
     case 'again':
       return <AgainPage id={String(second)} month={monthOf(first)} />;
+    case 'bills':
+      return <BillsPage />;
+    case 'bill':
+      return <BillPage id={String(first)} due={String(second)} />;
     case 'activity':
       return <ActivityPage month={monthOf(first)} />;
     case 'find':

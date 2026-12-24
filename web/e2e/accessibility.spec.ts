@@ -9,6 +9,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // Given
     await page.emulateMedia({ colorScheme });
     const problems: string[] = [];
+    // Before today in Melbourne as well, which is ahead of the test machine.
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
     const check = async (screen: string) => {
       const { violations } = await new AxeBuilder({ page }).analyze();
       problems.push(...violations.map(({ help }) => `${screen}: ${help}`));
@@ -63,6 +67,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByText('Overspent').waitFor();
     await check('Budget');
+    await page.getByRole('link', { name: 'Regular bills' }).click();
+    await page.getByLabel('Name').fill('Rent');
+    await page.getByLabel('Amount, or your best guess').fill('500');
+    await page.getByLabel('Paid from envelope').selectOption('Groceries');
+    await page.getByLabel('Paid from account').selectOption('Everyday');
+    await page.getByLabel('Next due').fill(yesterday);
+    await check('New bill');
+    await page.getByRole('button', { name: 'Add bill' }).click();
+    await page.getByText('Was due').waitFor();
+    await check('Bills');
+    await page.getByRole('link', { name: /^Rent/ }).click();
+    await page.getByText('Skip or stop').click();
+    await check('Bill');
+    await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByRole('link', { name: 'Where the money went' }).click();
     await page.getByRole('heading', { name: 'Spent each month' }).waitFor();
     await check('Spending');

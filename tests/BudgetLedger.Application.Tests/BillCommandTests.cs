@@ -1,0 +1,68 @@
+using BudgetLedger.Application.Bills;
+using BudgetLedger.Domain;
+
+namespace BudgetLedger.Application.Tests;
+
+public sealed class BillCommandTests : ApplicationTestBase
+{
+    [Fact]
+    public async Task Given_ANewBill_When_BillsAreListed_Then_ItShowsWhereItIsPaidFrom()
+    {
+        // Given
+        var id = await AddRentAsync();
+
+        // When
+        var bills = await ListBillsAsync();
+
+        // Then
+        bills.Should().Equal(new BillSummary(id, "Rent", Money.FromDollars(500m), February, BillFrequency.Monthly, "Everyday", "Home"));
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_ItIsPaidToday_Then_TheMoneyIsSpent()
+    {
+        // Given
+        var id = await AddRentAsync();
+
+        // When
+        await Bills.PayAsync(Household, id, February, Money.FromDollars(510m), FirstOfMarch, CancellationToken.None);
+
+        // Then
+        (await ListAccountsAsync()).Single().Balance.Should().Be(Money.FromDollars(490m));
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_ItIsSkipped_Then_ItIsDueNextMonth()
+    {
+        // Given
+        var id = await AddRentAsync();
+
+        // When
+        await Bills.SkipAsync(Household, id, February, CancellationToken.None);
+
+        // Then
+        (await ListBillsAsync()).Single().Due.Should().Be(FirstOfMarch);
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_ItIsStopped_Then_ItIsNotListed()
+    {
+        // Given
+        var id = await AddRentAsync();
+
+        // When
+        await Bills.StopAsync(Household, id, CancellationToken.None);
+
+        // Then
+        (await ListBillsAsync()).Should().BeEmpty();
+    }
+
+    /// <summary>Adds rent of $500 a month, first due on 1 February, for a household with $1,000.</summary>
+    private async Task<Guid> AddRentAsync()
+    {
+        var account = await OpenAccountAsync("Everyday", 1000m);
+        var envelope = await CreateEnvelopeAsync("Home");
+
+        return await Bills.AddAsync(Household, "Rent", account, envelope, Money.FromDollars(500m), February, BillFrequency.Monthly, CancellationToken.None);
+    }
+}

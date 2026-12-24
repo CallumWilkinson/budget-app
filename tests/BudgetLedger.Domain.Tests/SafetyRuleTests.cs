@@ -13,7 +13,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
     private static readonly DateOnly[] MonthEnds = [new(2025, 12, 31), new(2026, 1, 31), new(2026, 2, 28), new(2026, 3, 31), new(2026, 4, 30)];
     private static readonly Guid[] Accounts = [Everyday, Savings];
     private static readonly Guid[] Envelopes = [Groceries, Fun];
-    private static readonly LedgerEvent[] Start = [Opened(Everyday, 500m), Opened(Savings, -200m), Created(Groceries), Created(Fun)];
+    private static readonly LedgerEvent[] Start = [Opened(Everyday, 500m), Opened(Savings, -200m), Created(Groceries), Created(Fun), Bill(OpeningDay, BillFrequency.Weekly)];
 
     private static readonly Gen<RandomAction[]> Sequence = Gen.Enum<ActionKind>()
         .Select(Gen.Int[0, 1], Gen.Int[0, 1], Gen.Long[1, 40_000], Gen.Int[0, 80], Gen.Int[0, 30])
@@ -34,6 +34,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
         SameAsLastMonth = 9,
         SetGoal = 10,
         AssignToGoals = 11,
+        PayBill = 12,
     }
 
     [Fact]
@@ -149,6 +150,9 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 break;
             case ActionKind.AssignToGoals:
                 ledger.AssignToGoals(date, Today);
+                break;
+            case ActionKind.PayBill:
+                ledger.PayBill(entryId, RentBill, ledger.Bills.Single().Due, action.Amount, date, Today);
                 break;
             default:
                 throw new InvalidOperationException($"No action for {action.Kind}.");
