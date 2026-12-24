@@ -11,7 +11,7 @@ export function SpendingPage({ month }: { month: string }) {
       <title>{`Spending in ${monthName(month)} · Budget Ledger`}</title>
       <MonthHeading page="spending" month={month} />
       <Load<SpendingReport> path={`spending/${month}`}>
-        {({ income, spent, months, envelopes }) => (
+        {({ income, spent, months, balances, envelopes }) => (
           <>
             <dl className="card">
               <dt>Came in</dt>
@@ -21,12 +21,21 @@ export function SpendingPage({ month }: { month: string }) {
               <dt>Kept</dt>
               <dd>{formatMoney(income - spent)}</dd>
             </dl>
-            <MonthBars page="spending" months={months} />
+            <MonthBars
+              title="Spent each month"
+              page="spending"
+              months={months}
+            />
             {envelopes.length === 0 ? (
               <p>Nothing was spent this month or the one before.</p>
             ) : (
               <EnvelopeBars month={month} envelopes={envelopes} />
             )}
+            <MonthBars
+              title="In all accounts after each month"
+              page="spending"
+              months={balances}
+            />
           </>
         )}
       </Load>
