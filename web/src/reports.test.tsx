@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { goTo } from './route';
-import { fill, open, press, rows, serve } from './test-setup';
+import { appears, fill, open, press, rows, serve } from './test-setup';
 
 describe('spending report', () => {
   const months = [
@@ -170,6 +170,79 @@ describe('spending report', () => {
 
     // Then
     expect(screen.queryByText(/^You usually/)).toBeNull();
+  });
+
+  it('Given a month that isn’t over, When it is reported, Then it says what had gone out by the same day last month, after refunds', async () => {
+    // Given
+    const entry = (date: string, amount: number, kind = 'Spending') => ({
+      id: date + kind,
+      description: '',
+      date,
+      amount,
+      kind,
+    });
+    serve({
+      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET entries/2026-11': [
+        entry('2026-11-25', 90000),
+        entry('2026-11-24', 5000),
+        entry('2026-11-02', 2000),
+        entry('2026-11-02', 500, 'Refund'),
+        entry('2026-11-02', 70000, 'Income'),
+      ],
+    });
+
+    // When
+    open('spending/2026-12');
+
+    // Then
+    expect(
+      await screen.findByText('By this day last month, $65.00 had gone out.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given a month that is over, When it is reported, Then it isn’t compared by the day', async () => {
+    // Given
+    serve({
+      'GET spending/2026-11': { months, balances: [], envelopes: [] },
+      'GET entries/2026-10': [
+        {
+          id: 'x',
+          description: '',
+          date: '2026-10-02',
+          amount: 1,
+          kind: 'Spending',
+        },
+      ],
+    });
+
+    // When
+    open('spending/2026-11');
+
+    // Then
+    expect(await appears(/By this day/)).toBe(false);
+  });
+
+  it('Given nothing had gone out by this day last month, When the month is reported, Then there is nothing to compare', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET entries/2026-11': [
+        {
+          id: 'x',
+          description: '',
+          date: '2026-11-25',
+          amount: 1,
+          kind: 'Spending',
+        },
+      ],
+    });
+
+    // When
+    open('spending/2026-12');
+
+    // Then
+    expect(await appears(/By this day/)).toBe(false);
   });
 
   it('Given a month of entries, When it is reported, Then the five things that cost the most show, less refunds', async () => {

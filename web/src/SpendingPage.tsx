@@ -1,10 +1,10 @@
 import type { Entry, SpendingReport } from './api';
-import { addMonths, monthName } from './dates';
+import { addMonths, monthName, thisMonth, today } from './dates';
 import { Load } from './Load';
 import { formatMoney } from './money';
 import { MonthBars } from './MonthBars';
 import { MonthHeading } from './MonthHeading';
-import { usualSpending } from './usual';
+import { spentOn, usualSpending } from './usual';
 
 export function SpendingPage({ month }: { month: string }) {
   return (
@@ -15,6 +15,11 @@ export function SpendingPage({ month }: { month: string }) {
         {({ income, spent, months, balances, envelopes }) => (
           <>
             <Kept income={income} spent={spent} />
+            {month === thisMonth() && (
+              <Load<Entry[]> path={`entries/${addMonths(month, -1)}`}>
+                {(entries) => <ByNowLastMonth entries={entries} />}
+              </Load>
+            )}
             <MonthBars
               title="Spent each month"
               page="spending"
@@ -48,6 +53,18 @@ export function SpendingPage({ month }: { month: string }) {
         <a href={`#/year/${month}`}>See a whole year</a>
       </p>
     </main>
+  );
+}
+
+/** Something to compare a month that isn't over with. */
+function ByNowLastMonth({ entries }: { entries: Entry[] }) {
+  const day = today().slice(-2);
+  const spent = spentOn(entries.filter(({ date }) => date.slice(-2) <= day));
+
+  return (
+    spent > 0 && (
+      <p>By this day last month, {formatMoney(spent)} had gone out.</p>
+    )
   );
 }
 
