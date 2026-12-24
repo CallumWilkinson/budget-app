@@ -49,9 +49,9 @@ def rules_for(name: str) -> list[tuple[re.Pattern[str], str]]:
 
 
 def as_compiled(text: str) -> str:
-    """Returns the text as C# reads its names: coded letters are ordinary ones, and invisible characters don't count."""
+    """Returns the text as C# reads it: coded letters are ordinary ones, invisible characters don't count, and \\x1a is a space."""
     text = CODED_LETTER.sub(lambda match: chr(int(match[1] or match[2], 16)), text)
-    return "".join(character for character in text if unicodedata.category(character) != "Cf")
+    return "".join(character for character in text if unicodedata.category(character) != "Cf").replace("\x1a", " ")
 
 
 def problems_in(name: str, content: bytes) -> list[str]:

@@ -16,6 +16,7 @@ class EscapeHatches(unittest.TestCase):
             ("an attribute with an invisible character, which C# ignores", "src/A.cs", "[Suppress\u200dMessage]".encode(), 1),
             ("an attribute with an invisible character written as a code", "src/A.cs", rb"[Suppress\u200dMessage]", 1),
             ("an unusual space, which C# allows", "src/A.cs", b"#pragma warning\fdisable", 1),
+            ("a control character, which C# reads as a space", "src/A.cs", b"#pragma warning\x1adisable", 1),
             ("no space, which Stryker allows", "src/A.cs", b"// Strykerdisable all", 1),
             ("a web comment", "web/src/a.ts", b"// @ts-ignore", 1),
             ("a web comment with an invisible character, which Knip doesn't skip", "web/src/a.ts", "/** @public\u200dx */".encode(), 1),

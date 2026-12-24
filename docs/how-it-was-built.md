@@ -56,7 +56,7 @@ When the repository went public, an agent was asked to break through the gates i
 Each trick found now fails a check or needs Callum's approval. Two limits remain:
 
 - An agent can still change what a test expects, so the gates show that the code and its tests agree, not that both are right.
-- GitHub's lock on main goes by the names of the checks, and a pull request against another branch can run that branch's weaker checks. An agent set on cheating could use either to get a change in. A weekly review from outside the repository looks for that afterwards.
+- GitHub's lock on main goes by the names of the checks, and a pull request against another branch can run that branch's weaker checks. An agent set on cheating could use either to get a change in. A weekly review from outside the repository looks for such a merge afterwards.
 
 ## How the app works
 
@@ -66,7 +66,7 @@ The code is in four layers that only depend inwards. [The decision records](adr)
 
 ## What didn't go smoothly
 
-- **The first commits were rewritten.** The first milestone landed as one big change. The same day, the history was rebuilt as 62 small commits ([#10](https://github.com/callumwilkinson/budget-app/pull/10) to [#21](https://github.com/callumwilkinson/budget-app/pull/21)), so that the history explains each step. The files stayed identical.
+- **The first commits were rewritten.** The first milestone landed as one big change. The same day, it was rebuilt as 61 small commits ([#10](https://github.com/callumwilkinson/budget-app/pull/10) to [#21](https://github.com/callumwilkinson/budget-app/pull/21)), so that the history explains each step. The files stayed identical.
 - **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time.
 - **The automatic review comment is unreliable.** It sometimes finishes without saying anything, so a fresh agent's review stands in for it.
 - **GitHub couldn't lock the main branch at first.** That needs a paid plan while a repository is private, so a merge script and an alarm stood in for it. The lock and GitHub's CodeQL security scan came when the repository went public.
