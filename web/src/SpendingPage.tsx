@@ -4,6 +4,7 @@ import { Load } from './Load';
 import { formatMoney } from './money';
 import { MonthBars } from './MonthBars';
 import { MonthHeading } from './MonthHeading';
+import { usualSpending } from './usual';
 
 export function SpendingPage({ month }: { month: string }) {
   return (
@@ -33,6 +34,10 @@ export function SpendingPage({ month }: { month: string }) {
               page="spending"
               months={balances}
             />
+            <LastsFor
+              money={balances.at(-1)?.total ?? 0}
+              usual={usualSpending(months.slice(0, -1))}
+            />
           </>
         )}
       </Load>
@@ -41,6 +46,28 @@ export function SpendingPage({ month }: { month: string }) {
       </p>
     </main>
   );
+}
+
+/** How long the money in all accounts pays for what the household usually spends. */
+function LastsFor({ money, usual }: { money: number; usual: number }) {
+  const months = money / usual;
+  const weeks = Math.floor((money * 52) / (usual * 12));
+
+  return (
+    usual > 0 &&
+    weeks > 0 && (
+      <p>
+        You usually spend about {formatMoney(usual)} a month. With nothing more
+        coming in, this money lasts about{' '}
+        {months < 2 ? count(weeks, 'week') : count(Math.floor(months), 'month')}
+        .
+      </p>
+    )
+  );
+}
+
+function count(amount: number, what: string): string {
+  return `${String(amount)} ${what}${amount === 1 ? '' : 's'}`;
 }
 
 export function Kept({ income, spent }: { income: number; spent: number }) {

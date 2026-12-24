@@ -58,6 +58,120 @@ describe('spending report', () => {
     ]);
   });
 
+  it('Given $1,799.99 and $600 a month usually, When the month is reported, Then the money lasts two whole months', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        months: [{ month: '2026-11-01', total: 60000 }, ...months.slice(1)],
+        balances: [{ month: '2026-12-01', total: 179999 }],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+
+    // Then
+    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
+      'You usually spend about $600.00 a month. With nothing more coming in, this money lasts about 2 months.',
+    );
+  });
+
+  it('Given less than two months of money, When the month is reported, Then it lasts so many weeks', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        months: [{ month: '2026-11-01', total: 130000 }, ...months.slice(1)],
+        balances: [{ month: '2026-12-01', total: 150000 }],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+
+    // Then
+    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
+      /lasts about 5 weeks\.$/,
+    );
+  });
+
+  it('Given a month that is over, When it is reported, Then only the ones before it are usual', async () => {
+    // Given
+    serve({
+      'GET spending/2026-11': {
+        months: [
+          { month: '2026-10-01', total: 52000 },
+          { month: '2026-11-01', total: 90000 },
+        ],
+        balances: [{ month: '2026-11-01', total: 12000 }],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-11');
+
+    // Then
+    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
+      'You usually spend about $520.00 a month. With nothing more coming in, this money lasts about 1 week.',
+    );
+  });
+
+  it('Given less than a week of money, When the month is reported, Then it doesn’t say how long it lasts', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        months: [{ month: '2026-11-01', total: 52000 }, ...months.slice(1)],
+        balances: [{ month: '2026-12-01', total: 11999 }],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+    await screen.findByText('In all accounts after each month');
+
+    // Then
+    expect(screen.queryByText(/^You usually/)).toBeNull();
+  });
+
+  it('Given accounts that owe money, When the month is reported, Then it doesn’t say how long they last', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        months,
+        balances: [{ month: '2026-12-01', total: -12000 }],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+    await screen.findByText('In all accounts after each month');
+
+    // Then
+    expect(screen.queryByText(/^You usually/)).toBeNull();
+  });
+
+  it('Given nothing spent before this month, When the month is reported, Then it doesn’t say how long the money lasts', async () => {
+    // Given
+    serve({
+      'GET spending/2026-12': {
+        months: [{ month: '2026-11-01', total: 0 }, ...months.slice(1)],
+        balances: [{ month: '2026-12-01', total: 12000 }],
+        envelopes: [],
+      },
+    });
+
+    // When
+    open('spending/2026-12');
+    await screen.findByText('In all accounts after each month');
+
+    // Then
+    expect(screen.queryByText(/^You usually/)).toBeNull();
+  });
+
   it('Given spending from an envelope, When it opens, Then each month links to its own page', async () => {
     // Given
     serve({
