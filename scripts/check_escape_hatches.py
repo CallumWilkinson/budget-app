@@ -9,6 +9,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SELF = pathlib.Path(__file__).resolve().relative_to(ROOT).as_posix()
@@ -34,6 +35,10 @@ TYPESCRIPT = [
 # The compiler treats .cs files with these names as generated and skips analyzers on them. CodeQL skips minified files.
 GENERATED_NAME = re.compile(r"([.-]min\.[cm]?js$)|(\.(g|g\.i|designer|generated)\.cs$)|(^|/)TemporaryGeneratedFile_[^/]*$", re.I)
 
+# C# reads \u004d in a name as M.
+CODED_LETTER = re.compile(r"\\u([0-9a-fA-F]{4})|\\U(000[0-9a-fA-F]{5}|0010[0-9a-fA-F]{4})")
+IMAGE = re.compile(r"\.png$")
+
 
 def rules_for(name: str) -> list[tuple[re.Pattern[str], str]]:
     if name.endswith(".cs"):
@@ -43,24 +48,34 @@ def rules_for(name: str) -> list[tuple[re.Pattern[str], str]]:
     return ANY_FILE
 
 
+def as_compiled(text: str) -> str:
+    """Returns the text as C# reads its names: coded letters are ordinary ones, and invisible characters don't count."""
+    text = CODED_LETTER.sub(lambda match: chr(int(match[1] or match[2], 16)), text)
+    return "".join(character for character in text if unicodedata.category(character) != "Cf")
+
+
+def problems_in(name: str, content: bytes) -> list[str]:
+    if IMAGE.search(name):
+        return []
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError:
+        return [f"{name}: this file isn't valid UTF-8, so the checks can't read it"]
+    if "\0" in text:
+        return [f"{name}: this file has a zero byte, so git calls it binary and the secret scan skips it"]
+    return [
+        f"{name}:{number}: '{match.group(0)}' {reason}"
+        for number, line in enumerate(as_compiled(text).splitlines(), start=1)
+        for pattern, reason in rules_for(name)
+        if (match := pattern.search(line))
+    ]
+
+
 def main() -> int:
     listing = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     tracked = [name for name in listing.split("\0") if name]
     problems = [f"{name}: this file name marks it as generated, so security or code analysis skips it" for name in tracked if GENERATED_NAME.search(name)]
-    for name in tracked:
-        if name == SELF:
-            continue
-        try:
-            lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
-        except (UnicodeDecodeError, IsADirectoryError):
-            continue
-        rules = rules_for(name)
-        problems += [
-            f"{name}:{number}: '{match.group(0)}' {reason}"
-            for number, line in enumerate(lines, start=1)
-            for pattern, reason in rules
-            if (match := pattern.search(line))
-        ]
+    problems += [problem for name in tracked if name != SELF and (ROOT / name).is_file() for problem in problems_in(name, (ROOT / name).read_bytes())]
     for problem in problems:
         print(f"::error::{problem}; gate opt-outs need Callum's approval (see CLAUDE.md)")
     print(f"Checked {len(tracked)} files for gate opt-outs: {len(problems)} problem(s).")
