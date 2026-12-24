@@ -69,6 +69,7 @@ public static class ApiServices
             .AddSingleton<EntryCommands>()
             .AddSingleton<ListEntries>()
             .AddSingleton<ExportEntries>()
+            .AddSingleton<BillCalendar>()
             .AddSingleton<FindEntries>()
             .AddSingleton<BudgetCommands>()
             .AddSingleton<GetMonthBudget>()

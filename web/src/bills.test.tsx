@@ -78,6 +78,19 @@ describe('bills', () => {
     return { id: 'a1', name: 'Everyday', balance, comingUp };
   }
 
+  it('Given a bill, When the bills open, Then a link leads to the calendar file', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [rent] });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(
+      await screen.findByText('Add these to your phone’s calendar'),
+    ).toHaveAttribute('href', '/api/bills/calendar.ics');
+  });
+
   it('Given a late bill and a later one, When bills are opened, Then each says when it is due', async () => {
     // Given
     serve({
