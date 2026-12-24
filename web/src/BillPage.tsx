@@ -1,10 +1,16 @@
 import { ActionForm } from './ActionForm';
-import { frequencies, send, type Bill } from './api';
+import {
+  frequencies,
+  send,
+  type Bill,
+  type Budget,
+  type Envelope,
+} from './api';
 import { BillForm } from './BillForm';
-import { dayName, today } from './dates';
+import { addMonths, dayName, monthName, thisMonth, today } from './dates';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
-import { parseCents } from './money';
+import { formatMoney, parseCents } from './money';
 import { goTo } from './route';
 
 interface Props {
@@ -78,6 +84,15 @@ function Details({ bill }: { bill: Bill }) {
           this one instead.
         </p>
       </section>
+      <Load<Budget> path={`budget/${thisMonth()}`}>
+        {({ envelopes }) => {
+          const envelope = envelopes.find(
+            ({ id, isArchived }) => id === bill.envelopeId && !isArchived,
+          );
+
+          return envelope && <SaveUp bill={bill} envelope={envelope} />;
+        }}
+      </Load>
       <details>
         <summary>Change it</summary>
         <BillForm
@@ -115,5 +130,44 @@ function Details({ bill }: { bill: Bill }) {
         />
       </details>
     </>
+  );
+}
+
+/** Offers to spread a bill of a later month, such as car insurance, over the months until then. */
+function SaveUp({ bill, envelope }: { bill: Bill; envelope: Envelope }) {
+  const by = bill.due.slice(0, 7);
+  const isFree =
+    envelope.goal === 0 ||
+    (envelope.goalBy ?? '9999').slice(0, 7) <= thisMonth();
+  const missing = bill.amount - envelope.carriedOver;
+  let months = 1;
+
+  while (addMonths(thisMonth(), months - 1) < by) {
+    months++;
+  }
+
+  return (
+    months > 1 &&
+    isFree &&
+    missing > envelope.assigned && (
+      <section className="card">
+        <h2>Save up for it</h2>
+        <p>
+          With {formatMoney(Math.ceil(missing / months))} a month,{' '}
+          {envelope.name} has it ready in {monthName(by)}.
+        </p>
+        <ActionForm
+          button={`Make that ${envelope.name}’s goal`}
+          action={async () => {
+            await send(
+              `envelopes/${envelope.id}/goal`,
+              { goal: bill.amount, by: `${by}-01` },
+              'PUT',
+            );
+            goTo(`envelope/${envelope.id}/${thisMonth()}`);
+          }}
+        />
+      </section>
+    )
   );
 }
