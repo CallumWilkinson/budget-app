@@ -155,6 +155,7 @@ public sealed class RegularPaymentTests : ApplicationTestBase
         var archived = await CreateEnvelopeAsync("Archived");
         await AddBillAsync("Already by name", account, home, 1m);
         await AddBillAsync("Its amount", account, home, 2m, BillFrequency.Weekly);
+        await Bills.AddAsync(Household, "Save", account, null, Money.FromDollars(3m), FirstOfMarch, BillFrequency.Weekly, other, CancellationToken.None);
         await Accounts.CloseAsync(Household, closed, CancellationToken.None);
         await Envelopes.ArchiveAsync(Household, archived, CancellationToken.None);
 
@@ -167,12 +168,13 @@ public sealed class RegularPaymentTests : ApplicationTestBase
             .. Enumerable.Range(0, 3).Select(fortnights => Paid("Same amount, less often", account, home, 2m, FirstOfMarch.AddDays(-14 * fortnights))),
             .. Weekly(date => Paid("Bill of another account", other, home, 2m, date)),
             .. Weekly(date => Received("As much comes in", account, 2m, date.AddDays(-1))),
+            .. Weekly(date => Paid("As much is saved", account, home, 3m, date.AddDays(-2))),
             .. Weekly(date => Received("Closed", closed, 12m, date)),
             .. Weekly(date => Paid("Archived", account, archived, 13m, date)),
         ]);
 
         // Then
-        regular.Select(payment => payment.Name).Should().Equal("As much comes in", "Bill of another account", "Later", "Same amount, less often");
+        regular.Select(payment => payment.Name).Should().Equal("As much is saved", "As much comes in", "Bill of another account", "Later", "Same amount, less often");
     }
 
     private static IEnumerable<Entry> Weekly(Func<DateOnly, Entry> entry) =>
@@ -187,5 +189,5 @@ public sealed class RegularPaymentTests : ApplicationTestBase
     private static DateOnly Day(string day) => DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture);
 
     private Task<Guid> AddBillAsync(string name, Guid account, Guid envelope, decimal amount, BillFrequency every = BillFrequency.Yearly) =>
-        Bills.AddAsync(Household, name, account, envelope, Money.FromDollars(amount), FirstOfMarch, every, CancellationToken.None);
+        Bills.AddAsync(Household, name, account, envelope, Money.FromDollars(amount), FirstOfMarch, every, null, CancellationToken.None);
 }

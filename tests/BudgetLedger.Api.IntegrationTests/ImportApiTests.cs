@@ -49,7 +49,7 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         using var browser = await SignUpAsync();
         var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
         var due = TodayInMelbourne();
-        await AddAsync(browser, "bills", new { name = "Rent", accountId = everyday, envelopeId = await CreateEnvelopeAsync(browser, "Home"), amount = 50_00, firstDue = due, every = "Weekly" });
+        await AddAsync(browser, "bills", new { name = "Rent", accountId = everyday, envelopeId = await CreateEnvelopeAsync(browser, "Home"), toAccountId = (Guid?)null, amount = 50_00, firstDue = due, every = "Weekly" });
 
         // When
         var row = (await PreviewAsync(browser, everyday, $"{due:dd/MM/yyyy},-50.00,AGENT")).Single();

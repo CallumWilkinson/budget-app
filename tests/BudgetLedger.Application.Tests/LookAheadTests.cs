@@ -28,6 +28,23 @@ public sealed class LookAheadTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_ARegularTransfer_When_LookingAhead_Then_ItLeavesOneAccountForTheOther()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 100m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(30m), FirstOfMarch, BillFrequency.Yearly, savings, CancellationToken.None);
+
+        // When
+        var ahead = await LookAheadAsync();
+
+        // Then
+        ahead.Select(account => (account.Name, account.ComingUp.Single())).Should().Equal(
+            ("Everyday", new ComingUp(FirstOfMarch, "Save", Money.FromDollars(-30m), Money.FromDollars(70m))),
+            ("Savings", new ComingUp(FirstOfMarch, "Save", Money.FromDollars(30m), Money.FromDollars(30m))));
+    }
+
+    [Fact]
     public async Task Given_SeveralAccounts_When_LookingAhead_Then_OnlyOpenOnesWithSomethingDueShow()
     {
         // Given
@@ -48,5 +65,5 @@ public sealed class LookAheadTests : ApplicationTestBase
     }
 
     private Task<Guid> AddAsync(string name, Guid account, decimal amount, DateOnly due, Guid? envelope = null) =>
-        Bills.AddAsync(Household, name, account, envelope, Money.FromDollars(amount), due, BillFrequency.Monthly, CancellationToken.None);
+        Bills.AddAsync(Household, name, account, envelope, Money.FromDollars(amount), due, BillFrequency.Monthly, null, CancellationToken.None);
 }

@@ -11,7 +11,7 @@ public sealed class BillCalendarTests : ApplicationTestBase
         // Given
         var account = await OpenAccountAsync("Everyday", 0m);
         var home = await CreateEnvelopeAsync("Home");
-        var id = await Bills.AddAsync(Household, @"Rent, gas; 50\50", account, home, Money.FromDollars(1_500m), new DateOnly(2026, 3, 5), BillFrequency.Weekly, CancellationToken.None);
+        var id = await Bills.AddAsync(Household, @"Rent, gas; 50\50", account, home, Money.FromDollars(1_500m), new DateOnly(2026, 3, 5), BillFrequency.Weekly, null, CancellationToken.None);
 
         // When
         var calendar = await GetCalendarAsync();
@@ -43,7 +43,7 @@ public sealed class BillCalendarTests : ApplicationTestBase
     {
         // Given
         var account = await OpenAccountAsync("Everyday", 0m);
-        await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(900m), FirstOfMarch, BillFrequency.Fortnightly, CancellationToken.None);
+        await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(900m), FirstOfMarch, BillFrequency.Fortnightly, null, CancellationToken.None);
 
         // When
         var calendar = await GetCalendarAsync();
@@ -58,7 +58,7 @@ public sealed class BillCalendarTests : ApplicationTestBase
         // Given
         var account = await OpenAccountAsync("Everyday", 0m);
         var january = new DateOnly(2026, 1, 31);
-        var id = await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(900m), january, BillFrequency.Monthly, CancellationToken.None);
+        var id = await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(900m), january, BillFrequency.Monthly, null, CancellationToken.None);
         await Bills.SkipAsync(Household, id, january, CancellationToken.None);
 
         // When
@@ -68,6 +68,21 @@ public sealed class BillCalendarTests : ApplicationTestBase
         calendar.Should().ContainInConsecutiveOrder(
             "DTSTART;VALUE=DATE:20260228",
             "RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1");
+    }
+
+    [Fact]
+    public async Task Given_ARegularTransfer_When_TheCalendarIsMade_Then_ItIsDueLikeABill()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(200m), FirstOfMarch, BillFrequency.Monthly, savings, CancellationToken.None);
+
+        // When
+        var calendar = await GetCalendarAsync();
+
+        // Then
+        calendar.Should().Contain("SUMMARY:Save $200.00 is due");
     }
 
     [Theory]
@@ -80,7 +95,7 @@ public sealed class BillCalendarTests : ApplicationTestBase
     {
         // Given
         var account = await OpenAccountAsync("Everyday", 0m);
-        await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(1m), DateOnly.Parse(firstDue, CultureInfo.InvariantCulture), every, CancellationToken.None);
+        await Bills.AddAsync(Household, "Pay", account, null, Money.FromDollars(1m), DateOnly.Parse(firstDue, CultureInfo.InvariantCulture), every, null, CancellationToken.None);
 
         // When
         var calendar = await GetCalendarAsync();

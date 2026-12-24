@@ -26,7 +26,21 @@ const salary = {
   envelopeId: null,
 };
 const card = { ...gym, id: 'b3', name: 'Card fee', accountId: 'a2' };
-const withBills = { 'GET bills': [gym, salary, card] };
+const save = {
+  ...gym,
+  id: 'b4',
+  name: 'Save',
+  envelopeId: null,
+  toAccountId: 'a2',
+};
+const saveHere = {
+  ...save,
+  id: 'b5',
+  name: 'Top up',
+  accountId: 'a2',
+  toAccountId: 'a1',
+};
+const withBills = { 'GET bills': [gym, salary, card, save, saveHere] };
 const pay = {
   ...aldi,
   id: 'r2',
@@ -308,11 +322,14 @@ describe('importing a bank’s file', () => {
     // Then
     expect(
       groups
-        .filter((group) => /^(Bills|Regular income)$/.test(group.label))
+        .filter((group) => group.label.endsWith('regularly'))
         .map((group) => [group.label, group.textContent]),
     ).toEqual([
-      ['Bills', 'Gym (bill)'],
-      ['Regular income', 'Salary (regular income)'],
+      ['Goes out regularly', 'Gym (bill)Save (regular transfer)'],
+      [
+        'Comes in regularly',
+        'Salary (regular income)Top up (regular transfer)',
+      ],
     ]);
   });
 

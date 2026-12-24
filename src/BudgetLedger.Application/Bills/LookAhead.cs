@@ -23,17 +23,18 @@ public sealed class LookAhead(ILedgerStore ledgers, TimeProvider clock)
                 account.Id,
                 account.Name,
                 ledger.AccountBalance(account.Id),
-                ComingUp(ledger.AccountBalance(account.Id), ledger.Bills.Where(bill => bill.AccountId == account.Id), today)))
+                ComingUp(ledger.AccountBalance(account.Id), ledger.Bills, account.Id, today)))
             .Where(account => account.ComingUp.Count > 0)
             .ToList();
     }
 
-    private static List<ComingUp> ComingUp(Money balance, IEnumerable<Bill> bills, DateOnly today) =>
+    private static List<ComingUp> ComingUp(Money balance, IEnumerable<Bill> bills, Guid accountId, DateOnly today) =>
         bills
+            .Where(bill => bill.ChangeTo(accountId) != Money.Zero)
             .SelectMany(bill => bill.DatesDueBy(today.AddMonths(_months)), (bill, due) => (
                 Date: due < today ? today : due,
                 bill.Name,
-                Change: bill.EnvelopeId is null ? bill.Amount : Money.Zero - bill.Amount))
+                Change: bill.ChangeTo(accountId)))
             .OrderBy(due => due.Date)
             // On one day the bills come first, because the bank may take them before the pay arrives.
             .ThenBy(due => due.Change.Cents)

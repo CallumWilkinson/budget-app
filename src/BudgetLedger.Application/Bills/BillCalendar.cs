@@ -33,7 +33,7 @@ public sealed class BillCalendar(ILedgerStore ledgers, TimeProvider clock)
     private static string[] Event(Bill bill, string made)
     {
         var amount = (bill.Amount.Cents / 100m).ToString("$#,0.00", CultureInfo.InvariantCulture);
-        var name = $"{Text(bill.Name)} {Text(amount)}{(bill.EnvelopeId is null ? " comes in" : " is due")}";
+        var name = $"{Text(bill.Name)} {Text(amount)}{(bill.ComesIn ? " comes in" : " is due")}";
 
         return
         [

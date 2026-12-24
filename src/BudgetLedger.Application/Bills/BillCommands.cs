@@ -5,9 +5,9 @@ namespace BudgetLedger.Application.Bills;
 
 public sealed class BillCommands(ILedgerStore ledgers, TimeProvider clock)
 {
-    public async Task<Guid> AddAsync(Guid householdId, string name, Guid accountId, Guid? envelopeId, Money amount, DateOnly firstDue, BillFrequency every, CancellationToken cancellationToken)
+    public async Task<Guid> AddAsync(Guid householdId, string name, Guid accountId, Guid? envelopeId, Money amount, DateOnly firstDue, BillFrequency every, Guid? toAccountId, CancellationToken cancellationToken)
     {
-        var bill = new Bill(clock.NewId(), name, accountId, envelopeId, amount, firstDue, every);
+        var bill = new Bill(clock.NewId(), name, accountId, envelopeId, amount, firstDue, every, ToAccountId: toAccountId);
         await ledgers.ChangeAsync(householdId, ledger => ledger.AddBill(bill, clock.Today()), cancellationToken);
 
         return bill.Id;

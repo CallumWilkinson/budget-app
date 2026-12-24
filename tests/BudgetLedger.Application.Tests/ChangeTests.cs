@@ -52,6 +52,7 @@ public sealed class ChangeTests : ApplicationTestBase
         (new BillSkipped(Rent), "Skipped the bill Home once"),
         (new BillStopped(Rent), "Stopped the bill Home"),
         (new BillAdded(Rent, "Pay", Everyday, null, TwentyDollars, February, BillFrequency.Weekly), "Added the regular income Pay of $20.00"),
+        (new BillAdded(Rent, "Save", Everyday, null, TwentyDollars, February, BillFrequency.Weekly, Savings), "Added the regular transfer Save of $20.00"),
     ];
 
     [Fact]

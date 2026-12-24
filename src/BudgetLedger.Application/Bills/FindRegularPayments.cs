@@ -54,7 +54,8 @@ public sealed class FindRegularPayments(IEntryReader entries, ILedgerStore ledge
         && (payment.EnvelopeId is null || ledger.Envelopes.Any(envelope => envelope.Id == payment.EnvelopeId && !envelope.IsArchived))
         && !ledger.Bills.Concat(ledger.StoppedBills).Any(bill =>
             bill.AccountId == payment.AccountId
-            && bill.EnvelopeId is null == payment.EnvelopeId is null
+            && bill.ToAccountId is null
+            && bill.ComesIn == payment.EnvelopeId is null
             && ((bill.Amount == payment.Amount && bill.Every == payment.Every) || string.Equals(Letters(bill.Name), Letters(payment.Name), StringComparison.Ordinal)));
 
     private static int DaysApart(DateOnly one, DateOnly other) => Math.Abs(one.DayNumber - other.DayNumber);
