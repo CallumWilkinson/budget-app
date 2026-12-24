@@ -13,6 +13,10 @@ export interface Envelope {
   spent: number;
   left: number;
   canTake: number;
+  /** What to put in every month, or 0 for no goal. */
+  goal: number;
+  /** What is still missing this month. */
+  needs: number;
   isArchived: boolean;
 }
 
@@ -21,6 +25,7 @@ export interface Budget {
   canAssign: number;
   /** What it takes to give each envelope with nothing yet the same as last month. */
   sameAsLastMonth: number;
+  neededForGoals: number;
   envelopes: Envelope[];
 }
 

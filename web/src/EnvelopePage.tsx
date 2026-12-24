@@ -110,6 +110,31 @@ function Details({
             </ActionForm>
           </section>
           <details>
+            <summary>
+              {envelope.goal > 0
+                ? `Goal: ${formatMoney(envelope.goal)} every month`
+                : 'Set a monthly goal'}
+            </summary>
+            <ActionForm
+              button="Save goal"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/goal`,
+                  { goal: parseCents(read('amount')) },
+                  'PUT',
+                )
+              }
+            >
+              <MoneyField
+                key={envelope.goal}
+                label="Put in every month, or 0 for no goal"
+                defaultValue={
+                  envelope.goal > 0 ? (envelope.goal / 100).toFixed(2) : ''
+                }
+              />
+            </ActionForm>
+          </details>
+          <details>
             <summary>Rename or archive</summary>
             <ActionForm
               button="Rename"

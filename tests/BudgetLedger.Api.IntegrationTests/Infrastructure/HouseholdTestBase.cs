@@ -86,6 +86,12 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         response.EnsureSuccessStatusCode();
     }
 
+    protected static async Task SetGoalAsync(HttpClient browser, Guid envelopeId, long cents)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/goal", UriKind.Relative), new { goal = cents });
+        response.EnsureSuccessStatusCode();
+    }
+
     protected static async Task CorrectBalanceAsync(HttpClient browser, Guid accountId, long cents)
     {
         using var response = await browser.PutAsJsonAsync(new Uri($"/api/accounts/{accountId}/balance", UriKind.Relative), new { balance = cents });

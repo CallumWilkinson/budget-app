@@ -8,5 +8,6 @@ namespace BudgetLedger.Application.Budgets;
 /// <param name="Unassigned">Money in accounts at the end of the month that is in no envelope.</param>
 /// <param name="CanAssign">How much of it isn't already used by a later month.</param>
 /// <param name="SameAsLastMonth">What it would take to give each envelope with nothing yet the same as last month.</param>
+/// <param name="NeededForGoals">What it would take to bring every envelope to its goal.</param>
 /// <param name="Envelopes">Every envelope in use that month, in name order.</param>
-public sealed record MonthBudget(Money Unassigned, Money CanAssign, Money SameAsLastMonth, IReadOnlyList<EnvelopeBudget> Envelopes);
+public sealed record MonthBudget(Money Unassigned, Money CanAssign, Money SameAsLastMonth, Money NeededForGoals, IReadOnlyList<EnvelopeBudget> Envelopes);
