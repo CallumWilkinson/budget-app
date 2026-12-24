@@ -42,6 +42,10 @@ main {
     calc(5.5rem + env(safe-area-inset-bottom));
 }
 
+p {
+  overflow-wrap: anywhere;
+}
+
 h1,
 h2,
 p,
@@ -360,6 +364,11 @@ button:disabled {
   gap: 0.5rem;
   padding: 0;
   border: 0;
+}
+
+details > form + form,
+details > form + p {
+  margin-top: 1rem;
 }
 
 details > .kinds {

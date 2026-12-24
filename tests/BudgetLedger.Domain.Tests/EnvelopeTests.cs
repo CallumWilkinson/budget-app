@@ -60,6 +60,45 @@ public sealed class EnvelopeTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_AnEnvelope_When_ANoteIsWritten_Then_ItIsKeptWithoutTheSpacesAroundIt()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries)]);
+
+        // When
+        ledger.NoteEnvelope(Groceries, " Only the market ");
+
+        // Then
+        ledger.Envelopes.Single().Note.Should().Be("Only the market");
+    }
+
+    [Fact]
+    public void Given_AnEnvelope_When_ItsNoteIsTooLong_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries)]);
+
+        // When
+        var write = () => ledger.NoteEnvelope(Groceries, new string('a', 201));
+
+        // Then
+        write.Should().Throw<RefusedException>().WithMessage("The note can't be longer than 200 characters.");
+    }
+
+    [Fact]
+    public void Given_AnArchivedEnvelope_When_ANoteIsWritten_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries)]);
+
+        // When
+        var write = () => ledger.NoteEnvelope(Groceries, "Old");
+
+        // Then
+        write.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
+    }
+
+    [Fact]
     public void Given_AnArchivedEnvelope_When_ItIsGrouped_Then_ItIsRefused()
     {
         // Given

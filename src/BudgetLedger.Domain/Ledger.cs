@@ -178,6 +178,15 @@ public sealed class Ledger
         Record(new EnvelopeGrouped(envelope.Id, sameGroup ?? trimmed));
     }
 
+    public void NoteEnvelope(Guid id, string note)
+    {
+        var envelope = ActiveEnvelopeWith(id);
+        var trimmed = note.Trim();
+        CheckText("note", trimmed, LongestDescription);
+
+        Record(new EnvelopeNoted(envelope.Id, trimmed));
+    }
+
     public void ArchiveEnvelope(Guid id, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
@@ -667,6 +676,9 @@ public sealed class Ledger
                 break;
             case EnvelopeGoalSet e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal, GoalBy = e.GoalBy };
+                break;
+            case EnvelopeNoted e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Note = e.Note };
                 break;
             case EnvelopeGrouped e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Group = e.Group };

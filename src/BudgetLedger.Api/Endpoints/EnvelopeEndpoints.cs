@@ -25,6 +25,9 @@ public static class EnvelopeEndpoints
         envelopes.MapPut("/{id:guid}/group", (Guid id, Named group, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.GroupAsync(user.HouseholdId(), id, group.Name, cancellationToken));
 
+        envelopes.MapPut("/{id:guid}/note", (Guid id, Note note, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
+            commands.NoteAsync(user.HouseholdId(), id, note.Text, cancellationToken));
+
         envelopes.MapPost("/{id:guid}/archive", (Guid id, ClaimsPrincipal user, EnvelopeCommands commands, CancellationToken cancellationToken) =>
             commands.ArchiveAsync(user.HouseholdId(), id, cancellationToken));
 
@@ -33,6 +36,8 @@ public static class EnvelopeEndpoints
     }
 
     internal sealed record NewEnvelopes(IReadOnlyList<NewEnvelope?> Envelopes);
+
+    internal sealed record Note(string Text);
 
     internal sealed record NewGoal(Money Goal, DateOnly? By);
 }
