@@ -1,6 +1,6 @@
 # Repository settings and approvals
 
-The repository is private on GitHub's free plan, so GitHub can't lock `main` (see [ADR 0005](adr/0005-private-repository-on-free-plan.md)). These settings are the free ones worth turning on. They work in Safari on iPhone; if a page looks cramped, tap **aA** in the address bar and choose **Request Desktop Website**.
+The repository is public (see [ADR 0010](adr/0010-public-repository.md)). These settings live on GitHub, not in the code, so this page records them. They work in Safari on iPhone; if a page looks cramped, tap **aA** in the address bar and choose **Request Desktop Website**.
 
 ## Dependabot
 
@@ -16,19 +16,34 @@ Claude asks you for this only when a PR changes the rules or checks themselves.
 
 Your tap covers the PR as it is now. If Claude changes the PR afterwards, it will ask again.
 
+## CodeQL
+
+CodeQL runs from `ci.yml`. If GitHub offers its **default setup** under Settings, leave it off, because the two can't run together.
+
 ## Tidy merges
 
 1. Open https://github.com/callumwilkinson/budget-app/settings
 2. Under **Pull Requests**, tick **Automatically delete head branches**.
 
-## Lock main once you have GitHub Pro (free for students)
+## Allow the frozen-gates check
 
-Also possible if the repository ever goes public.
+GitHub blocks checks that start with `pull_request_target` on public repositories unless a policy allows them. Ours is safe, because it never runs a PR's code. Without this policy nothing can merge.
+
+1. Open https://github.com/callumwilkinson/budget-app/settings, tap **Actions**, then **Policies**, and make a new policy.
+2. Name it `Frozen gates` and set it to **Active**.
+3. Target only the workflow `.github/workflows/frozen-gates.yml`. Targeting more would block the other checks.
+4. Under **Restrict events**, allow `pull_request_target`, then save.
+
+## Keep strangers' pull requests out
+
+1. Open https://github.com/callumwilkinson/budget-app/settings
+2. Under **Features**, set **Pull requests** to **Collaborators only**.
+
+## Lock main
 
 1. Open https://github.com/callumwilkinson/budget-app/settings/rules and tap **New ruleset**, then **New branch ruleset**.
 2. Name it `protect main`, set **Enforcement status** to **Active**, and under **Target branches** add the default branch.
 3. Tick **Restrict deletions**, **Require a pull request before merging** (0 approvals), **Require status checks to pass** with the `quality-gate`, `frozen-gates` and `commit-messages` checks and **Require branches to be up to date before merging**, and **Block force pushes**. Leave the bypass list empty, then tap **Create**.
-4. Tell Claude. It will prove the lock works on a test PR. If the repository went public, it will also add CodeQL.
 
 ## Turn on the Claude review (uses your Claude subscription, no API costs)
 

@@ -47,7 +47,7 @@ CS_ASSERTION = re.compile(r"\.\s*Should\s*\(")
 CS_OTHER_ASSERTION = re.compile(r"\bXunit\.Assert\b|\bAssert\s*\.|=\s*Assert\s*;|\bAssertionScope\b")
 TS_TEST_FILE = re.compile(r"\.(?:spec|test)\.[cm]?[jt]sx?$")
 TS_CALL = re.compile(r"(?<![\w$.])(?:it|test|base)(?:\.(?:concurrent|sequential))*\s*\(")
-TS_TITLE_LITERAL = re.compile(r"\s*(['\"`])((?:\\.|(?!\1).)*)\1", re.S)
+TS_TITLE_LITERAL = re.compile(r"\s*(['\"`])((?:\\.|(?!\1)[^\\])*)\1", re.S)
 # What must follow the title: ", async ({ page }) => {", with any options before the function.
 TS_TEST_FUNCTION = re.compile(r"\s*,\s*(?:\{[^{}]*\}\s*,\s*)?(?:async\s*)?\([^()]*\)\s*=>\s*(?=\{)")
 TS_SKIP = re.compile(

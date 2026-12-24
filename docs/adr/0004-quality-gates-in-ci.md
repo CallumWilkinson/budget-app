@@ -9,7 +9,7 @@ The owner doesn't review changes line by line. Claude Code Project threads ignor
 
 ## Decision
 
-`scripts/check.sh` is the single definition of the gates; CI runs it in parallel jobs and a final `quality-gate` job passes only when all of them pass. PRs merge only when `quality-gate`, `frozen-gates` and `commit-messages` are green (see ADR 0005 for how that is enforced on a private repository). The gates:
+`scripts/check.sh` is the single definition of the gates, apart from CodeQL (ADR 0010); CI runs it in parallel jobs and a final `quality-gate` job passes only when all of them pass. PRs merge only when `quality-gate`, `frozen-gates` and `commit-messages` are green (see ADR 0010 for how that is enforced). The gates:
 
 - Build: warnings as errors, nullable, recommended .NET analyzers, code style enforced, `dotnet format`.
 - Tests: unit, architecture (NetArchTest), integration (Testcontainers PostgreSQL), Playwright e2e at a phone viewport against Docker Compose.
@@ -27,7 +27,7 @@ The owner doesn't review changes line by line. Claude Code Project threads ignor
 - Extra C# analyzers: Meziantou.Analyzer and Roslynator (all Roslynator rules as warnings). `MA0004` (ConfigureAwait) is off because ASP.NET Core and xUnit have no synchronization context.
 - AI review: the Claude Code GitHub Action runs the code-review plugin on each PR, using the owner's subscription token. It is advisory, not part of `quality-gate`, because it needs a secret only the owner can add; agents must answer its findings before merging. It reviews the first ready version of each PR only, because the plugin skips PRs it has already commented on. Opus leads the review and may start the plugin's reviewer subagents; with the default Sonnet lead it skipped them and answered after one quick pass. This uses more of the owner's plan limits.
 - Workflows: actionlint finds mistakes and zizmor finds unsafe settings, such as a PR title used as code. The one exception is the `pull_request_target` trigger in `frozen-gates.yml`, which is safe because that workflow never runs the PR's code.
-- Security: every .NET security analyzer rule, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates (minor and patch only; major versions are planned changes). Workflow actions are pinned to exact commits, and gitleaks, actionlint and zizmor to exact digests, so a moved tag can't change what CI runs. Dependabot waits until a version is a week old.
+- Security: CodeQL on the C#, TypeScript, Python and workflow files, failing on any finding, every .NET security analyzer rule, NuGet audit and `npm audit` with no vulnerable packages, gitleaks secret scan, Dependabot updates (minor and patch only; major versions are planned changes). Workflow actions are pinned to exact commits, and gitleaks, actionlint and zizmor to exact digests, so a moved tag can't change what CI runs. Dependabot waits until a version is a week old.
 
 Test framework choice: xUnit v2 on VSTest, because Stryker.NET 5.2 could not activate mutants with xUnit v3 (it scored 0%). TypeScript is pinned to 6.0 because typescript-eslint does not yet support TypeScript 7.
 

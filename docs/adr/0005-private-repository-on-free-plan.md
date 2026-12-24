@@ -1,6 +1,6 @@
 # 5. Private repository on GitHub's free plan
 
-- Status: Accepted
+- Status: Superseded by [ADR 0010](0010-public-repository.md)
 - Date: 2026-12-19
 
 ## Context
