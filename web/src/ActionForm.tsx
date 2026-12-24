@@ -1,5 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, type ReactNode } from 'react';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 
 interface Props {
   button: string;
@@ -11,9 +15,9 @@ interface Props {
 /** A form that does one thing, then refreshes everything on screen, or says why it was refused. */
 export function ActionForm({ button, done, action, children }: Props) {
   const queries = useQueryClient();
-  const mutationKey = [useId()];
-  const { mutate, isPending, isSuccess, error } = useMutation({
-    mutationKey,
+  // Any form's, because signing out while a new password is on its way would sign you back in.
+  const isBusy = useIsMutating() > 0;
+  const { mutate, isSuccess, error } = useMutation({
     mutationFn: async (form: HTMLFormElement) => {
       const fields = new FormData(form);
       await action((field) => fields.get(field) as string);
@@ -29,15 +33,15 @@ export function ActionForm({ button, done, action, children }: Props) {
         event.preventDefault();
 
         // A double tap can arrive before the button is disabled.
-        if (queries.isMutating({ mutationKey }) === 0) {
+        if (queries.isMutating() === 0) {
           mutate(event.currentTarget);
         }
       }}
     >
-      <fieldset disabled={isPending}>{children}</fieldset>
+      <fieldset disabled={isBusy}>{children}</fieldset>
       {error && <p role="alert">{error.message}</p>}
       {done && isSuccess && <p role="status">{done}</p>}
-      <button type="submit" disabled={isPending}>
+      <button type="submit" disabled={isBusy}>
         {button}
       </button>
     </form>

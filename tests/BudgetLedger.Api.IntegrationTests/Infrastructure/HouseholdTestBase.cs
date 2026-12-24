@@ -58,6 +58,14 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         return new Answer(response.StatusCode, problem?.Detail);
     }
 
+    protected static async Task<Answer> ChangePasswordAsync(HttpClient browser, string current, string replacement)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri("/api/auth/password", UriKind.Relative), new { current, @new = replacement });
+        var problem = response.IsSuccessStatusCode ? null : await response.Content.ReadFromJsonAsync<Problem>();
+
+        return new Answer(response.StatusCode, problem?.Detail);
+    }
+
     protected static async Task DoAsync(HttpClient browser, string path, object body)
     {
         using var response = await SendAsync(browser, path, body);

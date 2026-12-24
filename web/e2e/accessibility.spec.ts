@@ -27,6 +27,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel('Invite link').waitFor();
     await check('Share');
     await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await page.getByRole('link', { name: 'Change password' }).click();
+    await page.getByLabel('Current password').waitFor();
+    await check('Change password');
+    await page.getByRole('link', { name: '‹ Accounts' }).click();
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('button', { name: 'Close account' }).waitFor();
     await check('Account');

@@ -15,6 +15,7 @@ import { EnvelopePage } from './EnvelopePage';
 import { FixPage } from './FixPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
+import { PasswordPage } from './PasswordPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
 import { SharePage } from './SharePage';
@@ -141,6 +142,8 @@ function Page({
       return <SpendingPage month={monthOf(first)} />;
     case 'history':
       return <HistoryPage day={first ?? today()} />;
+    case 'password':
+      return <PasswordPage />;
     case 'share':
       return <SharePage />;
     case 'join':
