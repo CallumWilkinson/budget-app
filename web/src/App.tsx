@@ -135,7 +135,7 @@ function Page({
     case 'accounts':
       return <AccountsPage onSignedOut={onSignedOut} />;
     case 'account':
-      return <AccountPage id={String(first)} />;
+      return <AccountPage id={String(first)} month={monthOf(second)} />;
     case 'import':
       return <ImportPage accountId={String(first)} />;
     case 'add':

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActionForm } from './ActionForm';
 import { send, type Entry } from './api';
 import { dayName } from './dates';
@@ -8,9 +9,11 @@ interface Props {
   month: string;
   /** Which entries to show, when not all of them. */
   only?: (entry: Entry) => boolean;
+  /** What to say about them all, above them. */
+  about?: (entries: Entry[]) => ReactNode;
 }
 
-export function MonthEntries({ month, only = () => true }: Props) {
+export function MonthEntries({ month, only = () => true, about }: Props) {
   return (
     <Load<Entry[]> path={`entries/${month}`}>
       {(all) => {
@@ -19,7 +22,10 @@ export function MonthEntries({ month, only = () => true }: Props) {
         return entries.length === 0 ? (
           <p>Nothing recorded this month.</p>
         ) : (
-          <EntryList entries={entries} />
+          <>
+            {about?.(entries)}
+            <EntryList entries={entries} />
+          </>
         );
       }}
     </Load>
