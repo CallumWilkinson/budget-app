@@ -64,6 +64,10 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
 
+    /// <summary>The lines of the calendar file, made at the start of 1 March 2026 in Melbourne.</summary>
+    protected async Task<string[]> GetCalendarAsync() =>
+        (await new BillCalendar(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None)).Split("\r\n");
+
     /// <summary>Tries something, and says why it was refused, or null when it wasn't.</summary>
     /// <param name="action">What to try.</param>
     protected static async Task<string?> AttemptAsync(Func<Task> action)

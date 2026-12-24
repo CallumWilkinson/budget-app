@@ -35,7 +35,14 @@ export function BillsPage() {
                 </li>
               ))}
             </ul>
-            {bills.length > 0 && <a href="#/ahead">See the next two months</a>}
+            {bills.length > 0 && (
+              <div className="more">
+                <a href="#/ahead">See the next two months</a>
+                <a href="/api/bills/calendar.ics">
+                  Add these to your phone’s calendar
+                </a>
+              </div>
+            )}
             <details open={bills.length === 0}>
               <summary>New bill or pay</summary>
               <BillForm button="Add" save={(bill) => send('bills', bill)} />

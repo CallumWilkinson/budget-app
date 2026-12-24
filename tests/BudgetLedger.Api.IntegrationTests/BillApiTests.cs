@@ -37,6 +37,19 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
     }
 
     [Fact]
+    public async Task Given_NoBills_When_TheCalendarIsOpened_Then_ItIsAnEmptyCalendarFile()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        var file = await DownloadAsync(browser, "bills/calendar.ics");
+
+        // Then
+        file.Should().Be(new Download("text/calendar", null, "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Budget Ledger//Bills//EN\r\nEND:VCALENDAR\r\n"));
+    }
+
+    [Fact]
     public async Task Given_RegularPay_When_ItComesIn_Then_TheAccountHasItAndTheNextOneIsDue()
     {
         // Given
