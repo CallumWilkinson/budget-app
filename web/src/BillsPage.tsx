@@ -27,6 +27,7 @@ export function BillsPage() {
               what="Still to come in"
               bills={bills.filter((bill) => !bill.envelopeId)}
             />
+            <OnAverage bills={bills} />
             <ul className="rows">
               {bills.map((bill) => (
                 <li key={bill.id}>
@@ -59,6 +60,35 @@ export function BillsPage() {
         }
       </Load>
     </main>
+  );
+}
+
+const timesAYear = {
+  Weekly: 52,
+  Fortnightly: 26,
+  Monthly: 12,
+  Quarterly: 4,
+  Yearly: 1,
+};
+
+/** What the bills cost on average, however often each one comes, and how much of the regular income that is. */
+function OnAverage({ bills }: { bills: Bill[] }) {
+  const inAYear = (comesIn: boolean) =>
+    bills
+      .filter((bill) => !bill.envelopeId === comesIn)
+      .reduce((sum, { amount, every }) => sum + amount * timesAYear[every], 0);
+  const cost = inAYear(false);
+  const income = inAYear(true);
+
+  return (
+    cost > 0 && (
+      <p>
+        Your bills come to about {formatMoney(Math.round(cost / 12))} a month,
+        or {formatMoney(cost)} a year.
+        {income > 0 &&
+          ` That is ${String(Math.round((cost / income) * 100))}% of your regular income.`}
+      </p>
+    )
   );
 }
 
