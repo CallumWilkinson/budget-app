@@ -8,6 +8,7 @@ import {
   type BankRow,
   type Budget,
 } from './api';
+import { Choice } from './Choice';
 import { dayName, thisMonth } from './dates';
 import { Field } from './Field';
 import { Load } from './Load';
@@ -56,7 +57,7 @@ export function ImportPage({ accountId }: { accountId: string }) {
           </p>
           <ActionForm
             button="Read the file"
-            action={async () => {
+            action={async (read) => {
               if (!file) {
                 throw new Problem('Choose a file first.');
               }
@@ -70,6 +71,7 @@ export function ImportPage({ accountId }: { accountId: string }) {
               setRows(
                 await ask<BankRow[]>(`accounts/${accountId}/import/preview`, {
                   csv: await file.text(),
+                  moneyOutIsPlus: read('money-out') === 'plus',
                 }),
               );
             }}
@@ -82,6 +84,14 @@ export function ImportPage({ accountId }: { accountId: string }) {
               onChange={(event) => {
                 setFile(event.target.files?.[0]);
               }}
+            />
+            <Choice
+              label="How this file shows money out"
+              name="money-out"
+              options={[
+                { id: 'minus', name: 'With a minus, or in its own column' },
+                { id: 'plus', name: 'Without a minus, like some cards' },
+              ]}
             />
           </ActionForm>
         </section>
@@ -104,8 +114,9 @@ function ChooseRows({
   return (
     <>
       <p>
-        Say what each line was for, then import them all at once. Money out has
-        a minus. If it doesn’t, this file can’t be used.
+        Say what each line was for, then import them all at once. Money out
+        should have a minus here. If it doesn’t, read the file again and choose
+        the other way that it shows money out.
       </p>
       <ActionForm
         button="Import"

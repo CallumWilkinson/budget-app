@@ -73,7 +73,7 @@ public abstract class ApplicationTestBase
         new GetSpendingReport(_ledgers).ExecuteAsync(Household, month, CancellationToken.None);
 
     protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
-        new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, CancellationToken.None);
+        new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: false, CancellationToken.None);
 
     protected Task AddExamplesAsync(DateOnly? today = null) =>
         new ExampleCommand(_ledgers, today is { } day ? new FixedClock(new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)) : Clock).ExecuteAsync(Household, CancellationToken.None);

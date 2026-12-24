@@ -18,7 +18,12 @@ public static class BankFile
 
     private static readonly string[] DateFormats = ["d/M/yyyy", "d/M/yy", "yyyy-M-d", "d-M-yyyy", "d MMM yyyy", "d MMM yy", "d-MMM-yyyy", "d-MMM-yy", "yyyyMMdd"];
 
-    public static IReadOnlyList<BankRow> Read(string csv)
+    /// <summary>
+    /// Reads the transactions in a file.
+    /// </summary>
+    /// <param name="csv">The file.</param>
+    /// <param name="moneyOutIsPlus">Whether the household says that this file shows money out without a minus, as some credit cards do.</param>
+    public static IReadOnlyList<BankRow> Read(string csv, bool moneyOutIsPlus = false)
     {
         // The parser is slow when a quote is never closed, so this keeps it away from huge files.
         RefuseWhen(csv.Length > _mostCharacters || csv.Count(letter => letter == '\n') > 2 * MostRows, $"That file is too big. Download up to {MostRows} transactions at a time from your bank.");
@@ -35,6 +40,13 @@ public static class BankFile
 
         var transactions = rows.Select(cells => ReadRow(cells, columns)).Where(row => row.Amount != Money.Zero).ToList();
         RefuseWhen(transactions.Count == 0, "That file has no transactions in it.");
+
+        // A file that has a column for money out already says which is which.
+        if (columns.MoneyOut is null && moneyOutIsPlus)
+        {
+            return transactions.ConvertAll(row => row with { Amount = Money.Zero - row.Amount });
+        }
+
         RefuseWhen(columns.MoneyOut is null && !HasSigns(rows, columns.Amount), "None of the amounts in that file has a plus or minus, so it isn't clear which are money out.");
 
         return transactions;

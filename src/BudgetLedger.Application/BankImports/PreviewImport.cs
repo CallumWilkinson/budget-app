@@ -12,9 +12,9 @@ namespace BudgetLedger.Application.BankImports;
 /// <param name="clock">Makes the IDs of the rows.</param>
 public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, TimeProvider clock)
 {
-    public async Task<IReadOnlyList<ImportPreviewRow>> ExecuteAsync(Guid householdId, Guid accountId, string csv, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ImportPreviewRow>> ExecuteAsync(Guid householdId, Guid accountId, string csv, bool moneyOutIsPlus, CancellationToken cancellationToken)
     {
-        var rows = BankFile.Read(csv);
+        var rows = BankFile.Read(csv, moneyOutIsPlus);
         var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
         var account = ledger.Accounts.SingleOrDefault(each => each.Id == accountId && !each.IsClosed)
             ?? throw new RefusedException("That account doesn't exist or is closed.");
