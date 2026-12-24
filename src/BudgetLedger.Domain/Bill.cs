@@ -22,6 +22,10 @@ public sealed record Bill(Guid Id, string Name, Guid AccountId, Guid? EnvelopeId
     /// <param name="last">The last day that counts.</param>
     public int TimesDueBy(DateOnly last) => Enumerable.Range(Settled, int.MaxValue - Settled).TakeWhile(times => DueAfter(times) <= last).Count();
 
+    /// <summary>Every date it is still due, up to and including a day.</summary>
+    /// <param name="last">The last day that counts.</param>
+    public IEnumerable<DateOnly> DatesDueBy(DateOnly last) => Enumerable.Range(Settled, TimesDueBy(last)).Select(DueAfter);
+
     private DateOnly DueAfter(int times) => Every switch
     {
         BillFrequency.Weekly => FirstDue.AddDays(7 * times),

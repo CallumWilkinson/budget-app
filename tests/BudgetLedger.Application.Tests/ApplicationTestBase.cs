@@ -57,6 +57,8 @@ public abstract class ApplicationTestBase
 
     protected Task<Guid> CreateEnvelopeAsync(string name) => Envelopes.CreateAsync(Household, name, CancellationToken.None);
 
+    protected Task<IReadOnlyList<AccountAhead>> LookAheadAsync() => new LookAhead(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
+
     protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
 
     /// <summary>

@@ -8,6 +8,7 @@ import { AccountPage } from './AccountPage';
 import { AccountsPage } from './AccountsPage';
 import { ActivityPage } from './ActivityPage';
 import { AddPage } from './AddPage';
+import { AheadPage } from './AheadPage';
 import { get, Problem } from './api';
 import { BillPage } from './BillPage';
 import { BillsPage } from './BillsPage';
@@ -151,6 +152,8 @@ function Page({
       return <PutAwayPage />;
     case 'bills':
       return <BillsPage />;
+    case 'ahead':
+      return <AheadPage />;
     case 'bill':
       return <BillPage id={String(first)} due={String(second)} />;
     case 'activity':
