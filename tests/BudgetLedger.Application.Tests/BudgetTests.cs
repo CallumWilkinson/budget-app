@@ -65,7 +65,7 @@ public sealed class BudgetTests : ApplicationTestBase
         await OpenAccountAsync("Everyday", 100m);
         var groceries = await CreateEnvelopeAsync("Groceries");
         await CreateEnvelopeAsync("Fun");
-        await Envelopes.SetGoalAsync(Household, groceries, new Money(900), CancellationToken.None);
+        await Envelopes.SetGoalAsync(Household, groceries, new Money(900), null, CancellationToken.None);
         await Budgets.AssignAsync(Household, groceries, February, new Money(200), CancellationToken.None);
 
         // When
@@ -79,12 +79,26 @@ public sealed class BudgetTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_AGoalForAMonth_When_TheBudgetIsRead_Then_ItSaysWhichMonth()
+    {
+        // Given
+        var holiday = await CreateEnvelopeAsync("Holiday");
+        await Envelopes.SetGoalAsync(Household, holiday, new Money(900), new DateOnly(2026, 5, 31), CancellationToken.None);
+
+        // When
+        var budget = await GetMonthBudgetAsync(FirstOfMarch);
+
+        // Then
+        budget.Envelopes.Select(envelope => (envelope.GoalBy, envelope.Needs)).Should().Equal((new DateOnly(2026, 5, 1), new Money(300)));
+    }
+
+    [Fact]
     public async Task Given_AGoal_When_GoalsAreFilled_Then_WhatWasMissingIsSaved()
     {
         // Given
         await OpenAccountAsync("Everyday", 100m);
         var groceries = await CreateEnvelopeAsync("Groceries");
-        await Envelopes.SetGoalAsync(Household, groceries, new Money(900), CancellationToken.None);
+        await Envelopes.SetGoalAsync(Household, groceries, new Money(900), null, CancellationToken.None);
 
         // When
         await Budgets.AssignToGoalsAsync(Household, February, CancellationToken.None);
@@ -113,7 +127,7 @@ public sealed class BudgetTests : ApplicationTestBase
             CanAssign: new Money(8500),
             SameAsLastMonth: Money.Zero,
             NeededForGoals: Money.Zero,
-            [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false, Goal: Money.Zero, Needs: Money.Zero, Group: "")],
+            [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false, Goal: Money.Zero, GoalBy: null, Needs: Money.Zero, Group: "")],
             IsExample: false));
     }
 
