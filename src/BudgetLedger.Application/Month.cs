@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
-namespace BudgetLedger.Api.Endpoints;
+namespace BudgetLedger.Application;
 
 /// <summary>
 /// A month in a web address, such as 2026-12.
@@ -22,4 +22,10 @@ public sealed record Month(DateOnly FirstDay)
 
         return month is not null;
     }
+
+    /// <summary>Reads a month, when there is no web framework to do it.</summary>
+    /// <param name="text">The month, such as 2026-12.</param>
+    /// <exception cref="FormatException">It isn't a month.</exception>
+    public static DateOnly FirstDayOf(string text) =>
+        TryParse(text, out var month) ? month.FirstDay : throw new FormatException("That isn't a month.");
 }

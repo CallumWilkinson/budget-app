@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text;
+using BudgetLedger.Application;
 using BudgetLedger.Application.Bills;
 using BudgetLedger.Domain;
+using static BudgetLedger.Application.Requests;
 
 namespace BudgetLedger.Api.Endpoints;
 
@@ -38,12 +40,4 @@ public static class BillEndpoints
         bills.MapPost("/{id:guid}/stop", (Guid id, ClaimsPrincipal user, BillCommands commands, CancellationToken cancellationToken) =>
             commands.StopAsync(user.HouseholdId(), id, cancellationToken));
     }
-
-    internal sealed record NewBill(string Name, Guid AccountId, Guid? EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every, Guid? ToAccountId);
-
-    internal sealed record ChangedBill(DateOnly Due, string Name, Guid AccountId, Guid? EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every, Guid? ToAccountId);
-
-    internal sealed record Payment(DateOnly Due, Money Amount, DateOnly PaidOn);
-
-    internal sealed record Skipped(DateOnly Due);
 }
