@@ -36,6 +36,32 @@ export function parseBalance(amount: string, owes: string): number {
   return owes === 'yes' ? -Math.abs(cents) : cents;
 }
 
+/**
+ * How long it takes to pay back what is owed, with interest added every month before the payment.
+ * Null when it takes more than 50 years, or never ends because the interest is more than the payment.
+ */
+export function payOff(
+  owed: number,
+  eachMonth: number,
+  yearlyPercent: number,
+): { months: number; interest: number } | null {
+  const mostMonths = 600;
+  let left = owed;
+  let interest = 0;
+
+  for (let months = 1; months <= mostMonths; months++) {
+    const added = Math.round((left * yearlyPercent) / 100 / 12);
+    interest += added;
+    left += added - eachMonth;
+
+    if (left <= 0) {
+      return { months, interest };
+    }
+  }
+
+  return null;
+}
+
 function write(cents: number, style?: Intl.NumberFormatOptions): string {
   return (cents / 100).toLocaleString('en-AU', {
     style: 'currency',

@@ -38,6 +38,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('button', { name: 'Close account' }).waitFor();
     await check('Account');
+    await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await page.getByText('New account').click();
+    await page.getByLabel('This account').selectOption('yes');
+    await openAccount(page, 'Card', '900.00');
+    await page.getByRole('link', { name: /^Card/ }).click();
+    await page.getByLabel('Paid each month').fill('100');
+    await page.getByLabel('Interest a year').fill('19.9');
+    await check('Card');
+    await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('link', { name: 'Import from your bank' }).click();
     await page.getByLabel('CSV file').setInputFiles({
       name: 'bank.csv',

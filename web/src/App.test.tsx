@@ -813,6 +813,88 @@ describe('accounts', () => {
     expect(await screen.findByText('Old shoes')).toBeVisible();
   });
 
+  it('Given a card that owes money, When a payment and interest are typed, Then it says when it is paid off', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '500');
+    await fill('Interest a year (%), or 0 for none', '12');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Paid off in 3 months, in March 2027, if you buy nothing else with it. The interest comes to $15.25.',
+    );
+  });
+
+  it('Given a card that owes money, When one payment covers it, Then it takes one month', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '1000');
+    await fill('Interest a year (%), or 0 for none', '0');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Paid off in 1 month, in January 2027,/,
+    );
+  });
+
+  it('Given a card that owes money, When the payment is too small, Then it says so', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '1');
+    await fill('Interest a year (%), or 0 for none', '0');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'That takes more than 50 years. Try paying more each month.',
+    );
+  });
+
+  it('Given a card that owes money, When only a payment is typed, Then nothing is worked out yet', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '100');
+
+    // Then
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('Given a card that owes money, When the interest is negative, Then nothing is worked out', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '100');
+    await fill('Interest a year (%), or 0 for none', '-50');
+
+    // Then
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('Given an account that holds money, When it opens, Then there is nothing to pay off', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+
+    // When
+    open('account/a1');
+    await screen.findByText('Match the bank');
+
+    // Then
+    expect(screen.queryByText('When will it be paid off?')).toBeNull();
+  });
+
   it('Given an account that doesn’t match the bank, When the bank’s balance is typed, Then it is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [everyday] });
