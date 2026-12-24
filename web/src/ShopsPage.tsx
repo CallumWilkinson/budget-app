@@ -15,7 +15,6 @@ interface Shop {
 /** Where every shop's spending goes. Moving one moves all of it, and the next bank file follows. */
 export function ShopsPage() {
   const [moved, setMoved] = useState('');
-  const result = useRef<HTMLParagraphElement>(null);
 
   return (
     <main>
@@ -26,7 +25,7 @@ export function ShopsPage() {
         Choose where a shop belongs. What you spent there moves, and your next
         bank file follows. A bill keeps the envelope you chose for it.
       </p>
-      <p role="status" ref={result} tabIndex={-1}>
+      <p role="status" className={moved && 'card sticky'}>
         {moved}
       </p>
       <Load<{ shops: Shop[]; categories: string[] }> path="shops">
@@ -40,11 +39,7 @@ export function ShopsPage() {
                   <ShopRow
                     shop={shop}
                     categories={categories}
-                    onMoved={(message) => {
-                      setMoved(message);
-                      // The button goes away, and the keyboard would lose its place with it.
-                      result.current?.focus({ preventScroll: true });
-                    }}
+                    onMoved={setMoved}
                   />
                 </li>
               ))}
@@ -67,6 +62,7 @@ function ShopRow({
 }) {
   const queries = useQueryClient();
   const [chosen, setChosen] = useState<string>();
+  const list = useRef<HTMLSelectElement>(null);
 
   return (
     <>
@@ -75,9 +71,11 @@ function ShopRow({
         <strong>{formatMoney(spent)}</strong>
         <small>{visits === 1 ? '1 entry' : `${String(visits)} entries`}</small>
         <select
+          ref={list}
           value={chosen ?? category}
           onChange={(event) => {
-            setChosen(event.target.value);
+            const { value } = event.target;
+            setChosen(value === category ? undefined : value);
           }}
         >
           {[...new Set([category, ...categories])].map((each) => (
@@ -90,11 +88,14 @@ function ShopRow({
         <ActionForm
           button={`Move to ${chosen}`}
           action={async () => {
+            onMoved('');
             await send('shops', { shop: name, category: chosen }, 'PUT');
             // Before the choice is forgotten, or the old category would show for a moment.
             await queries.invalidateQueries({ queryKey: ['shops'] });
             setChosen(undefined);
             onMoved(`${name} moved to ${chosen}.`);
+            // The button goes away, and the keyboard would lose its place with it.
+            list.current?.focus({ preventScroll: true });
           }}
         />
       )}

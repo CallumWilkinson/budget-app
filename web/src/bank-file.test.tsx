@@ -322,7 +322,7 @@ describe('sorting shops', () => {
     await screen.findByText('ZYXW moved to Health.');
 
     // Then
-    expect(screen.getByRole('status')).toHaveFocus();
+    expect(screen.getByLabelText(/^ZYXW/)).toHaveFocus();
   });
 
   it('Given a shop that was moved, When the list is fetched again, Then it shows what the server says', async () => {
@@ -336,6 +336,36 @@ describe('sorting shops', () => {
 
     // Then
     expect(screen.getByLabelText(/^ZYXW/)).toHaveValue('Not sorted yet');
+  });
+
+  it('Given a shop that was moved, When the next move is refused, Then the page no longer says that it moved', async () => {
+    // Given
+    serve(shops);
+    open('shops');
+    await moveToHealth();
+    await screen.findByText('ZYXW moved to Health.');
+
+    // When
+    serve({ ...shops, 'PUT shops': refusal(422, 'It is closed.') });
+    await moveToHealth();
+    await screen.findByRole('alert');
+
+    // Then
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('Given another category was chosen, When the old one is chosen again, Then there is nothing to move', async () => {
+    // Given
+    serve(shops);
+    open('shops');
+    const list = await screen.findByLabelText(/^ZYXW/);
+    fireEvent.change(list, { target: { value: 'Health' } });
+
+    // When
+    fireEvent.change(list, { target: { value: 'Not sorted yet' } });
+
+    // Then
+    expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull();
   });
 
   it('Given a move that is refused, When it comes back, Then the reason shows', async () => {

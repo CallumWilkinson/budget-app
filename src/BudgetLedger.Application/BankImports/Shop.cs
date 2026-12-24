@@ -65,21 +65,30 @@ internal sealed record Shop(string Name, Category Category)
     {
         var text = Plain(description);
         var isTransfer = Transfers.Words.Any(word => Has(text, word));
-        // Westpac writes PYMT before a person's name, who can also be called Stan.
-        var chain = Chains.FirstOrDefault(each => !isTransfer && !Has(text, "PYMT") && Has(text, each.Name));
+        var chain = Chains.FirstOrDefault(each => !isTransfer && !IsToAPerson(text) && Has(text, each.Name));
 
         return chain.Name is null
             ? new Shop(isTransfer ? WithoutReceipt(text) : NameIn(text), Categories.FirstOrDefault(category => category.Words.Any(word => Has(text, word))) ?? NotSorted)
             : new Shop(chain.Name, chain.Category);
     }
 
-    /// <summary>Keeps the rest, such as XX1234, so that transfers to two people aren't taken for one.</summary>
+    /// <summary>
+    /// Whether this is how Westpac, ANZ or NAB writes a payment to somebody, who can also be called Stan or Coles.
+    /// </summary>
+    /// <param name="text">The plain description.</param>
+    private static bool IsToAPerson(string text) =>
+        Has(text, "PYMT") || Has(text, "BANKING PAYMENT") || (text.Split(' ') is ["ONLINE", var receipt, ..] && IsNumber(receipt));
+
+    /// <summary>Keeps what tells two people apart, such as XX1234 or the number of a phone or an account.</summary>
     /// <param name="text">The plain description.</param>
     private static string WithoutReceipt(string text)
     {
         const int ShortestReceipt = 6;
+        var words = text.Split(' ');
 
-        return string.Join(' ', text.Split(' ').Where(word => !word.All(char.IsDigit) && word.Count(char.IsDigit) < ShortestReceipt));
+        return string.Join(' ', words.Where((word, index) =>
+            (index > 0 && words[index - 1] is "TO" or "PAYID")
+            || (!word.All(char.IsDigit) && word.Count(char.IsDigit) < ShortestReceipt)));
     }
 
     /// <summary>The words between what banks write first and the first number, which is a branch, a card or a date.</summary>
@@ -90,7 +99,7 @@ internal sealed record Shop(string Name, Category Category)
             .SkipWhile(word => Openers.Contains(word) || IsNumber(word))
             .TakeWhile(word => !IsNumber(word));
 
-        return string.Join(' ', name) is { Length: > 0 } found ? found : text;
+        return string.Join(' ', name) is { Length: > 0 } found ? found : WithoutReceipt(text);
     }
 
     /// <summary>Whether a word is a number or a code such as V4321 or XX1234.</summary>

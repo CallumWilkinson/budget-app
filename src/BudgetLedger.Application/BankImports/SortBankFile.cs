@@ -27,7 +27,7 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
     public async Task<SortedFile> ExecuteAsync(Guid householdId, Guid? accountId, string csv, bool? moneyOutIsPlus, CancellationToken cancellationToken)
     {
         var rows = BankFile.Read(csv, moneyOutIsPlus ?? false);
-        var known = Balances(await ledgers.LoadAsync(householdId, cancellationToken));
+        var known = Totals(await ledgers.LoadAsync(householdId, cancellationToken));
         // shortcut: reads every entry; limit it to recent years if a household ever has too many.
         var recorded = await entries.ListAsync(householdId, DateOnly.MinValue, DateOnly.MaxValue, cancellationToken);
         var (firstDay, lastDay) = (rows.Min(row => row.Date), rows.Max(row => row.Date));
@@ -42,7 +42,7 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
             householdId,
             ledger =>
             {
-                if (!Balances(ledger).SequenceEqual(known))
+                if (!Totals(ledger).SequenceEqual(known))
                 {
                     // The same file sent twice at once would otherwise count twice.
                     throw new RefusedException("Something else was saved at the same moment. Try again.");
@@ -74,8 +74,8 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
 
     /// <summary>Changes with every line, even when what came in and what went out are the same.</summary>
     /// <param name="ledger">The household's ledger.</param>
-    private List<Money> Balances(Ledger ledger) =>
-        [ledger.Unassigned(clock.Today()), .. ledger.Accounts.Select(account => ledger.AccountBalance(account.Id))];
+    private List<long> Totals(Ledger ledger) =>
+        [ledger.Unassigned(clock.Today()).Cents, .. ledger.Accounts.Select(account => ledger.AccountBalance(account.Id).Cents), ledger.Bills.Sum(bill => bill.Settled)];
 
     private Guid OnlyAccount(Ledger ledger, DateOnly firstDay)
     {

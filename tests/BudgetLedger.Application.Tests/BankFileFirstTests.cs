@@ -57,7 +57,12 @@ public sealed class BankFileFirstTests : ApplicationTestBase
     [InlineData("WITHDRAWAL ATM 1234 RICHMOND", "ATM", "Cash")]
     [InlineData("Smith Real Estate 0042", "SMITH REAL ESTATE", "Rent or mortgage")]
     [InlineData("SHELLEY'S FLOWERS", "SHELLEYS FLOWERS", "Not sorted yet")]
-    [InlineData("VISA PURCHASE 1234", "VISA PURCHASE 1234", "Not sorted yet")]
+    [InlineData("VISA PURCHASE 1234", "VISA PURCHASE", "Not sorted yet")]
+    [InlineData("WITHDRAWAL ONLINE 1234567 PYMT CREDIT CARD", "WITHDRAWAL ONLINE PYMT CREDIT CARD", "Not sorted yet")]
+    [InlineData("ONLINE T1234567890 STAN SMITH", "STAN SMITH", "Not sorted yet")]
+    [InlineData("ANZ MOBILE BANKING PAYMENT 123456 TO JOHN COLES", "JOHN COLES", "Not sorted yet")]
+    [InlineData("Transfer To PayID 0412345678", "TRANSFER TO PAYID 0412345678", "Transfers")]
+    [InlineData("ANZ TRANSFER 123456 TO 013225123456789", "ANZ TRANSFER TO 013225123456789", "Transfers")]
     public async Task Given_WhatABankWrites_When_ItIsSorted_Then_TheShopAndItsCategoryAreFound(string description, string shop, string category)
     {
         // Given
@@ -555,6 +560,22 @@ public sealed class BankFileFirstTests : ApplicationTestBase
 
         // When
         var reason = await AttemptAsync(() => SortFileTwiceAtOnceAsync("10/02/2026,-500.00,TO SAVINGS", everyday));
+
+        // Then
+        reason.Should().Be("Something else was saved at the same moment. Try again.");
+    }
+
+    [Fact]
+    public async Task Given_AFileWithMoneyMovedToSavingsAndBack_When_ItIsSentTwiceAtOnce_Then_ItCountsOnce()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 1000m);
+        var savings = await OpenAccountAsync("Savings", 1000m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(500m), new DateOnly(2026, 2, 10), BillFrequency.Monthly, savings, CancellationToken.None);
+        await Bills.AddAsync(Household, "Take back", savings, null, Money.FromDollars(500m), new DateOnly(2026, 2, 12), BillFrequency.Monthly, everyday, CancellationToken.None);
+
+        // When
+        var reason = await AttemptAsync(() => SortFileTwiceAtOnceAsync("10/02/2026,-500.00,TO SAVINGS\n12/02/2026,500.00,FROM SAVINGS", everyday));
 
         // Then
         reason.Should().Be("Something else was saved at the same moment. Try again.");
