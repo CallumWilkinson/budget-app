@@ -24,11 +24,11 @@ CSHARP = [
     (re.compile(r"SuppressMessage"), "suppresses an analyzer rule"),
     (re.compile(r"#\s*pragma\s+warning\s+disable"), "suppresses compiler or analyzer warnings"),
     (re.compile(r"#\s*nullable\s+disable"), "turns off nullable checks"),
-    (re.compile(r"Stryker\s+disable", re.I), "turns off mutation testing"),
+    (re.compile(r"Stryker\s*disable", re.I), "turns off mutation testing"),
 ]
 TYPESCRIPT = [
     (re.compile(r"@ts-(ignore|nocheck|expect-error)"), "silences the TypeScript compiler"),
-    (re.compile(r"Stryker\s+disable", re.I), "turns off mutation testing"),
+    (re.compile(r"Stryker\s*disable", re.I), "turns off mutation testing"),
     (re.compile(r"\b(istanbul|c8|v8)\s+ignore\b"), "excludes code from coverage"),
     (re.compile(r"@(public|beta|alias)\b"), "hides an unused export from Knip"),
 ]
@@ -55,6 +55,8 @@ def as_compiled(text: str) -> str:
 
 
 def problems_in(name: str, content: bytes) -> list[str]:
+    if name.lower().endswith(".cs") and not name.endswith(".cs"):
+        return [f"{name}: C# compiles this file, but the checks only read names ending in lower-case .cs"]
     if IMAGE.search(name):
         return []
     try:
@@ -63,9 +65,12 @@ def problems_in(name: str, content: bytes) -> list[str]:
         return [f"{name}: this file isn't valid UTF-8, so the checks can't read it"]
     if "\0" in text:
         return [f"{name}: this file has a zero byte, so git calls it binary and the secret scan skips it"]
+    if name.endswith(".cs"):
+        text = as_compiled(text)
+    # Not splitlines(): it also splits at characters that C# reads as a space.
     return [
         f"{name}:{number}: '{match.group(0)}' {reason}"
-        for number, line in enumerate(as_compiled(text).splitlines(), start=1)
+        for number, line in enumerate(text.split("\n"), start=1)
         for pattern, reason in rules_for(name)
         if (match := pattern.search(line))
     ]

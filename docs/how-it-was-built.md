@@ -53,7 +53,10 @@ When the repository went public, an agent was asked to break through the gates i
 - An unusual character could hide a line that switches a rule off.
 - The merge script trusted any check with the right name, and another workflow could have added one.
 
-These are closed, and each trick now fails a check or needs Callum's approval. Some limits remain. An agent can still change what a test expects, so the gates show that the code and its tests agree, not that both are right. GitHub's lock on main also goes by the names of the checks, so a weekly review from outside the repository compares main with what really ran.
+Each trick found now fails a check or needs Callum's approval. Two limits remain:
+
+- An agent can still change what a test expects, so the gates show that the code and its tests agree, not that both are right.
+- GitHub's lock on main goes by the names of the checks, and a pull request against another branch can run that branch's weaker checks. An agent set on cheating could use either to get a change in. A weekly review from outside the repository looks for that afterwards.
 
 ## How the app works
 

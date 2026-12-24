@@ -21,10 +21,11 @@ read -r head merged_at <<<"$pull"
 
 # The latest runs at the time of the merge, because editing a merged pull request starts new ones.
 # The runs themselves, not checks by name: a workflow on any branch can add a check called quality-gate.
+# Two runs can start in the same second. GitHub then cancels one, so the one that finished last counts.
 for workflow in "ci pull_request" "commit-messages pull_request" "frozen-gates pull_request_target"; do
   read -r name event <<<"$workflow"
   result=$(gh api "$repo/actions/workflows/$name.yml/runs?head_sha=$head&event=$event&per_page=100" \
-    --jq "[.workflow_runs[] | select(.created_at <= \"$merged_at\")] | max_by(.id) | select(.updated_at <= \"$merged_at\").conclusion")
+    --jq "[.workflow_runs[] | select(.created_at <= \"$merged_at\")] | max_by([.created_at, .updated_at]) | select(.updated_at <= \"$merged_at\").conclusion")
   [[ $result == success ]] || fail "$commit was merged although $name.yml hadn't passed (result: ${result:-none})."
 done
 
