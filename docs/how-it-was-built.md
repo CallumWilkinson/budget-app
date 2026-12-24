@@ -21,7 +21,7 @@ The [README](../README.md#quality-gates) lists them all. These do the most work:
 - **Architecture tests** stop the money rules from depending on the database, the web or the clock.
 - **End-to-end tests** use the finished app in a phone-sized browser, and check every screen for accessibility problems in light and dark mode.
 
-The gates are frozen. An agent that wants to change one needs Callum's own approval on GitHub, so it can't get past a failing check by weakening it.
+The gates are frozen. An agent that wants to change one needs Callum's own approval on GitHub, so it can't quietly weaken a failing check. That makes cheating hard, not impossible: see the audit below.
 
 ## Do the gates work? Planted bugs
 
@@ -45,6 +45,16 @@ Fresh reviewers found real problems that every gate had passed. Some examples:
 
 Each became a fix with a test. This is the strongest argument for keeping a reviewer as well as the gates: tests only check what somebody thought of.
 
+## What the safety audit found
+
+When the repository went public, an agent was asked to break through the gates in a throwaway copy. It found ways to hide something from the check meant to catch it:
+
+- A git settings file could hide a leaked password from the secret scan, or an untidy file from the formatting check.
+- An unusual character could hide a line that switches a rule off.
+- The merge script trusted any check with the right name, and another workflow could have added one.
+
+These are closed, and each trick now fails a check or needs Callum's approval. Some limits remain. An agent can still change what a test expects, so the gates show that the code and its tests agree, not that both are right. GitHub's lock on main also goes by the names of the checks, so a weekly review from outside the repository compares main with what really ran.
+
 ## How the app works
 
 Nothing is ever overwritten. The app saves what happened, such as "$50 assigned to Groceries", and works out every balance by replaying those events. That is called event sourcing, and it makes two features cheap: undoing a mistake keeps an honest history, and **Look back** shows the budget as it stood on any day by stopping the replay there.
@@ -53,6 +63,7 @@ The code is in four layers that only depend inwards. [The decision records](adr)
 
 ## What didn't go smoothly
 
+- **The first commits were rewritten.** The first milestone landed as one big change. The same day, the history was rebuilt as 62 small commits ([#10](https://github.com/callumwilkinson/budget-app/pull/10) to [#21](https://github.com/callumwilkinson/budget-app/pull/21)), so that the history explains each step. The files stayed identical.
 - **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time.
 - **The automatic review comment is unreliable.** It sometimes finishes without saying anything, so a fresh agent's review stands in for it.
 - **GitHub couldn't lock the main branch at first.** That needs a paid plan while a repository is private, so a merge script and an alarm stood in for it. The lock and GitHub's CodeQL security scan came when the repository went public.
