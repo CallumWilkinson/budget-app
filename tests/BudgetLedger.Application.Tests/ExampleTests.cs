@@ -99,6 +99,8 @@ public sealed class ExampleTests : ApplicationTestBase
         // Then
         (await ListBillsAsync()).Select(bill => (bill.Name, bill.Due)).Should().Equal(
             ("Phone and internet", new DateOnly(2026, 3, 8)),
+            ("Pay on the 15th", new DateOnly(2026, 3, 15)),
+            ("Pay on the 1st", new DateOnly(2026, 4, 1)),
             ("Rent", new DateOnly(2026, 4, 1)));
     }
 

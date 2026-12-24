@@ -37,6 +37,21 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
     }
 
     [Fact]
+    public async Task Given_RegularPay_When_ItComesIn_Then_TheAccountHasItAndTheNextOneIsDue()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var account = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var id = await AddAsync(browser, "bills", new { name = "Pay", accountId = account, envelopeId = (Guid?)null, amount = 900_00, firstDue = Due, every = "Weekly" });
+
+        // When
+        await DoAsync(browser, $"bills/{id}/pay", new { due = Due, amount = 950_00, paidOn = Due });
+
+        // Then
+        (await GetAsync<BillRow[]>(browser, "bills")).Should().Equal(new BillRow("Pay", 950_00, Due.AddDays(7), "Weekly", "Everyday", null));
+    }
+
+    [Fact]
     public async Task Given_ABill_When_ItIsChanged_Then_TheChangeIsSaved()
     {
         // Given
@@ -77,7 +92,7 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
         var answer = await SendForAnswerAsync(stranger, $"bills/{id}/pay", new { due = Due, amount = 80_00, paidOn = Due });
 
         // Then
-        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "That bill was already stopped."));
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "That one was already stopped."));
     }
 
     [Fact]
@@ -93,6 +108,21 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
 
         // Then
         answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "Choose how often the bill comes."));
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_ItIsChangedWithoutSayingItsEnvelope_Then_ItDoesNotBecomeIncome()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var id = await AddInternetAsync(browser, "Monthly");
+        var bill = (await GetAsync<PlacedBillRow[]>(browser, "bills")).Single();
+
+        // When
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/bills/{id}", UriKind.Relative), new { due = Due, name = "Internet", bill.AccountId, amount = 75_00, firstDue = Due, every = "Monthly" });
+
+        // Then
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     /// <summary>Adds an internet bill of $75 due today, for a household with $100.</summary>

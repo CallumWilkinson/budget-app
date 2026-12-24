@@ -7,19 +7,26 @@ import { formatMoney } from './money';
 export function BillsPage() {
   return (
     <main>
-      <title>Bills · Budget Ledger</title>
+      <title>Bills and pay · Budget Ledger</title>
       <a href="#/budget">‹ Budget</a>
-      <h1>Bills</h1>
+      <h1>Bills and pay</h1>
       <Load<Bill[]> path="bills">
         {(bills) => (
           <>
             {bills.length === 0 && (
               <p>
-                Add what you pay regularly, such as rent or the phone. Your
-                budget then reminds you a week before each one is due.
+                Add what you pay regularly, such as rent or the phone, and your
+                pay. Your budget then reminds you a week before each one is due.
               </p>
             )}
-            <StillToPay bills={bills} />
+            <LeftThisMonth
+              what="Still to pay"
+              bills={bills.filter((bill) => bill.envelopeId)}
+            />
+            <LeftThisMonth
+              what="Still to come in"
+              bills={bills.filter((bill) => !bill.envelopeId)}
+            />
             <ul className="rows">
               {bills.map((bill) => (
                 <li key={bill.id}>
@@ -28,11 +35,8 @@ export function BillsPage() {
               ))}
             </ul>
             <details open={bills.length === 0}>
-              <summary>New bill</summary>
-              <BillForm
-                button="Add bill"
-                save={(bill) => send('bills', bill)}
-              />
+              <summary>New bill or pay</summary>
+              <BillForm button="Add" save={(bill) => send('bills', bill)} />
             </details>
           </>
         )}
@@ -41,13 +45,13 @@ export function BillsPage() {
   );
 }
 
-function StillToPay({ bills }: { bills: Bill[] }) {
+function LeftThisMonth({ what, bills }: { what: string; bills: Bill[] }) {
   const left = bills.reduce((total, bill) => total + bill.leftThisMonth, 0);
 
   return (
     left > 0 && (
       <p>
-        Still to pay by {dayName(lastDay(thisMonth()))}:{' '}
+        {what} by {dayName(lastDay(thisMonth()))}:{' '}
         <strong>{formatMoney(left)}</strong>
       </p>
     )
@@ -64,7 +68,10 @@ function BillRow({ bill }: { bill: Bill }) {
     >
       <span>{bill.name}</span>
       <strong>{formatMoney(bill.amount)}</strong>
-      <small>{frequencies[bill.every]}</small>
+      <small>
+        {frequencies[bill.every]}
+        {!bill.envelopeId && ', comes in'}
+      </small>
       <small>
         {isLate ? 'Was due' : 'Due'} {dayName(bill.due)}
       </small>

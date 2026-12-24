@@ -43,10 +43,11 @@ public sealed class ChangeTests : ApplicationTestBase
         (new TransferRecorded(Guid.NewGuid(), Everyday, Savings, TwentyDollars, February, ""), "Transferred $20.00 from Bank to Savings on 1 February 2026"),
         (new BalanceCorrected(Guid.NewGuid(), Everyday, new Money(-15_00), February), "Corrected Bank by -$15.00 to match the bank"),
         (new BillAdded(Rent, "Rent", Everyday, Food, TwentyDollars, February, BillFrequency.Weekly), "Added the bill Rent of $20.00"),
-        (new BillChanged(Rent, "Home", Everyday, Food, TwentyDollars, February, BillFrequency.Weekly), "Changed the bill Rent: now Home of $20.00"),
-        (new BillPaid(Rent, Shop, TwentyDollars), "Paid the bill Home"),
+        (new BillChanged(Rent, "Home", Everyday, Food, TwentyDollars, February, BillFrequency.Weekly), "Changed the bill Rent: now the bill Home of $20.00"),
+        (new BillPaid(Rent, Shop, TwentyDollars), "Recorded the bill Home"),
         (new BillSkipped(Rent), "Skipped the bill Home once"),
         (new BillStopped(Rent), "Stopped the bill Home"),
+        (new BillAdded(Rent, "Pay", Everyday, null, TwentyDollars, February, BillFrequency.Weekly), "Added the regular income Pay of $20.00"),
     ];
 
     [Fact]
