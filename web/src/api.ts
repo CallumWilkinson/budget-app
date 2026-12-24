@@ -66,6 +66,8 @@ export interface Bill {
   every: keyof typeof frequencies;
   account: string;
   envelope: string;
+  accountId: string;
+  envelopeId: string;
 }
 
 export interface BankRow {

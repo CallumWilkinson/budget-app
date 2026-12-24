@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
@@ -33,6 +34,21 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
 
         // Then
         (await GetAsync<BillRow[]>(browser, "bills")).Should().Equal(new BillRow("Internet", 75_00, Due.AddDays(14), "Fortnightly", "Everyday", "Home"));
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_ItIsChanged_Then_TheChangeIsSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var id = await AddInternetAsync(browser, "Monthly");
+        var bill = (await GetAsync<PlacedBillRow[]>(browser, "bills")).Single();
+
+        // When
+        await ChangeBillAsync(browser, id, new { due = Due, name = "Fibre", bill.AccountId, bill.EnvelopeId, amount = 90_00, firstDue = Due.AddDays(3), every = "Quarterly" });
+
+        // Then
+        (await GetAsync<BillRow[]>(browser, "bills")).Should().Equal(new BillRow("Fibre", 90_00, Due.AddDays(3), "Quarterly", "Everyday", "Home"));
     }
 
     [Fact]
@@ -89,4 +105,12 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
 
         return await AddAsync(browser, "bills", new { name = "Internet", accountId = account, envelopeId = envelope, amount = 75_00, firstDue = Due, every });
     }
+
+    private static async Task ChangeBillAsync(HttpClient browser, Guid id, object body)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/bills/{id}", UriKind.Relative), body);
+        response.EnsureSuccessStatusCode();
+    }
+
+    private sealed record PlacedBillRow(Guid AccountId, Guid EnvelopeId);
 }

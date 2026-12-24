@@ -1,10 +1,8 @@
-import { ActionForm } from './ActionForm';
-import { frequencies, send, type Account, type Bill, type Budget } from './api';
-import { Choice } from './Choice';
-import { dayName, thisMonth, today } from './dates';
-import { Field, MoneyField } from './Field';
+import { frequencies, send, type Bill } from './api';
+import { BillForm } from './BillForm';
+import { dayName, today } from './dates';
 import { Load } from './Load';
-import { formatMoney, parseCents } from './money';
+import { formatMoney } from './money';
 
 export function BillsPage() {
   return (
@@ -30,7 +28,10 @@ export function BillsPage() {
             </ul>
             <details open={bills.length === 0}>
               <summary>New bill</summary>
-              <NewBill />
+              <BillForm
+                button="Add bill"
+                save={(bill) => send('bills', bill)}
+              />
             </details>
           </>
         )}
@@ -54,61 +55,5 @@ function BillRow({ bill }: { bill: Bill }) {
         {isLate ? 'Was due' : 'Due'} {dayName(bill.due)}
       </small>
     </a>
-  );
-}
-
-function NewBill() {
-  return (
-    <Load<Account[]> path="accounts">
-      {(accounts) => (
-        <Load<Budget> path={`budget/${thisMonth()}`}>
-          {(budget) => (
-            <ActionForm
-              button="Add bill"
-              action={(read) =>
-                send('bills', {
-                  name: read('name'),
-                  amount: parseCents(read('amount')),
-                  envelopeId: read('envelope'),
-                  accountId: read('account'),
-                  every: read('every'),
-                  firstDue: read('date'),
-                })
-              }
-            >
-              <Field
-                label="Name"
-                name="name"
-                maxLength={100}
-                autoComplete="off"
-              />
-              <MoneyField label="Amount, or your best guess" />
-              <Choice
-                label="Paid from envelope"
-                name="envelope"
-                prompt="Choose an envelope"
-                options={budget.envelopes.filter((each) => !each.isArchived)}
-              />
-              <Choice
-                label="Paid from account"
-                name="account"
-                prompt="Choose an account"
-                options={accounts}
-              />
-              <Choice
-                label="How often"
-                name="every"
-                chosen="Monthly"
-                options={Object.entries(frequencies).map(([id, name]) => ({
-                  id,
-                  name,
-                }))}
-              />
-              <Field label="Next due" name="date" type="date" />
-            </ActionForm>
-          )}
-        </Load>
-      )}
-    </Load>
   );
 }

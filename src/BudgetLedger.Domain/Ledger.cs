@@ -288,15 +288,30 @@ public sealed class Ledger
         Record(new MoneyMoved(fromEnvelopeId, toEnvelopeId, FirstDayOf(month), amount));
     }
 
-    public void AddBill(Guid id, string name, Guid accountId, Guid envelopeId, Money amount, DateOnly firstDue, BillFrequency every, DateOnly today)
+    public void AddBill(Bill bill, DateOnly today)
     {
-        CheckAmount(amount);
-        OpenAccountWith(accountId);
-        ActiveEnvelopeWith(envelopeId);
-        RefuseWhen(firstDue < today.AddYears(-1) || firstDue > today.AddYears(1), "The date must be within a year from today.");
-        RefuseWhen(!Enum.IsDefined(every), "Choose how often the bill comes.");
+        CheckDueSoon(bill.FirstDue, today);
+        var name = CheckBill(bill);
 
-        Record(new BillAdded(id, NewName(name, _bills.Values.Select(bill => bill.Name)), accountId, envelopeId, amount, firstDue, every));
+        Record(new BillAdded(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every));
+    }
+
+    /// <summary>Changes a bill from its next date on. Its earlier payments stay as they are.</summary>
+    /// <param name="bill">What the bill should be, first due on its next date.</param>
+    /// <param name="due">The date that was due, so that somebody who just paid it isn't asked to pay it again.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void ChangeBill(Bill bill, DateOnly due, DateOnly today)
+    {
+        BillDue(bill.Id, due);
+
+        if (bill.FirstDue != due)
+        {
+            CheckDueSoon(bill.FirstDue, today);
+        }
+
+        var name = CheckBill(bill);
+
+        Record(new BillChanged(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every));
     }
 
     /// <summary>Records the spending for a bill and moves the bill on to its next date. The next one is expected to cost the same.</summary>
@@ -308,7 +323,8 @@ public sealed class Ledger
     /// <param name="today">Today's date for the household.</param>
     public void PayBill(Guid entryId, Guid id, DateOnly due, Money amount, DateOnly paidOn, DateOnly today)
     {
-        var bill = BillDue(id, due, today);
+        var bill = BillDue(id, due);
+        CheckNotTooEarly(due, today);
 
         RecordSpending(entryId, bill.AccountId, bill.EnvelopeId, amount, paidOn, bill.Name, today);
         Record(new BillPaid(id, entryId, amount));
@@ -316,7 +332,8 @@ public sealed class Ledger
 
     public void SkipBill(Guid id, DateOnly due, DateOnly today)
     {
-        BillDue(id, due, today);
+        BillDue(id, due);
+        CheckNotTooEarly(due, today);
 
         Record(new BillSkipped(id));
     }
@@ -349,6 +366,12 @@ public sealed class Ledger
 
     private static void CheckBalance(Money balance) =>
         RefuseWhen(balance.Cents > LargestAmount.Cents || balance.Cents < -LargestAmount.Cents, "That amount is too large.");
+
+    private static void CheckDueSoon(DateOnly due, DateOnly today) =>
+        RefuseWhen(due < today.AddYears(-1) || due > today.AddYears(1), "The date must be within a year from today.");
+
+    private static void CheckNotTooEarly(DateOnly due, DateOnly today) =>
+        RefuseWhen(due > today.AddYears(1), "That bill isn't due for more than a year.");
 
     private static void CheckText(string what, string text, int longest)
     {
@@ -396,13 +419,24 @@ public sealed class Ledger
             ? envelope
             : throw new RefusedException("That envelope doesn't exist or is archived.");
 
-    private Bill BillDue(Guid id, DateOnly due, DateOnly today)
+    private Bill BillDue(Guid id, DateOnly due)
     {
         var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That bill was already stopped.");
-        RefuseWhen(bill.Due != due, "That bill was already paid or skipped.");
-        RefuseWhen(due > today.AddYears(1), "That bill isn't due for more than a year.");
+        RefuseWhen(bill.Due != due, "That bill was already paid, skipped or changed.");
 
         return bill;
+    }
+
+    /// <summary>Refuses a bill that can't be kept, and tidies its name.</summary>
+    /// <param name="bill">The new or changed bill.</param>
+    private string CheckBill(Bill bill)
+    {
+        CheckAmount(bill.Amount);
+        OpenAccountWith(bill.AccountId);
+        ActiveEnvelopeWith(bill.EnvelopeId);
+        RefuseWhen(!Enum.IsDefined(bill.Every), "Choose how often the bill comes.");
+
+        return NewName(bill.Name, _bills.Values.Where(other => other.Id != bill.Id).Select(other => other.Name));
     }
 
     private void AssignEach(IEnumerable<(Guid EnvelopeId, Money Amount)> amounts, DateOnly month, DateOnly today)
@@ -552,6 +586,14 @@ public sealed class Ledger
         {
             case BillAdded e:
                 _bills.Add(e.BillId, new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every));
+                break;
+            case BillChanged e:
+                var before = _bills[e.BillId];
+                var after = new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every);
+                // With the same dates it keeps counting from the first one, so that a bill for the 31st stays one after February.
+                _bills[e.BillId] = before.Due == after.Due && before.Every == after.Every
+                    ? after with { FirstDue = before.FirstDue, Settled = before.Settled }
+                    : after;
                 break;
             case BillPaid e:
                 _bills[e.BillId] = _bills[e.BillId] with { Amount = e.Amount, Settled = _bills[e.BillId].Settled + 1 };

@@ -15,7 +15,7 @@ public sealed class ListBills(ILedgerStore ledgers)
         var envelopes = ledger.Envelopes.ToDictionary(envelope => envelope.Id, envelope => envelope.Name);
 
         return ledger.Bills
-            .Select(bill => new BillSummary(bill.Id, bill.Name, bill.Amount, bill.Due, bill.Every, accounts[bill.AccountId], envelopes[bill.EnvelopeId]))
+            .Select(bill => new BillSummary(bill.Id, bill.Name, bill.Amount, bill.Due, bill.Every, accounts[bill.AccountId], envelopes[bill.EnvelopeId], bill.AccountId, bill.EnvelopeId))
             .ToList();
     }
 }

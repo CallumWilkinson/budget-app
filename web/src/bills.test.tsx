@@ -10,6 +10,8 @@ describe('bills', () => {
     every: 'Monthly',
     account: 'Everyday',
     envelope: 'Home',
+    accountId: 'a1',
+    envelopeId: 'e1',
   };
   const rent = {
     ...internet,
@@ -40,7 +42,10 @@ describe('bills', () => {
 
   it('Given a late bill and a later one, When bills are opened, Then each says when it is due', async () => {
     // Given
-    serve({ 'GET bills': [rent, { ...internet, due: '2026-12-24' }] });
+    serve({
+      ...answers,
+      'GET bills': [rent, { ...internet, due: '2026-12-24' }],
+    });
 
     // When
     open('bills');
@@ -54,7 +59,10 @@ describe('bills', () => {
 
   it('Given a late bill, When bills are opened, Then only that one stands out', async () => {
     // Given
-    serve({ 'GET bills': [rent, { ...internet, due: '2026-12-24' }] });
+    serve({
+      ...answers,
+      'GET bills': [rent, { ...internet, due: '2026-12-24' }],
+    });
 
     // When
     open('bills');
@@ -124,7 +132,7 @@ describe('bills', () => {
 
   it('Given a late bill, When it is paid without changes, Then it is recorded on the day it was due', async () => {
     // Given
-    const sent = serve({ 'GET bills': [internet, rent] });
+    const sent = serve({ ...answers, 'GET bills': [internet, rent] });
     open('bill/b2/2026-12-23');
 
     // When
@@ -142,7 +150,7 @@ describe('bills', () => {
 
   it('Given a bill due later, When it is paid early, Then it is recorded today', async () => {
     // Given
-    const sent = serve({ 'GET bills': [internet] });
+    const sent = serve({ ...answers, 'GET bills': [internet] });
     open('bill/b1/2026-12-31');
 
     // When
@@ -161,7 +169,7 @@ describe('bills', () => {
 
   it('Given a bill, When it is paid, Then the list of bills shows again', async () => {
     // Given
-    serve({ 'GET bills': [internet] });
+    serve({ ...answers, 'GET bills': [internet] });
     open('bill/b1/2026-12-31');
 
     // When
@@ -173,7 +181,7 @@ describe('bills', () => {
 
   it('Given a bill, When it is skipped, Then only its date is sent', async () => {
     // Given
-    const sent = serve({ 'GET bills': [internet] });
+    const sent = serve({ ...answers, 'GET bills': [internet] });
     open('bill/b1/2026-12-31');
 
     // When
@@ -192,7 +200,7 @@ describe('bills', () => {
 
   it('Given a bill, When it is stopped, Then the list of bills shows again', async () => {
     // Given
-    const sent = serve({ 'GET bills': [internet] });
+    const sent = serve({ ...answers, 'GET bills': [internet] });
     open('bill/b1/2026-12-31');
 
     // When
@@ -203,9 +211,41 @@ describe('bills', () => {
     expect(sent).toEqual([{ method: 'POST', path: 'bills/b1/stop', body: {} }]);
   });
 
+  it('Given a bill, When only its amount is changed, Then the rest is sent as it was', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET budget/2026-12': budget,
+      'GET bills': [internet],
+    });
+    open('bill/b1/2026-12-31');
+
+    // When
+    await fill('Amount, or your best guess', '85');
+    await press('Save bill');
+    await screen.findByRole('heading', { name: 'Bills' });
+
+    // Then
+    expect(sent).toEqual([
+      {
+        method: 'PUT',
+        path: 'bills/b1',
+        body: {
+          due: '2026-12-31',
+          name: 'Internet',
+          amount: 8500,
+          envelopeId: 'e1',
+          accountId: 'a1',
+          every: 'Monthly',
+          firstDue: '2026-12-31',
+        },
+      },
+    ]);
+  });
+
   it('Given a bill, When it opens, Then it says how it is paid', async () => {
     // Given
-    serve({ 'GET bills': [internet] });
+    serve({ ...answers, 'GET bills': [internet] });
 
     // When
     open('bill/b1/2026-12-31');
@@ -220,10 +260,11 @@ describe('bills', () => {
 
   it('Given a bill that somebody else just paid, When it is paid again, Then the page says so instead of offering the next one', async () => {
     // Given
-    serve({ 'GET bills': [internet] });
+    serve({ ...answers, 'GET bills': [internet] });
     open('bill/b1/2026-12-31');
     await screen.findByText('I paid it');
     serve({
+      ...answers,
       'POST bills/b1/pay': refusal(422, 'That bill was already paid.'),
       'GET bills': [{ ...internet, due: '2027-01-31' }],
     });
@@ -235,9 +276,31 @@ describe('bills', () => {
     expect(await screen.findByText(/^This one was already paid/)).toBeVisible();
   });
 
+  it('Given a bill that somebody else changes, When the page shows it, Then the forms have the new values', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [internet] });
+    open('bill/b1/2026-12-31');
+    await screen.findByDisplayValue('Internet');
+    serve({
+      ...answers,
+      'GET bills': [{ ...internet, name: 'Fibre', amount: 9000 }],
+    });
+
+    // When
+    window.dispatchEvent(new Event('visibilitychange'));
+    await screen.findByRole('heading', { name: 'Fibre' });
+
+    // Then
+    expect(
+      ['Name', 'Amount paid'].map(
+        (label) => screen.getByLabelText<HTMLInputElement>(label).value,
+      ),
+    ).toEqual(['Fibre', '90.00']);
+  });
+
   it('Given a stopped bill, When its address is opened, Then it says so', async () => {
     // Given
-    serve({ 'GET bills': [internet] });
+    serve({ ...answers, 'GET bills': [internet] });
 
     // When
     open('bill/b9/2026-12-31');

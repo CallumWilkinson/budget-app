@@ -9,13 +9,15 @@ public sealed class BillCommandTests : ApplicationTestBase
     public async Task Given_ANewBill_When_BillsAreListed_Then_ItShowsWhereItIsPaidFrom()
     {
         // Given
-        var id = await AddRentAsync();
+        var account = await OpenAccountAsync("Everyday", 1000m);
+        var envelope = await CreateEnvelopeAsync("Home");
+        var id = await Bills.AddAsync(Household, "Rent", account, envelope, Money.FromDollars(500m), February, BillFrequency.Monthly, CancellationToken.None);
 
         // When
         var bills = await ListBillsAsync();
 
         // Then
-        bills.Should().Equal(new BillSummary(id, "Rent", Money.FromDollars(500m), February, BillFrequency.Monthly, "Everyday", "Home"));
+        bills.Should().Equal(new BillSummary(id, "Rent", Money.FromDollars(500m), February, BillFrequency.Monthly, "Everyday", "Home", account, envelope));
     }
 
     [Fact]
@@ -29,6 +31,20 @@ public sealed class BillCommandTests : ApplicationTestBase
 
         // Then
         (await ListAccountsAsync()).Single().Balance.Should().Be(Money.FromDollars(490m));
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_ItIsChanged_Then_TheListShowsIt()
+    {
+        // Given
+        var id = await AddRentAsync();
+        var rent = (await ListBillsAsync()).Single();
+
+        // When
+        await Bills.ChangeAsync(Household, new Bill(id, "Rent", rent.AccountId, rent.EnvelopeId, Money.FromDollars(550m), FirstOfMarch, BillFrequency.Weekly), February, CancellationToken.None);
+
+        // Then
+        (await ListBillsAsync()).Should().Equal(rent with { Amount = Money.FromDollars(550m), Due = FirstOfMarch, Every = BillFrequency.Weekly });
     }
 
     [Fact]
