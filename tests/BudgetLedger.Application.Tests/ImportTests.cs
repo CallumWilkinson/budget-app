@@ -124,6 +124,38 @@ public sealed class ImportTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_APurchaseSplitBetweenEnvelopes_When_ItsLineIsPreviewed_Then_TheWholePriceIsAlreadyThere()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var splitId = Guid.CreateVersion7();
+        var food = NewEntry(EntryKind.Spending, "Shop", account) with { SplitId = splitId, Amount = new Money(30_00) };
+        var home = NewEntry(EntryKind.Spending, "Shop", account) with { SplitId = splitId, Amount = new Money(12_50) };
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-42.50,SHOP\n01/02/2026,-30.00,OTHER", food, home);
+
+        // Then
+        rows.Select(row => row.Status).Should().Equal(ImportStatus.AlreadyThere, ImportStatus.New);
+    }
+
+    [Fact]
+    public async Task Given_ASplitPurchaseWithOnePartMovedToTheNextDay_When_ItsLineIsPreviewed_Then_ItIsStillOnePurchase()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var splitId = Guid.CreateVersion7();
+        var food = NewEntry(EntryKind.Spending, "Shop", account) with { SplitId = splitId, Date = new DateOnly(2026, 2, 2), Amount = new Money(30_00) };
+        var home = NewEntry(EntryKind.Spending, "Shop", account) with { SplitId = splitId, Date = new DateOnly(2026, 2, 1), Amount = new Money(12_50) };
+
+        // When
+        var rows = await PreviewImportAsync(account, "01/02/2026,-42.50,SHOP\n02/02/2026,-30.00,OTHER", food, home);
+
+        // Then
+        rows.Select(row => (row.Status, row.SimilarOn)).Should().Equal((ImportStatus.New, new DateOnly(2026, 2, 2)), (ImportStatus.New, null));
+    }
+
+    [Fact]
     public async Task Given_AnotherAccountsEntry_When_ALineLikeItIsPreviewed_Then_ItIsNew()
     {
         // Given

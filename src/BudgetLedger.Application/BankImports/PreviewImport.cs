@@ -29,7 +29,9 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         // A correction stands for any number of the bank's lines, so it can't be matched with one.
         var alreadyThere = inAccount
             .Where(entry => entry.Kind is not EntryKind.Correction)
-            .GroupBy(entry => (Day: entry.Date.DayNumber, Amount: ChangeTo(accountId, entry)))
+            // A purchase that was split between envelopes is one line at the bank, even while only some parts have a new date.
+            .GroupBy(entry => entry.SplitId ?? entry.Id)
+            .GroupBy(purchase => (Day: purchase.Max(part => part.Date.DayNumber), Amount: purchase.Select(part => ChangeTo(accountId, part)).Aggregate((total, part) => total + part)))
             .ToDictionary(same => same.Key, same => same.Count());
         var activeEnvelopes = ledger.Envelopes.Where(envelope => !envelope.IsArchived).Select(envelope => envelope.Id).ToHashSet();
         var lastEnvelopes = recorded

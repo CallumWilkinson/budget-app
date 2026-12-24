@@ -32,8 +32,8 @@ export function BalanceFields({ owes = false }: { owes?: boolean }) {
 export function MoneyField(input: Props) {
   return (
     <Field
-      {...input}
       name="amount"
+      {...input}
       inputMode="decimal"
       autoComplete="off"
       placeholder="0.00"
