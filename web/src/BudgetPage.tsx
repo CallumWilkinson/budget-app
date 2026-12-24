@@ -6,6 +6,7 @@ import { Field } from './Field';
 import { Load } from './Load';
 import { formatMoney } from './money';
 import { MonthHeading } from './MonthHeading';
+import { UsualEnvelopes } from './UsualEnvelopes';
 
 export function BudgetPage({ month }: { month: string }) {
   return (
@@ -74,10 +75,13 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
         />
       )}
       {budget.envelopes.length === 0 && (
-        <p>
-          An envelope is what some of your money is for, such as groceries or
-          rent. Create your first one.
-        </p>
+        <>
+          <p>
+            An envelope is what some of your money is for, such as groceries or
+            rent.
+          </p>
+          <UsualEnvelopes />
+        </>
       )}
       {groupNames(budget.envelopes).map((group, _, all) => {
         const envelopes = budget.envelopes.filter(

@@ -61,6 +61,22 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
 
+    /// <summary>Tries something, and says why it was refused, or null when it wasn't.</summary>
+    /// <param name="action">What to try.</param>
+    protected static async Task<string?> AttemptAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+
+            return null;
+        }
+        catch (RefusedException refused)
+        {
+            return refused.Message;
+        }
+    }
+
     /// <summary>
     /// Lists the changes of a household to which only these things happened, one a minute since 1970.
     /// </summary>

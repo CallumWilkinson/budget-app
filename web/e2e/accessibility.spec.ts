@@ -48,6 +48,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Read the file' }).click();
     await page.getByRole('button', { name: 'Import', exact: true }).waitFor();
     await check('Import');
+    await page.getByRole('link', { name: 'Budget', exact: true }).click();
+    await page.getByText('Start with the usual ones').waitFor();
+    await check('Budget with no envelopes');
     await createEnvelope(page, 'Groceries', '20.00');
     await check('Envelope');
     await spend(page, 'Groceries', '45.50', 'Fruit and veg');
