@@ -6,15 +6,30 @@ interface Props {
   prompt?: string;
   /** The ID of the option to start on, if it is still there. */
   chosen?: string | null;
+  onChoose?: (id: string) => void;
 }
 
-export function Choice({ label, name, options, prompt, chosen }: Props) {
+export function Choice({
+  label,
+  name,
+  options,
+  prompt,
+  chosen,
+  onChoose,
+}: Props) {
   const start = options.find((option) => option.id === chosen)?.id;
 
   return (
     <label>
       {label}
-      <select name={name} required defaultValue={start ?? (prompt && '')}>
+      <select
+        name={name}
+        required
+        defaultValue={start ?? (prompt && '')}
+        onChange={(event) => {
+          onChoose?.(event.target.value);
+        }}
+      >
         {prompt && (
           <option value="" disabled>
             {prompt}

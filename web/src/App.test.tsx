@@ -746,6 +746,155 @@ describe('accounts', () => {
     ).toEqual(['Out', 'In']);
   });
 
+  it('Given every kind of entry, When the account opens, Then it says what came in and went out', async () => {
+    // Given
+    const change = { date: '2026-12-05', accountId: 'a1' };
+    const away = { ...change, kind: 'Transfer', toAccountId: 'a2' };
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-12': [
+        { ...change, id: 'x1', kind: 'Income', amount: 100000 },
+        { ...change, id: 'x2', kind: 'Spending', amount: 2000 },
+        { ...change, id: 'x3', kind: 'Refund', amount: 300 },
+        { ...away, id: 'x4', amount: 40 },
+        { ...away, id: 'x5', accountId: 'a2', toAccountId: 'a1', amount: 50 },
+        { ...change, id: 'x6', kind: 'Correction', amount: -6 },
+        { ...change, id: 'x7', kind: 'Income', accountId: 'a2', amount: 9 },
+      ],
+    });
+
+    // When
+    open('account/a1');
+
+    // Then
+    expect(await screen.findByText(/came in and/)).toHaveTextContent(
+      '$1,003.50 came in and $20.46 went out.',
+    );
+  });
+
+  it('Given only pay, When the account opens, Then nothing went out', async () => {
+    // Given
+    const pay = { kind: 'Income', date: '2026-12-05', accountId: 'a1' };
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-12': [{ ...pay, id: 'x1', amount: 100000 }],
+    });
+
+    // When
+    open('account/a1');
+
+    // Then
+    expect(await screen.findByText(/came in and/)).toHaveTextContent(
+      '$1,000.00 came in and $0.00 went out.',
+    );
+  });
+
+  it('Given an account, When the month before is chosen, Then its entries show', async () => {
+    // Given
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-11': [
+        {
+          id: 'x1',
+          kind: 'Spending',
+          date: '2026-11-05',
+          amount: 100,
+          description: 'Old shoes',
+          accountId: 'a1',
+        },
+      ],
+    });
+    open('account/a1');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('November 2026'));
+
+    // Then
+    expect(await screen.findByText('Old shoes')).toBeVisible();
+  });
+
+  it('Given a card that owes money, When a payment and interest are typed, Then it says when it is paid off', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '500');
+    await fill('Interest a year (%), or 0 for none', '12');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Paid off in 3 months, in March 2027, if you buy nothing else with it. The interest comes to $15.25.',
+    );
+  });
+
+  it('Given a card that owes money, When one payment covers it, Then it takes one month', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '1000');
+    await fill('Interest a year (%), or 0 for none', '0');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Paid off in 1 month, in January 2027,/,
+    );
+  });
+
+  it('Given a card that owes money, When the payment is too small, Then it says so', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '1');
+    await fill('Interest a year (%), or 0 for none', '0');
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'That takes more than 50 years. Try paying more each month.',
+    );
+  });
+
+  it('Given a card that owes money, When only a payment is typed, Then nothing is worked out yet', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '100');
+
+    // Then
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('Given a card that owes money, When the interest is negative, Then nothing is worked out', async () => {
+    // Given
+    serve({ 'GET accounts': [{ ...everyday, balance: -100000 }] });
+    open('account/a1');
+
+    // When
+    await fill('Paid each month ($)', '100');
+    await fill('Interest a year (%), or 0 for none', '-50');
+
+    // Then
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('Given an account that holds money, When it opens, Then there is nothing to pay off', async () => {
+    // Given
+    serve({ 'GET accounts': [everyday] });
+
+    // When
+    open('account/a1');
+    await screen.findByText('Match the bank');
+
+    // Then
+    expect(screen.queryByText('When will it be paid off?')).toBeNull();
+  });
+
   it('Given an account that doesn’t match the bank, When the bank’s balance is typed, Then it is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [everyday] });
@@ -848,6 +997,76 @@ describe('adding entries', () => {
     },
   };
 
+  /** The same answers when Groceries holds this many cents. */
+  function withLeft(left: number) {
+    const envelopes = [
+      { id: 'e1', name: 'Groceries', left, isArchived: false },
+    ];
+
+    return { ...answers, 'GET budget/2026-12': { envelopes } };
+  }
+
+  function had(...descriptions: string[]) {
+    return descriptions.map((description, index) => ({
+      id: description + String(index),
+      kind: description === 'Fees' ? 'Correction' : 'Spending',
+      date: '2026-12-05',
+      amount: 1250,
+      description,
+      accountId: 'a2',
+      envelopeId: 'e1',
+    }));
+  }
+
+  it('Given entries from two months, When adding, Then the latest names are offered once each', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET entries/2026-12': had('Bus', '', 'Milk', 'Fees', 'Bus'),
+      'GET entries/2026-11': had('Milk', 'Rent', 'Gym', 'Film', 'Gas', 'Tea'),
+    });
+
+    // When
+    open('add');
+
+    // Then
+    expect(await rows()).toEqual(['Bus', 'Milk', 'Rent', 'Gym', 'Film', 'Gas']);
+  });
+
+  it('Given an entry from last month, When its name is chosen, Then the form starts from it with today’s date', async () => {
+    // Given
+    const [rent] = had('Rent');
+    serve({
+      ...answers,
+      'GET entries/2026-11': [{ ...rent, date: '2026-11-30' }],
+    });
+    open('add');
+
+    // When
+    fireEvent.click(await screen.findByRole('link', { name: 'Rent' }));
+    await screen.findByText('Add it again');
+    await screen.findByLabelText('Amount');
+
+    // Then
+    expect(
+      [...document.querySelectorAll('form input, form select')].map(
+        (field) => (field as HTMLInputElement).value,
+      ),
+    ).toEqual(['12.50', 'e1', 'a2', '2026-12-24', 'Rent']);
+  });
+
+  it('Given nothing was recorded, When adding, Then no names are offered', async () => {
+    // Given
+    serve(answers);
+
+    // When
+    open('add');
+    await screen.findByLabelText('Amount');
+
+    // Then
+    expect(screen.queryByText(/had before/)).not.toBeInTheDocument();
+  });
+
   it('Given spending, When saved, Then the envelope, account, amount and date are sent', async () => {
     // Given
     const sent = serve(answers);
@@ -944,6 +1163,69 @@ describe('adding entries', () => {
         },
       },
     ]);
+  });
+
+  it('Given an envelope, When it is chosen, Then it says what it has left', async () => {
+    // Given
+    serve(withLeft(13530));
+    open('add');
+
+    // When
+    await fill('Envelope', 'e1');
+
+    // Then
+    expect(screen.getByText(/^Groceries has/)).toHaveTextContent(
+      'Groceries has $135.30 left',
+    );
+  });
+
+  it('Given an envelope with nothing left, When more is spent, Then it says what is overspent now', async () => {
+    // Given
+    serve(withLeft(0));
+    open('add');
+    await fill('Amount', '2.60');
+    await fill('Envelope', 'e1');
+    await screen.findByText('Groceries has $0.00 left');
+    serve(withLeft(-260));
+
+    // When
+    await press('Save');
+
+    // Then
+    expect(await screen.findByText(/is overspent/)).toHaveTextContent(
+      'Groceries is overspent by $2.60',
+    );
+  });
+
+  it('Given a chosen envelope, When it turns out to be income and then spending after all, Then no envelope is chosen or named', async () => {
+    // Given
+    serve(withLeft(13530));
+    open('add');
+    await fill('Envelope', 'e1');
+
+    // When
+    fireEvent.click(screen.getByLabelText('Income'));
+    fireEvent.click(screen.getByLabelText('Spending'));
+
+    // Then
+    expect([
+      screen.getByLabelText<HTMLSelectElement>('Envelope').value,
+      screen.queryByText(/^Groceries has/),
+    ]).toEqual(['', null]);
+  });
+
+  it('Given an entry like before, When it is added again, Then its envelope says what it has left', async () => {
+    // Given
+    const [milk] = had('Milk');
+    serve({ ...withLeft(13530), 'GET entries/2026-12': [milk] });
+
+    // When
+    open('again/2026-12/Milk0');
+
+    // Then
+    expect(await screen.findByText(/^Groceries has/)).toHaveTextContent(
+      'Groceries has $135.30 left',
+    );
   });
 
   it('Given an entry, When it has been saved, Then the form is empty and says so', async () => {
@@ -1213,6 +1495,39 @@ describe('activity', () => {
     expect(
       await screen.findByText('Nothing has “yacht” in it.'),
     ).toBeInTheDocument();
+  });
+
+  it('Given spending, a refund and other money that was found, When they show, Then the page says what the spending came to after refunds', async () => {
+    // Given
+    serve({
+      'GET entries/find?text=milk': [
+        { ...spending, id: 'a', amount: 2550 },
+        { ...spending, id: 'b', amount: 1000 },
+        { ...spending, id: 'c', kind: 'Refund', amount: 300 },
+        { ...spending, id: 'd', kind: 'Income', amount: 5000 },
+        { ...spending, id: 'e', kind: 'Transfer', amount: 7000 },
+      ],
+    });
+
+    // When
+    open('find/milk');
+
+    // Then
+    expect(
+      await screen.findByText('You spent $32.50 on these.'),
+    ).toBeInTheDocument();
+  });
+
+  it('Given only money that came in, When it is found, Then the page says nothing about spending', async () => {
+    // Given
+    serve({ 'GET entries/find?text=pay': [{ ...spending, kind: 'Income' }] });
+
+    // When
+    open('find/pay');
+    await screen.findByRole('listitem');
+
+    // Then
+    expect(screen.queryByText(/You spent/)).not.toBeInTheDocument();
   });
 
   it('Given as many entries as the server sends, When they show, Then a note says that there may be more', async () => {

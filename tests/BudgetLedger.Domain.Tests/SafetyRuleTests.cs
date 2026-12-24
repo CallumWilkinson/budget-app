@@ -13,7 +13,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
     private static readonly DateOnly[] MonthEnds = [new(2025, 12, 31), new(2026, 1, 31), new(2026, 2, 28), new(2026, 3, 31), new(2026, 4, 30)];
     private static readonly Guid[] Accounts = [Everyday, Savings];
     private static readonly Guid[] Envelopes = [Groceries, Fun];
-    private static readonly LedgerEvent[] Start = [Opened(Everyday, 500m), Opened(Savings, -200m), Created(Groceries), Created(Fun), Bill(OpeningDay, BillFrequency.Weekly)];
+    private static readonly LedgerEvent[] Start = [Opened(Everyday, 500m), Opened(Savings, 0m), Created(Groceries), Created(Fun), Bill(OpeningDay, BillFrequency.Weekly)];
 
     private static readonly Gen<RandomAction[]> Sequence = Gen.Enum<ActionKind>()
         .Select(Gen.Int[0, 1], Gen.Int[0, 1], Gen.Long[1, 40_000], Gen.Int[0, 80], Gen.Int[0, 30])
@@ -35,6 +35,11 @@ public sealed class SafetyRuleTests : LedgerTestBase
         SetGoal = 10,
         AssignToGoals = 11,
         PayBill = 12,
+        CloseAccount = 13,
+        ReopenAccount = 14,
+        ArchiveEnvelope = 15,
+        RestoreEnvelope = 16,
+        CoverOverspending = 17,
     }
 
     [Fact]
@@ -84,6 +89,19 @@ public sealed class SafetyRuleTests : LedgerTestBase
 
         // When
         var check = () => sequences.Sample(actions => HoldsAfterEach(actions, ReplayGivesTheSameBalances), iter: _sequences);
+
+        // Then
+        check.Should().NotThrow();
+    }
+
+    [Fact]
+    public void Given_RandomActions_When_AccountsCloseAndEnvelopesAreArchived_Then_TheyHoldNothingUntilTheyAreBroughtBack()
+    {
+        // Given
+        var sequences = Sequence;
+
+        // When
+        var check = () => sequences.Sample(actions => HoldsAfterEach(actions, WhatIsPutAwayHoldsNothing), iter: _sequences);
 
         // Then
         check.Should().NotThrow();
@@ -146,7 +164,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 ledger.AssignSameAsLastMonth(date, Today);
                 break;
             case ActionKind.SetGoal:
-                ledger.SetGoal(envelope, action.Amount);
+                ledger.SetGoal(envelope, action.Amount, null, Today);
                 break;
             case ActionKind.AssignToGoals:
                 ledger.AssignToGoals(date, Today);
@@ -154,10 +172,39 @@ public sealed class SafetyRuleTests : LedgerTestBase
             case ActionKind.PayBill:
                 ledger.PayBill(entryId, RentBill, ledger.Bills.Single().Due, action.Amount, date, Today);
                 break;
+            case ActionKind.CoverOverspending:
+                ledger.CoverOverspending(date, Today);
+                break;
             default:
-                throw new InvalidOperationException($"No action for {action.Kind}.");
+                PutAwayOrBringBack(action.Kind, ledger, account, envelope);
+                break;
         }
     }
+
+    private static void PutAwayOrBringBack(ActionKind kind, Ledger ledger, Guid account, Guid envelope)
+    {
+        switch (kind)
+        {
+            case ActionKind.CloseAccount:
+                ledger.CloseAccount(account);
+                break;
+            case ActionKind.ReopenAccount:
+                ledger.ReopenAccount(account);
+                break;
+            case ActionKind.ArchiveEnvelope:
+                ledger.ArchiveEnvelope(envelope, Today);
+                break;
+            case ActionKind.RestoreEnvelope:
+                ledger.RestoreEnvelope(envelope);
+                break;
+            default:
+                throw new InvalidOperationException($"No action for {kind}.");
+        }
+    }
+
+    private static bool WhatIsPutAwayHoldsNothing(Ledger ledger) =>
+        ledger.Accounts.Where(account => account.IsClosed).All(account => ledger.AccountBalance(account.Id) == Money.Zero)
+        && ledger.Envelopes.Where(envelope => envelope.IsArchived).All(envelope => ledger.EnvelopeBalance(envelope.Id, MonthEnds[^1]) == Money.Zero);
 
     private static bool MatchesSimpleCalculator(Ledger ledger)
     {

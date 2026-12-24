@@ -8,6 +8,23 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
     private const string _csv = "Date,Amount,Description\n05/01/2026,-12.50,Aldi\n06/01/2026,2000.00,Pay";
 
     [Fact]
+    public async Task Given_APurchaseSplitBetweenEnvelopes_When_TheBanksFileIsRead_Then_ItsLineIsAlreadyThere()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var food = await CreateEnvelopeAsync(browser, "Food");
+        var home = await CreateEnvelopeAsync(browser, "Home");
+        await DoAsync(browser, "entries/split", new { accountId = everyday, date = "2026-01-10", description = "Shop", parts = new[] { new { envelopeId = food, amount = 30_00 }, new { envelopeId = home, amount = 12_50 } } });
+
+        // When
+        var rows = await PreviewAsync(browser, everyday, "10/01/2026,-42.50,SHOP");
+
+        // Then
+        rows.Select(row => row.Status).Should().Equal("AlreadyThere");
+    }
+
+    [Fact]
     public async Task Given_ABankFile_When_PreviewedAndImported_Then_ItsLinesAreInTheActivity()
     {
         // Given
@@ -23,6 +40,23 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         (await GetAsync<EntryRow[]>(browser, "entries/2026-01")).Should().Equal(
             new EntryRow("Income", new DateOnly(2026, 1, 6), 2000_00, "Pay", "Everyday", null, null),
             new EntryRow("Spending", new DateOnly(2026, 1, 5), 12_50, "Aldi", "Everyday", null, "Groceries"));
+    }
+
+    [Fact]
+    public async Task Given_ABill_When_TheLineThatPaidItIsImported_Then_ItIsDueAWeekLater()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var due = TodayInMelbourne();
+        await AddAsync(browser, "bills", new { name = "Rent", accountId = everyday, envelopeId = await CreateEnvelopeAsync(browser, "Home"), toAccountId = (Guid?)null, amount = 50_00, firstDue = due, every = "Weekly" });
+
+        // When
+        var row = (await PreviewAsync(browser, everyday, $"{due:dd/MM/yyyy},-50.00,AGENT")).Single();
+        await DoAsync(browser, $"accounts/{everyday}/import", new { rows = new[] { new { row.Id, row.Date, row.Amount, row.Description, bill = new { id = row.BillId, due } } } });
+
+        // Then
+        (await GetAsync<BillRow[]>(browser, "bills")).Single().Due.Should().Be(due.AddDays(7));
     }
 
     [Fact]

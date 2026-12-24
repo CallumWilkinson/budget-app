@@ -14,6 +14,7 @@ namespace BudgetLedger.Application.Entries;
 /// <param name="AccountId">The account the money moved in or out of; for a transfer, the one it left.</param>
 /// <param name="ToAccountId">For a transfer, the account the money arrived in.</param>
 /// <param name="EnvelopeId">For spending and refunds, the envelope.</param>
+/// <param name="SplitId">The same for every part of one purchase that was split between envelopes.</param>
 public sealed record Entry(
     Guid Id,
     Guid HouseholdId,
@@ -23,4 +24,5 @@ public sealed record Entry(
     string Description,
     Guid AccountId,
     Guid? ToAccountId = null,
-    Guid? EnvelopeId = null);
+    Guid? EnvelopeId = null,
+    Guid? SplitId = null);

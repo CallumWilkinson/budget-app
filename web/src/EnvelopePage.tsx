@@ -1,13 +1,14 @@
 import { ActionForm } from './ActionForm';
-import { send, type Budget, type Envelope, type MonthSpending } from './api';
+import { send, type Budget, type Envelope, type MonthTotal } from './api';
 import { Choice } from './Choice';
-import { monthName } from './dates';
+import { addMonths, lastDay, monthName, thisMonth, today } from './dates';
 import { MonthEntries } from './EntryList';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseCents } from './money';
 import { MonthBars } from './MonthBars';
 import { goTo } from './route';
+import { usualSpending } from './usual';
 
 interface Props {
   id: string;
@@ -59,6 +60,7 @@ function Details({
     <>
       <title>{`${envelope.name} · Budget Ledger`}</title>
       <h1>{envelope.name}</h1>
+      {envelope.note && <p>{envelope.note}</p>}
       <dl className="card">
         <dt>From last month</dt>
         <dd>{formatMoney(envelope.carriedOver)}</dd>
@@ -69,6 +71,7 @@ function Details({
         <dt>Left</dt>
         <dd>{formatMoney(envelope.left)}</dd>
       </dl>
+      {month === thisMonth() && <PerDay envelope={envelope} />}
       {envelope.isArchived ? (
         <p>This envelope is archived.</p>
       ) : (
@@ -78,6 +81,12 @@ function Details({
             <p className="muted">
               {formatMoney(budget.canAssign)} ready to assign
             </p>
+            {envelope.needs > 0 && month >= thisMonth() && (
+              <p className="muted">
+                {formatMoney(envelope.needs)} more is needed for this envelope’s
+                goal
+              </p>
+            )}
             <ActionForm
               button="Assign"
               action={(read) =>
@@ -117,33 +126,21 @@ function Details({
               <Choice label="To" name="to" options={[unassigned, ...others]} />
             </ActionForm>
           </section>
+          <Goal envelope={envelope} />
           <details>
-            <summary>
-              {envelope.goal > 0
-                ? `Goal: ${formatMoney(envelope.goal)} every month`
-                : 'Set a monthly goal'}
-            </summary>
+            <summary>Pin, rename, note, group or archive</summary>
             <ActionForm
-              button="Save goal"
-              action={(read) =>
+              button={
+                envelope.isPinned ? 'Unpin from the top' : 'Pin to the top'
+              }
+              action={() =>
                 send(
-                  `envelopes/${envelope.id}/goal`,
-                  { goal: parseCents(read('amount')) },
+                  `envelopes/${envelope.id}/pin`,
+                  { isPinned: !envelope.isPinned },
                   'PUT',
                 )
               }
-            >
-              <MoneyField
-                key={envelope.goal}
-                label="Put in every month, or 0 for no goal"
-                defaultValue={
-                  envelope.goal > 0 ? (envelope.goal / 100).toFixed(2) : ''
-                }
-              />
-            </ActionForm>
-          </details>
-          <details>
-            <summary>Rename, group or archive</summary>
+            />
             <ActionForm
               button="Rename"
               action={(read) =>
@@ -160,6 +157,26 @@ function Details({
                 name="name"
                 maxLength={100}
                 defaultValue={envelope.name}
+              />
+            </ActionForm>
+            <ActionForm
+              button="Save note"
+              action={(read) =>
+                send(
+                  `envelopes/${envelope.id}/note`,
+                  { text: read('note') },
+                  'PUT',
+                )
+              }
+            >
+              <Field
+                key={envelope.note}
+                label="Note, such as when it is due"
+                name="note"
+                maxLength={200}
+                defaultValue={envelope.note}
+                required={false}
+                autoComplete="off"
               />
             </ActionForm>
             <ActionForm
@@ -201,10 +218,17 @@ function Details({
           </details>
         </>
       )}
-      <Load<MonthSpending[]> path={`spending/${month}/${envelope.id}`}>
+      <Load<MonthTotal[]> path={`spending/${month}/${envelope.id}`}>
         {(months) =>
-          months.some(({ spent }) => spent !== 0) && (
-            <MonthBars page={`envelope/${envelope.id}`} months={months} />
+          months.some(({ total }) => total !== 0) && (
+            <>
+              <MonthBars
+                title="Spent each month"
+                page={`envelope/${envelope.id}`}
+                months={months}
+              />
+              <Usually before={months.slice(0, -1)} />
+            </>
           )
         }
       </Load>
@@ -214,5 +238,80 @@ function Details({
         only={(entry) => entry.envelopeId === envelope.id}
       />
     </>
+  );
+}
+
+/** How far the rest goes. An envelope that nothing was spent from, such as savings, isn't used up day by day. */
+function PerDay({ envelope: { spent, left } }: { envelope: Envelope }) {
+  const daysLeft =
+    Number(lastDay(thisMonth()).slice(-2)) - Number(today().slice(-2)) + 1;
+  const perDay = Math.floor(left / daysLeft);
+
+  return (
+    spent > 0 &&
+    perDay > 0 && (
+      <p>That leaves {formatMoney(perDay)} a day until the end of the month.</p>
+    )
+  );
+}
+
+function Usually({ before }: { before: MonthTotal[] }) {
+  const usual = usualSpending(before);
+
+  return (
+    usual > 0 && <p>You usually spend about {formatMoney(usual)} a month.</p>
+  );
+}
+
+const everyMonth = { id: 'monthly', name: 'Put it in every month' };
+const longestInMonths = 60;
+
+function Goal({ envelope }: { envelope: Envelope }) {
+  const { goal, goalBy } = envelope;
+  const months = Array.from({ length: longestInMonths }, (_, count) => {
+    const month = addMonths(thisMonth(), count);
+
+    return { id: month, name: `Have it by the end of ${monthName(month)}` };
+  });
+  const isGone = goalBy && !months.some((each) => goalBy.startsWith(each.id));
+  const when = goalBy
+    ? `by the end of ${monthName(goalBy.slice(0, 7))}`
+    : 'every month';
+
+  return (
+    <details>
+      <summary>
+        {goal > 0 ? `Goal: ${formatMoney(goal)} ${when}` : 'Set a goal'}
+      </summary>
+      <ActionForm
+        button="Save goal"
+        action={(read) => {
+          const by = read('by');
+
+          return send(
+            `envelopes/${envelope.id}/goal`,
+            {
+              goal: parseCents(read('amount')),
+              by: by === everyMonth.id ? null : `${by}-01`,
+            },
+            'PUT',
+          );
+        }}
+      >
+        <MoneyField
+          key={goal}
+          label="How much, or 0 for no goal"
+          defaultValue={goal > 0 ? (goal / 100).toFixed(2) : ''}
+        />
+        <Choice
+          key={goalBy}
+          label="When"
+          name="by"
+          prompt={isGone ? 'Choose when' : undefined}
+          chosen={goalBy?.slice(0, 7) ?? everyMonth.id}
+          options={[everyMonth, ...months]}
+        />
+      </ActionForm>
+    </details>
   );
 }

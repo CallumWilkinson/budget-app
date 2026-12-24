@@ -4,15 +4,15 @@ using BudgetLedger.Domain;
 namespace BudgetLedger.Application.Examples;
 
 /// <summary>
-/// Command: fills an empty budget with a made-up household's last three months, for looking around.
+/// Commands: fill an empty budget with a made-up household's last three months, for looking around, and empty it again.
 /// </summary>
 /// <param name="ledgers">Where ledgers are kept.</param>
 /// <param name="clock">Says what today is, and makes the IDs.</param>
-public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
+public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
 {
     private const int _months = 3;
 
-    private static readonly int[] PayDays = [1, 15];
+    private static readonly (int Day, string Name)[] PayDays = [(1, "Pay on the 1st"), (15, "Pay on the 15th")];
 
     private static readonly Money Pay = Money.FromDollars(2450m);
 
@@ -47,19 +47,18 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
     /// <summary>The spending that is the same every month.</summary>
     private static readonly string[] Bills = ["Rent", "Phone and internet"];
 
-    public Task ExecuteAsync(Guid householdId, CancellationToken cancellationToken) =>
+    public Task AddAsync(Guid householdId, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(
             householdId,
             ledger =>
             {
-                if (ledger.Accounts.Any() || ledger.Envelopes.Any())
-                {
-                    throw new RefusedException("Example money can only go into an empty budget.");
-                }
-
+                ledger.StartExample();
                 Fill(ledger, clock.Today());
             },
             cancellationToken);
+
+    public Task ClearAsync(Guid householdId, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.ClearExample(), cancellationToken);
 
     private void Fill(Ledger ledger, DateOnly today)
     {
@@ -76,11 +75,13 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
             ledger.GroupEnvelope(envelopes[name], group);
         }
 
+        ledger.SetGoal(envelopes["Holiday"], Money.FromDollars(3000m), today.AddMonths(6), today);
+
         for (var count = 0; count < _months; count++)
         {
             var month = firstMonth.AddMonths(count);
 
-            foreach (var payDay in PayDays.Select(day => month.AddDays(day - 1)).Where(date => date <= today))
+            foreach (var payDay in PayDays.Select(pay => month.AddDays(pay.Day - 1)).Where(date => date <= today))
             {
                 ledger.RecordIncome(clock.NewId(), everyday, Pay, payDay, "Pay", today);
             }
@@ -99,9 +100,19 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
 
         foreach (var bill in Spending.Where(spending => Bills.Contains(spending.Description, StringComparer.Ordinal)))
         {
-            var thisMonth = firstMonth.AddMonths(_months - 1).AddDays(bill.Day - 1);
-            var due = thisMonth <= today ? thisMonth.AddMonths(1) : thisMonth;
-            ledger.AddBill(clock.NewId(), bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, due, BillFrequency.Monthly, today);
+            AddMonthly(ledger, bill.Day, bill.Description, everyday, envelopes[bill.Envelope], bill.Amount, today);
         }
+
+        foreach (var (day, name) in PayDays)
+        {
+            AddMonthly(ledger, day, name, everyday, null, Pay, today);
+        }
+    }
+
+    private void AddMonthly(Ledger ledger, int day, string name, Guid accountId, Guid? envelopeId, Money amount, DateOnly today)
+    {
+        var thisMonth = new DateOnly(today.Year, today.Month, day);
+        var due = thisMonth <= today ? thisMonth.AddMonths(1) : thisMonth;
+        ledger.AddBill(new Bill(clock.NewId(), name, accountId, envelopeId, amount, due, BillFrequency.Monthly), today);
     }
 }

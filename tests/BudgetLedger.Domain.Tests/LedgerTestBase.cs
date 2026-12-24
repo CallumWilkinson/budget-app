@@ -44,6 +44,10 @@ public abstract class LedgerTestBase
     protected static BillAdded Bill(DateOnly firstDue, BillFrequency every) =>
         new(RentBill, "Rent", Everyday, Groceries, Dollars(500m), firstDue, every);
 
+    /// <summary>A $200 transfer called Save, every month from Everyday to Savings.</summary>
+    protected static Bill MonthlySaving() =>
+        new(RentBill, "Save", Everyday, null, Dollars(200m), February, BillFrequency.Monthly, ToAccountId: Savings);
+
     protected static void AttemptRefusedAction(Action action)
     {
         try

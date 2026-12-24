@@ -1,13 +1,15 @@
 import { ActionForm } from './ActionForm';
-import { send, type Account } from './api';
-import { dayName, thisMonth } from './dates';
+import { send, type Account, type Entry } from './api';
+import { dayName } from './dates';
 import { MonthEntries } from './EntryList';
 import { BalanceFields, Field } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseBalance } from './money';
+import { MonthHeading } from './MonthHeading';
+import { PayOff } from './PayOff';
 import { goTo } from './route';
 
-export function AccountPage({ id }: { id: string }) {
+export function AccountPage({ id, month }: { id: string; month: string }) {
   return (
     <main>
       <a href="#/accounts">‹ Accounts</a>
@@ -16,7 +18,7 @@ export function AccountPage({ id }: { id: string }) {
           const account = accounts.find((each) => each.id === id);
 
           return account ? (
-            <Details account={account} />
+            <Details account={account} month={month} />
           ) : (
             <p>This account is closed.</p>
           );
@@ -26,7 +28,7 @@ export function AccountPage({ id }: { id: string }) {
   );
 }
 
-function Details({ account }: { account: Account }) {
+function Details({ account, month }: { account: Account; month: string }) {
   return (
     <>
       <title>{`${account.name} · Budget Ledger`}</title>
@@ -38,13 +40,15 @@ function Details({ account }: { account: Account }) {
       <a className="button" href={`#/import/${account.id}`}>
         Import from your bank
       </a>
-      <h2>This month</h2>
+      <MonthHeading page={`account/${account.id}`} month={month} as="h2" />
       <MonthEntries
-        month={thisMonth()}
+        month={month}
         only={({ accountId, toAccountId }) =>
           [accountId, toAccountId].includes(account.id)
         }
+        about={(entries) => <InAndOut id={account.id} entries={entries} />}
       />
+      {account.balance < 0 && <PayOff owed={-account.balance} />}
       <section className="card">
         <h2>Doesn’t match your bank?</h2>
         <p>
@@ -95,4 +99,28 @@ function Details({ account }: { account: Account }) {
       </section>
     </>
   );
+}
+
+function InAndOut({ id, entries }: { id: string; entries: Entry[] }) {
+  const changes = entries.map((entry) => changeTo(id, entry));
+  const cameIn = sum(changes.filter((change) => change > 0));
+  const change = sum(changes);
+
+  return (
+    <p>
+      {formatMoney(cameIn)} came in and {formatMoney(cameIn - change)} went out.
+    </p>
+  );
+}
+
+/** What an entry did to the balance of one of its accounts. */
+function changeTo(id: string, { kind, amount, toAccountId }: Entry): number {
+  const leaves =
+    kind === 'Spending' || (kind === 'Transfer' && toAccountId !== id);
+
+  return leaves ? -amount : amount;
+}
+
+function sum(amounts: number[]): number {
+  return amounts.reduce((total, amount) => total + amount, 0);
 }

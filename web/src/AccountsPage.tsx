@@ -43,6 +43,7 @@ export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
         <a href="/api/entries/export" download>
           Download all entries as a spreadsheet
         </a>
+        <a href="#/put-away">Archived and closed</a>
         <a href="#/password">Change password</a>
       </div>
       <ActionForm

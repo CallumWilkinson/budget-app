@@ -8,11 +8,12 @@ It is also an experiment: the code is written by AI agents (Claude Code) with al
 
 ## What it does
 
-- **Budget:** share your money out between envelopes, in groups if you like, move it between them, and see what is ready to assign. Fill a new month the same as the last one, or set monthly goals and reach them all with one tap.
-- **Record:** add spending, income, refunds and transfers. Fix or undo a mistake, add an entry again, or find one from any month.
-- **Bills:** list what you pay regularly. The budget reminds you a week before each one is due.
-- **Bank:** import your bank's CSV file. The app suggests envelopes, spots what is already there, and lets you correct an account that doesn't match the bank.
-- **Look back:** see where the money went over six months, what came in and went out, or the whole budget as it stood on any day.
+- **Budget:** share your money out between envelopes, in groups, with notes and with the ones you use most at the top if you like, move it between them, and see what is ready to assign. Start with the usual envelopes in one tap. Share out your pay on one screen. Fill a new month the same as the last one, or set goals (so much every month, or an amount by a certain month), see how far along each one is, and put in what they all need with one tap. Cover overspending with another.
+- **Record:** add spending (and see what its envelope has left), income, refunds and transfers, or split one purchase between envelopes. Fix or undo a mistake, start a new entry from one you had before, or find some from any month and see what they came to.
+- **Bills:** list what you pay regularly, your pay, and what you move to savings. The budget reminds you a week before each one is due, when an envelope has too little for its bills, and when an account will run out. It spots what you pay regularly and offers to add it, and the list says what your bills cost in an average month and how much is still to pay and to come in this month. Save up for a big one with one tap. Put them all in your phone's calendar, with a reminder the day before. Look two months ahead to see how low each account will get.
+- **Bank:** import your bank's CSV file. The app suggests envelopes, ticks off the bills it paid, spots what is already there (even when the bank dates it a few days later), and lets you correct an account that doesn't match the bank.
+- **Pay off:** see when a credit card or loan will be paid back and what the interest costs.
+- **Look back:** see where the money went over six months and how this month compares with the last one by the same day, what you spent the most on, what came in and went out, how your total changed, how long your money would last, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
 - **Share:** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
 - **Keep:** download every entry as a spreadsheet, and add the app to your phone's home screen.
 

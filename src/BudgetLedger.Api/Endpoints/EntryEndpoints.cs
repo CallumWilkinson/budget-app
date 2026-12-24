@@ -27,6 +27,9 @@ public static class EntryEndpoints
         entries.MapPost("/spending", async (NewSpending entry, ClaimsPrincipal user, EntryCommands commands, CancellationToken cancellationToken) =>
             new Created(await commands.RecordSpendingAsync(user.HouseholdId(), entry.AccountId, entry.EnvelopeId, entry.Amount, entry.Date, entry.Description, entry.Replaces, cancellationToken)));
 
+        entries.MapPost("/split", (SplitPurchase purchase, ClaimsPrincipal user, EntryCommands commands, CancellationToken cancellationToken) =>
+            commands.SplitSpendingAsync(user.HouseholdId(), purchase.AccountId, purchase.Date, purchase.Description, [.. purchase.Parts.OfType<SplitPart>()], cancellationToken));
+
         entries.MapPost("/refund", async (NewSpending entry, ClaimsPrincipal user, EntryCommands commands, CancellationToken cancellationToken) =>
             new Created(await commands.RecordRefundAsync(user.HouseholdId(), entry.AccountId, entry.EnvelopeId, entry.Amount, entry.Date, entry.Description, entry.Replaces, cancellationToken)));
 
@@ -40,6 +43,8 @@ public static class EntryEndpoints
     internal sealed record NewIncome(Guid AccountId, Money Amount, DateOnly Date, string Description, Guid? Replaces = null);
 
     internal sealed record NewSpending(Guid AccountId, Guid EnvelopeId, Money Amount, DateOnly Date, string Description, Guid? Replaces = null);
+
+    internal sealed record SplitPurchase(Guid AccountId, DateOnly Date, string Description, IReadOnlyList<SplitPart?> Parts);
 
     internal sealed record NewTransfer(Guid FromAccountId, Guid ToAccountId, Money Amount, DateOnly Date, string Description, Guid? Replaces = null);
 }

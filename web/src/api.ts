@@ -13,12 +13,16 @@ export interface Envelope {
   spent: number;
   left: number;
   canTake: number;
-  /** What to put in every month, or 0 for no goal. */
+  /** What to put in, or 0 for no goal. */
   goal: number;
+  /** The first day of the month to have the goal by the end of, or null to put it in every month. */
+  goalBy: string | null;
   /** What is still missing this month. */
   needs: number;
   /** What it is shown under, or '' for no group. */
   group: string;
+  note: string;
+  isPinned: boolean;
   isArchived: boolean;
 }
 
@@ -28,6 +32,8 @@ export interface Budget {
   /** What it takes to give each envelope with nothing yet the same as last month. */
   sameAsLastMonth: number;
   neededForGoals: number;
+  /** Whether it is made-up money, which can be cleared. */
+  isExample: boolean;
   envelopes: Envelope[];
 }
 
@@ -56,14 +62,31 @@ export const frequencies = {
   Yearly: 'Every year',
 };
 
-export interface Bill {
-  id: string;
+/** A regular bill, regular income, which has no envelope, or a regular transfer, which has a second account. */
+export interface RegularPayment {
   name: string;
   amount: number;
   due: string;
   every: keyof typeof frequencies;
+  accountId: string;
+  envelopeId: string | null;
+  toAccountId?: string | null;
+}
+
+export interface Bill extends RegularPayment {
+  id: string;
+  leftThisMonth: number;
   account: string;
-  envelope: string;
+  envelope: string | null;
+  toAccount: string | null;
+}
+
+/** What an account's bills and pay will do to its balance, if nothing else happens. */
+export interface AccountAhead {
+  id: string;
+  name: string;
+  balance: number;
+  comingUp: { date: string; name: string; change: number; balance: number }[];
 }
 
 export interface BankRow {
@@ -73,23 +96,46 @@ export interface BankRow {
   description: string;
   status: 'New' | 'AlreadyThere' | 'BeforeOpening' | 'BeforeCorrection';
   envelopeId: string | null;
+  similarOn: string | null;
+  /** The bill or regular income that it is probably for. */
+  billId: string | null;
 }
 
-export interface MonthSpending {
+export interface MonthTotal {
   month: string;
-  spent: number;
+  total: number;
 }
 
-export interface SpendingReport {
+/** What came in and went out in twelve months. */
+export interface YearReport {
   income: number;
   spent: number;
-  months: MonthSpending[];
   envelopes: {
     id: string;
     name: string;
     spent: number;
-    spentMonthBefore: number;
+    /** In the twelve months, or the one month, before. */
+    spentBefore: number;
   }[];
+}
+
+export interface SpendingReport extends YearReport {
+  months: MonthTotal[];
+  /** What was in all accounts at the end of each of those months. */
+  balances: MonthTotal[];
+}
+
+export interface Change {
+  number: number;
+  savedAt: string;
+  text: string;
+  /** The email address of whoever did it, when that is known. */
+  by: string | null;
+}
+
+export interface PutAway {
+  accounts: { id: string; name: string }[];
+  envelopes: { id: string; name: string }[];
 }
 
 export interface PastDay {

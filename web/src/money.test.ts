@@ -1,4 +1,4 @@
-import { formatDollars, formatMoney, parseCents } from './money';
+import { formatDollars, formatMoney, parseCents, payOff } from './money';
 
 describe('money', () => {
   it('Given amounts in cents, When formatted, Then they read as Australian dollars', () => {
@@ -73,6 +73,39 @@ describe('money', () => {
     expect(new Set(results.map(({ status }) => status))).toEqual(
       new Set(['rejected']),
     );
+  });
+
+  it('Given $1,000 owed at 12% a year, When $500 is paid each month, Then interest is added before each payment', () => {
+    // Given
+    const owed = 100000;
+
+    // When
+    const result = payOff(owed, 50000, 12);
+
+    // Then
+    expect(result).toEqual({ months: 3, interest: 1000 + 510 + 15 });
+  });
+
+  it('Given nothing left after the last payment, When it is worked out, Then no further month is needed', () => {
+    // Given
+    const owed = 60000;
+
+    // When
+    const results = [payOff(owed, 100, 0), payOff(owed, 99, 0)];
+
+    // Then
+    expect(results).toEqual([{ months: 600, interest: 0 }, null]);
+  });
+
+  it('Given interest that is more than the payment, When it is worked out, Then it never ends', () => {
+    // Given
+    const owed = 100000;
+
+    // When
+    const result = payOff(owed, 999, 12);
+
+    // Then
+    expect(result).toBeNull();
   });
 
   it('Given a mistyped amount, When read, Then the message shows a good one', () => {

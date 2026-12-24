@@ -25,11 +25,22 @@ public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
             householdId,
             ledger =>
             {
-                foreach (var row in rows)
+                var startedBills = new HashSet<Guid>();
+
+                // Oldest first, because the bank may start with the newest, and bills move on from one date to the next.
+                foreach (var row in rows.OrderBy(row => row.Date))
                 {
                     try
                     {
-                        Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, clock.Today());
+                        if (row.Bill is { } bill)
+                        {
+                            // A file can pay a weekly bill several times. Only the first date was on the household's screen.
+                            PayBill(ledger, EntryIdFor(householdId, row.Id), accountId, row, startedBills.Add(bill.Id) ? bill.Due : null, clock.Today());
+                        }
+                        else
+                        {
+                            Record(ledger, EntryIdFor(householdId, row.Id), accountId, row, clock.Today());
+                        }
                     }
                     catch (RefusedException refused)
                     {
@@ -40,10 +51,20 @@ public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
             cancellationToken);
     }
 
+    private static void PayBill(Ledger ledger, Guid entryId, Guid accountId, ImportRow row, DateOnly? due, DateOnly today)
+    {
+        var bill = ledger.Bills.SingleOrDefault(each => each.Id == row.Bill!.Id && Math.Sign(each.ChangeTo(accountId).Cents) == Math.Sign(row.Amount.Cents))
+            ?? throw new RefusedException("That one was changed or stopped, or isn't for this line.");
+
+        ledger.PayBill(entryId, bill.Id, due ?? bill.Due, SizeOf(row.Amount), row.Date, today);
+    }
+
+    private static Money SizeOf(Money amount) => new(Math.Abs(Math.Max(amount.Cents, -long.MaxValue)));
+
     private static void Record(Ledger ledger, Guid id, Guid accountId, ImportRow row, DateOnly today)
     {
         var isMoneyOut = row.Amount.IsNegative;
-        var amount = new Money(Math.Abs(Math.Max(row.Amount.Cents, -long.MaxValue)));
+        var amount = SizeOf(row.Amount);
 
         switch (row)
         {

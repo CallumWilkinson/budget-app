@@ -6,6 +6,19 @@ namespace BudgetLedger.Api.IntegrationTests;
 public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
 {
     [Fact]
+    public async Task Given_ANewHousehold_When_ItCreatesSeveralEnvelopes_Then_AllAreInTheBudget()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+
+        // When
+        await DoAsync(browser, "envelopes/many", new { envelopes = new[] { new { name = "Rent", group = "Home" }, new { name = "Groceries", group = "Day to day" } } });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Envelopes.Select(envelope => envelope.Name).Should().Equal("Groceries", "Rent");
+    }
+
+    [Fact]
     public async Task Given_AnEmptyBudget_When_ExamplesAreAdded_Then_TheyAreSaved()
     {
         // Given
@@ -16,6 +29,22 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
 
         // Then
         (await GetAsync<AccountRow[]>(browser, "accounts")).Select(account => account.Name).Should().Equal("Everyday", "Savings");
+    }
+
+    [Fact]
+    public async Task Given_TwoExampleBudgets_When_OneIsCleared_Then_OnlyItsEntriesAreGone()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        using var other = await SignUpAsync();
+        await DoAsync(browser, "examples", new { });
+        await DoAsync(other, "examples", new { });
+
+        // When
+        await DoAsync(browser, "examples/clear", new { });
+
+        // Then
+        (await CountEntriesAsync(browser) == 0, await CountEntriesAsync(other) > 0).Should().Be((true, true));
     }
 
     [Fact]
@@ -58,6 +87,35 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AnEnvelope_When_ANoteIsWritten_Then_ItIsSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+
+        // When
+        await NoteAsync(browser, fun, "Cinema on Tuesdays");
+
+        // Then
+        (await GetAsync<NotedBudgetRow>(browser, "budget/2026-01")).Envelopes.Should().Equal(new NotedRow("Fun", "Cinema on Tuesdays"));
+    }
+
+    [Fact]
+    public async Task Given_TwoEnvelopes_When_TheSecondIsPinned_Then_ItComesFirst()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await CreateEnvelopeAsync(browser, "Fun");
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+
+        // When
+        await PinAsync(browser, groceries);
+
+        // Then
+        (await GetAsync<PinnedBudgetRow>(browser, "budget/2026-01")).Envelopes.Should().Equal(new PinnedRow("Groceries", true), new PinnedRow("Fun", false));
+    }
+
+    [Fact]
     public async Task Given_TwoEnvelopes_When_TheyAreGrouped_Then_BothShowTheSameGroup()
     {
         // Given
@@ -86,6 +144,38 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
 
         // Then
         answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "You don't have that much unassigned money."));
+    }
+
+    [Fact]
+    public async Task Given_100Dollars_When_MoreIsSharedOut_Then_NoEnvelopeGetsAny()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+
+        // When
+        await SendForAnswerAsync(browser, "budget/2026-01/assign-many", new { envelopes = new[] { new { envelopeId = groceries, amount = 60_00 }, new { envelopeId = fun, amount = 60_00 } } });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Unassigned.Should().Be(100_00);
+    }
+
+    [Fact]
+    public async Task Given_100Dollars_When_ItIsSharedOut_Then_ItIsSaved()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        var fun = await CreateEnvelopeAsync(browser, "Fun");
+
+        // When
+        await DoAsync(browser, "budget/2026-01/assign-many", new { envelopes = new[] { new { envelopeId = groceries, amount = 60_00 }, new { envelopeId = fun, amount = 30_00 }, null } });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Unassigned.Should().Be(10_00);
     }
 
     [Fact]
@@ -206,6 +296,42 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_ThingsPutAway_When_TheyAreBroughtBack_Then_TheyAreInUseAgain()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var card = await OpenAccountAsync(browser, "Card", 0);
+        var wedding = await CreateEnvelopeAsync(browser, "Wedding");
+        await DoAsync(browser, $"accounts/{card}/close", new { });
+        await DoAsync(browser, $"envelopes/{wedding}/archive", new { });
+
+        // When
+        await DoAsync(browser, $"accounts/{card}/reopen", new { });
+        await DoAsync(browser, $"envelopes/{wedding}/restore", new { });
+
+        // Then
+        string.Join(", ", (await GetAsync<AccountRow[]>(browser, "accounts")).Select(account => account.Name)
+            .Concat((await GetAsync<BudgetRow>(browser, "budget/2026-01")).Envelopes.Select(envelope => envelope.Name)))
+            .Should().Be("Card, Wedding");
+    }
+
+    [Fact]
+    public async Task Given_AnotherHouseholdsClosedAccount_When_SomebodyListsWhatIsPutAway_Then_TheyDoNotSeeIt()
+    {
+        // Given
+        using var owner = await SignUpAsync();
+        using var stranger = await SignUpAsync();
+        var card = await OpenAccountAsync(owner, "Card", 0);
+        await DoAsync(owner, $"accounts/{card}/close", new { });
+
+        // When
+        var putAway = await GetAsync<PutAwayRows>(stranger, "put-away");
+
+        // Then
+        putAway.Accounts.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_AccountsAndEnvelopes_When_RenamedOrClosed_Then_ListsFollow()
     {
         // Given
@@ -245,6 +371,40 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_AGoalThreeHundredMonthsAhead_When_AMonthIsFilled_Then_TheEnvelopeGetsItsShare()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await OpenAccountAsync(browser, "Everyday", 100_00);
+        var holiday = await CreateEnvelopeAsync(browser, "Holiday");
+        await SetGoalAsync(browser, holiday, 300_00, by: "2050-12-31");
+
+        // When
+        await DoAsync(browser, "budget/2026-01/goals", new { });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Should().BeEquivalentTo(
+            new BudgetRow(99_00, 99_00, [new EnvelopeRow("Holiday", 0, 1_00, 0, 1_00, 1_00)]));
+    }
+
+    [Fact]
+    public async Task Given_AnOverspentEnvelope_When_OverspendingIsCovered_Then_ItHoldsNothing()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var groceries = await CreateEnvelopeAsync(browser, "Groceries");
+        await AddAsync(browser, "entries/spending", new { accountId = everyday, envelopeId = groceries, amount = 20_00, date = "2026-01-10", description = "Shop" });
+
+        // When
+        await DoAsync(browser, "budget/2026-01/cover-overspending", new { });
+
+        // Then
+        (await GetAsync<BudgetRow>(browser, "budget/2026-01")).Should().BeEquivalentTo(
+            new BudgetRow(80_00, 80_00, [new EnvelopeRow("Groceries", 0, 20_00, 20_00, 0, 0)]));
+    }
+
+    [Fact]
     public async Task Given_AFilledMonth_When_TheNextGetsTheSame_Then_ItsEnvelopesAreFilled()
     {
         // Given
@@ -259,6 +419,19 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
         // Then
         (await GetAsync<BudgetRow>(browser, "budget/2026-02")).Unassigned.Should().Be(40_00);
     }
+
+    /// <summary>Counts the entries whose details mention pay, which the example money has every month.</summary>
+    /// <param name="browser">The signed-in household.</param>
+    private static async Task<int> CountEntriesAsync(HttpClient browser) =>
+        (await GetAsync<EntryRow[]>(browser, "entries/find?text=pay")).Length;
+
+    private sealed record NotedBudgetRow(NotedRow[] Envelopes);
+
+    private sealed record NotedRow(string Name, string Note);
+
+    private sealed record PinnedBudgetRow(PinnedRow[] Envelopes);
+
+    private sealed record PinnedRow(string Name, bool IsPinned);
 
     private sealed record GroupedBudgetRow(GroupedRow[] Envelopes);
 

@@ -69,7 +69,10 @@ export function serve(answers: Record<string, unknown>): Sent[] {
   const all: Record<string, unknown> = {
     'GET auth/me': { email: 'callum@example.com' },
     'GET entries/2026-12': [],
+    'GET entries/2026-11': [],
     'GET bills': [],
+    'GET bills/ahead': [],
+    'GET bills/regular': [],
     'GET spending/2026-12/e1': [],
     ...answers,
   };
@@ -108,6 +111,17 @@ export function open(path = ''): void {
   const client = createQueries();
 
   render(createElement(QueryClientProvider, { client }, createElement(App)));
+}
+
+/** Whether something shows within half a second. For what must not show: it could still have been on its way. */
+export async function appears(text: string | RegExp): Promise<boolean> {
+  try {
+    await screen.findAllByText(text, {}, { timeout: 500 });
+
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function fill(label: string, value: string): Promise<void> {

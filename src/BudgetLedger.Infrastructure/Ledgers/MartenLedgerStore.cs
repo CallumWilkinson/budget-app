@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Ledgers;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
+using BudgetLedger.Infrastructure.Users;
 using JasperFx.Events;
 using Marten;
+using Microsoft.AspNetCore.Http;
 using Npgsql;
 
 namespace BudgetLedger.Infrastructure.Ledgers;
@@ -12,7 +15,8 @@ namespace BudgetLedger.Infrastructure.Ledgers;
 /// Keeps each household's ledger as one Marten event stream, whose ID is the household's.
 /// </summary>
 /// <param name="store">The Marten document store.</param>
-internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
+/// <param name="request">Says who is making a change.</param>
+internal sealed class MartenLedgerStore(IDocumentStore store, IHttpContextAccessor request) : ILedgerStore
 {
     public async Task<Ledger> LoadAsync(Guid householdId, CancellationToken cancellationToken)
     {
@@ -29,6 +33,17 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
         return Replay(history.Where(saved => saved.Timestamp < moment));
     }
 
+    public async Task<IReadOnlyList<SavedEvent>> HistoryAsync(Guid householdId, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var history = await session.Events.FetchStreamAsync(householdId, token: cancellationToken);
+
+        var people = await session.Query<User>().Where(user => user.HouseholdId == householdId).ToListAsync(cancellationToken);
+        var names = people.ToDictionary(user => user.Id.ToString(), user => user.UserName, StringComparer.Ordinal);
+
+        return history.Select(saved => new SavedEvent(saved.Timestamp, (LedgerEvent)saved.Data, names.GetValueOrDefault(saved.UserName ?? ""))).ToList();
+    }
+
     public async Task ChangeAsync(Guid householdId, Action<Ledger> change, CancellationToken cancellationToken)
     {
         // Marten checks its tables on first use, over a second connection. That has to happen before waiting for a turn:
@@ -43,6 +58,8 @@ internal sealed class MartenLedgerStore(IDocumentStore store) : ILedgerStore
         var ledger = Replay(await session.Events.FetchStreamAsync(householdId, token: cancellationToken));
         change(ledger);
 
+        // Their ID, so that no email address stays in the history for good.
+        session.LastModifiedBy = request.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
         session.Events.Append(householdId, ledger.NewEvents);
         await session.SaveChangesAsync(cancellationToken);
     }
