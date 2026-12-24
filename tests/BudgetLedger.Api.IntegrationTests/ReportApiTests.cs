@@ -54,6 +54,23 @@ public sealed class ReportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         months[^1].Should().Be(new MonthTotalRow(OpeningDay, 20_00));
     }
 
+    [Fact]
+    public async Task Given_TwoHouseholds_When_OneListsItsChanges_Then_TheyAreItsOwnFromToday()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        using var stranger = await SignUpAsync();
+        await CreateEnvelopeAsync(stranger, "Secret");
+        await CreateEnvelopeAsync(browser, "Food");
+
+        // When
+        var changes = await GetAsync<ChangeRow[]>(browser, "changes");
+
+        // Then
+        changes.Select(change => (change.Number, change.Text, IsRecent: change.SavedAt > DateTimeOffset.UtcNow.AddMinutes(-5)))
+            .Should().Equal((1, "Created the envelope Food", true));
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(-1, 0)]

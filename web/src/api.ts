@@ -102,6 +102,12 @@ export interface SpendingReport {
   }[];
 }
 
+export interface Change {
+  number: number;
+  savedAt: string;
+  text: string;
+}
+
 export interface PutAway {
   accounts: { id: string; name: string }[];
   envelopes: { id: string; name: string }[];

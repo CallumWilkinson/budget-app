@@ -13,6 +13,7 @@ import { BillPage } from './BillPage';
 import { BillsPage } from './BillsPage';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
+import { ChangesPage } from './ChangesPage';
 import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
@@ -157,6 +158,8 @@ function Page({
       return <FindPage text={textOf(first)} />;
     case 'spending':
       return <SpendingPage month={monthOf(first)} />;
+    case 'changes':
+      return <ChangesPage />;
     case 'history':
       return <HistoryPage day={first ?? today()} />;
     case 'password':

@@ -247,6 +247,50 @@ describe('spending report', () => {
   });
 });
 
+describe('what changed', () => {
+  function changes(count: number) {
+    return Array.from({ length: count }, (_, index) => ({
+      number: count - index,
+      savedAt: '2026-12-23T20:48:00.123+00:00',
+      text: `Closed account ${String(count - index)}`,
+    }));
+  }
+
+  it('Given a change late in the UTC day, When changes are listed, Then it shows with the time in Melbourne', async () => {
+    // Given
+    serve({ 'GET changes': changes(1) });
+
+    // When
+    open('changes');
+
+    // Then
+    expect(await rows()).toEqual(['Closed account 1Thu, 24 Dec, 7:48 am']);
+  });
+
+  it('Given as many changes as the server sends, When they are listed, Then it says that there may be more', async () => {
+    // Given
+    serve({ 'GET changes': changes(200) });
+
+    // When
+    open('changes');
+
+    // Then
+    expect(await screen.findByText('Only the newest 200 show.')).toBeVisible();
+  });
+
+  it('Given fewer changes, When they are listed, Then it doesn’t say that there are more', async () => {
+    // Given
+    serve({ 'GET changes': changes(199) });
+
+    // When
+    open('changes');
+    await rows();
+
+    // Then
+    expect(screen.queryByText(/^Only/)).toBeNull();
+  });
+});
+
 describe('looking back', () => {
   const past = {
     accounts: [

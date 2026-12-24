@@ -59,6 +59,18 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
 
+    /// <summary>
+    /// Lists the changes of a household to which only these things happened, one a minute since 1970.
+    /// </summary>
+    /// <param name="history">What happened, oldest first.</param>
+    protected static Task<IReadOnlyList<Change>> ListChangesAsync(IReadOnlyList<LedgerEvent> history)
+    {
+        var ledgers = new InMemoryLedgerStore();
+        ledgers.Add(Household, history);
+
+        return new ListChanges(ledgers).ExecuteAsync(Household, CancellationToken.None);
+    }
+
     protected Task<PutAwayList> ListPutAwayAsync() => new ListPutAway(_ledgers).ExecuteAsync(Household, CancellationToken.None);
 
     protected Task<IReadOnlyList<AccountSummary>> ListAccountsAsync() =>

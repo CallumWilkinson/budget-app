@@ -16,5 +16,8 @@ public static class ReportEndpoints
 
         api.MapGet("/history/{day}", (DateOnly day, ClaimsPrincipal user, LookBack query, CancellationToken cancellationToken) =>
             query.ExecuteAsync(user.HouseholdId(), day, cancellationToken));
+
+        api.MapGet("/changes", (ClaimsPrincipal user, ListChanges query, CancellationToken cancellationToken) =>
+            query.ExecuteAsync(user.HouseholdId(), cancellationToken));
     }
 }
