@@ -3,9 +3,11 @@ import { BillsDue } from './BillsDue';
 import { send, type Account, type Budget, type Envelope } from './api';
 import { monthName, thisMonth } from './dates';
 import { Field } from './Field';
+import { groupNames } from './groups';
 import { Load } from './Load';
 import { formatMoney } from './money';
 import { MonthHeading } from './MonthHeading';
+import { UsualEnvelopes } from './UsualEnvelopes';
 
 export function BudgetPage({ month }: { month: string }) {
   return (
@@ -22,8 +24,8 @@ export function BudgetPage({ month }: { month: string }) {
                 Add an account
               </a>
               <p>
-                Only looking around? Fill this budget with example money. For
-                your own budget later, sign up with another email.
+                Only looking around? Fill this budget with example money. You
+                can clear it later and start your own.
               </p>
               <ActionForm
                 button="Try it with example money"
@@ -44,14 +46,31 @@ export function BudgetPage({ month }: { month: string }) {
 function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
   // A goal that an old month missed doesn't need money any more.
   const hasGoals = month >= thisMonth() && budget.neededForGoals > 0;
+  const overspent = budget.envelopes.reduce(
+    (total, { left }) => total - Math.min(left, 0),
+    0,
+  );
 
   return (
     <>
       <ReadyToAssign budget={budget} />
-      {month === thisMonth() && <BillsDue />}
+      {budget.canAssign > 0 && budget.envelopes.length > 1 && (
+        <a className="button" href={`#/share-out/${month}`}>
+          Share it out
+        </a>
+      )}
+      {month === thisMonth() && <BillsDue envelopes={budget.envelopes} />}
+      {month === thisMonth() &&
+        overspent > 0 &&
+        overspent <= budget.canAssign && (
+          <ActionForm
+            button={`Cover ${formatMoney(overspent)} of overspending`}
+            action={() => send(`budget/${month}/cover-overspending`)}
+          />
+        )}
       {hasGoals && (
         <ActionForm
-          button={`Assign ${formatMoney(budget.neededForGoals)} to reach every goal`}
+          button={`Assign ${formatMoney(budget.neededForGoals)} for every goal`}
           action={() => send(`budget/${month}/goals`)}
         />
       )}
@@ -62,10 +81,13 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
         />
       )}
       {budget.envelopes.length === 0 && (
-        <p>
-          An envelope is what some of your money is for, such as groceries or
-          rent. Create your first one.
-        </p>
+        <>
+          <p>
+            An envelope is what some of your money is for, such as groceries or
+            rent.
+          </p>
+          <UsualEnvelopes />
+        </>
       )}
       {groupNames(budget.envelopes).map((group, _, all) => {
         const envelopes = budget.envelopes.filter(
@@ -100,8 +122,22 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           <Field label="Name" name="name" maxLength={100} autoComplete="off" />
         </ActionForm>
       </details>
+      {budget.isExample && (
+        <details>
+          <summary>This is example money</summary>
+          <p>
+            Clear it to start your own budget. That removes everything in this
+            budget, including what you added, for everybody who shares it.
+          </p>
+          <ActionForm
+            button="Clear it and start my own"
+            action={() => send('examples/clear')}
+          />
+        </details>
+      )}
       <div className="more">
-        <a href="#/bills">Regular bills</a>
+        <a href="#/bills">Bills and pay</a>
+        <a href="#/goals">Goals</a>
         <a href={`#/spending/${month}`}>Where the money went</a>
         <a href="#/history">Look back to a date</a>
       </div>
@@ -126,15 +162,6 @@ function ReadyToAssign({ budget }: { budget: Budget }) {
         </small>
       )}
     </section>
-  );
-}
-
-/** Every group in use, by name, with '' last for the envelopes that are in none. */
-function groupNames(envelopes: Envelope[]): string[] {
-  const names = new Set(envelopes.map((each) => each.group));
-
-  return [...names].sort((a, b) =>
-    a && b ? a.localeCompare(b) : b.length - a.length,
   );
 }
 

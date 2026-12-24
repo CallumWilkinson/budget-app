@@ -8,22 +8,29 @@ import { AccountPage } from './AccountPage';
 import { AccountsPage } from './AccountsPage';
 import { ActivityPage } from './ActivityPage';
 import { AddPage } from './AddPage';
+import { AheadPage } from './AheadPage';
 import { get, Problem } from './api';
 import { BillPage } from './BillPage';
 import { BillsPage } from './BillsPage';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
+import { ChangesPage } from './ChangesPage';
 import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
+import { GoalsPage } from './GoalsPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { PasswordPage } from './PasswordPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
+import { PutAwayPage } from './PutAwayPage';
 import { SharePage } from './SharePage';
+import { ShareOutPage } from './ShareOutPage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
+import { SplitPage } from './SplitPage';
+import { YearPage } from './YearPage';
 
 const tabs = [
   { page: 'budget', name: 'Budget' },
@@ -132,17 +139,25 @@ function Page({
     case 'accounts':
       return <AccountsPage onSignedOut={onSignedOut} />;
     case 'account':
-      return <AccountPage id={String(first)} />;
+      return <AccountPage id={String(first)} month={monthOf(second)} />;
     case 'import':
       return <ImportPage accountId={String(first)} />;
     case 'add':
       return <AddPage />;
+    case 'split':
+      return <SplitPage />;
     case 'fix':
       return <FixPage id={String(second)} month={monthOf(first)} />;
     case 'again':
       return <AgainPage id={String(second)} month={monthOf(first)} />;
+    case 'put-away':
+      return <PutAwayPage />;
     case 'bills':
       return <BillsPage />;
+    case 'goals':
+      return <GoalsPage />;
+    case 'ahead':
+      return <AheadPage />;
     case 'bill':
       return <BillPage id={String(first)} due={String(second)} />;
     case 'activity':
@@ -151,12 +166,18 @@ function Page({
       return <FindPage text={textOf(first)} />;
     case 'spending':
       return <SpendingPage month={monthOf(first)} />;
+    case 'year':
+      return <YearPage month={monthOf(first)} />;
+    case 'changes':
+      return <ChangesPage />;
     case 'history':
       return <HistoryPage day={first ?? today()} />;
     case 'password':
       return <PasswordPage />;
     case 'share':
       return <SharePage />;
+    case 'share-out':
+      return <ShareOutPage month={monthOf(first)} />;
     case 'join':
       return (
         <main>

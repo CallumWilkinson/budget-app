@@ -11,6 +11,7 @@ public sealed class Ledger
     public const int LongestName = 100;
     public const int LongestDescription = 200;
     public const int MonthsAhead = 12;
+    public const int LongestGoalInYears = 30;
 
     /// <summary>The largest single amount. It keeps totals far from the point where cents stop fitting in a number.</summary>
     public static readonly Money LargestAmount = Money.FromDollars(1_000_000_000m);
@@ -18,15 +19,23 @@ public sealed class Ledger
     private readonly Dictionary<Guid, Account> _accounts = [];
     private readonly Dictionary<Guid, Envelope> _envelopes = [];
     private readonly Dictionary<Guid, Bill> _bills = [];
+    private readonly List<Bill> _stoppedBills = [];
+    private readonly Dictionary<Guid, Guid?> _splits = [];
     private readonly List<Posting> _postings = [];
     private readonly List<LedgerEvent> _newEvents = [];
+
+    /// <summary>Whether it was filled with a made-up household's money, for looking around.</summary>
+    public bool IsExample { get; private set; }
 
     /// <summary>What happened since the ledger was rebuilt, ready to be saved.</summary>
     public IReadOnlyList<LedgerEvent> NewEvents => _newEvents;
 
     public IEnumerable<Account> Accounts => _accounts.Values.OrderBy(account => account.Name, StringComparer.OrdinalIgnoreCase);
 
-    public IEnumerable<Envelope> Envelopes => _envelopes.Values.OrderBy(envelope => envelope.Name, StringComparer.OrdinalIgnoreCase);
+    public IEnumerable<Envelope> Envelopes => _envelopes.Values.OrderByDescending(envelope => envelope.IsPinned).ThenBy(envelope => envelope.Name, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Bills that somebody stopped, as they were then.</summary>
+    public IReadOnlyList<Bill> StoppedBills => _stoppedBills;
 
     /// <summary>The household's regular bills, with the one due next first.</summary>
     public IEnumerable<Bill> Bills => _bills.Values.OrderBy(bill => bill.Due).ThenBy(bill => bill.Name, StringComparer.OrdinalIgnoreCase);
@@ -63,11 +72,14 @@ public sealed class Ledger
     public Money Spent(Guid envelopeId, DateOnly month) =>
         Money.Zero - Total(During(month).Where(posting => posting.EnvelopeId == envelopeId && posting.EntryId is not null));
 
+    /// <summary>Money in all accounts at the end of a month, less what is owed.</summary>
+    /// <param name="month">Any day in the month.</param>
+    public Money InAccounts(DateOnly month) => Total(UpToEndOf(month).Where(posting => posting.AccountId is not null));
+
     /// <summary>Money in accounts at the end of a month that is in no envelope.</summary>
     /// <param name="month">Any day in the month.</param>
     public Money Unassigned(DateOnly month) =>
-        Total(UpToEndOf(month).Where(posting => posting.AccountId is not null))
-        - Total(UpToEndOf(month).Where(posting => posting.EnvelopeId is not null));
+        InAccounts(month) - Total(UpToEndOf(month).Where(posting => posting.EnvelopeId is not null));
 
     /// <summary>What can still be assigned in a month without using money that a later month already relies on.</summary>
     /// <param name="month">Any day in the month.</param>
@@ -78,6 +90,21 @@ public sealed class Ledger
     /// <param name="month">Any day in the month.</param>
     public Money CanTakeFrom(Guid envelopeId, DateOnly month) =>
         LowestFrom(month, later => EnvelopeBalance(envelopeId, later));
+
+    public void StartExample()
+    {
+        RefuseWhen(_accounts.Count > 0 || _envelopes.Count > 0, "Example money can only go into an empty budget.");
+
+        Record(new ExampleStarted());
+    }
+
+    /// <summary>Empties a budget that started as an example, so that the household can start its own.</summary>
+    public void ClearExample()
+    {
+        RefuseWhen(!IsExample, "Only example money can be cleared.");
+
+        Record(new BudgetCleared());
+    }
 
     public void OpenAccount(Guid id, string name, Money openingBalance, DateOnly openedOn, DateOnly today)
     {
@@ -102,6 +129,14 @@ public sealed class Ledger
         Record(new AccountClosed(id));
     }
 
+    public void ReopenAccount(Guid id)
+    {
+        RefuseWhen(!_accounts.TryGetValue(id, out var account) || !account.IsClosed, "That account doesn't exist or is open.");
+        NewAccountName(id, account!.Name);
+
+        Record(new AccountReopened(id));
+    }
+
     public void CreateEnvelope(Guid id, string name) => Record(new EnvelopeCreated(id, NewEnvelopeName(id, name)));
 
     public void RenameEnvelope(Guid id, string name)
@@ -111,16 +146,22 @@ public sealed class Ledger
         Record(new EnvelopeRenamed(envelope.Id, NewEnvelopeName(id, name)));
     }
 
-    /// <summary>Sets what the household wants to put in an envelope every month.</summary>
+    /// <summary>Sets what the household wants to put in an envelope every month, or to have in it by the end of some month.</summary>
     /// <param name="id">The envelope.</param>
     /// <param name="goal">The amount, or $0 for no goal.</param>
-    public void SetGoal(Guid id, Money goal)
+    /// <param name="by">Any day in the month to have it by the end of, or nothing to put it in every month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void SetGoal(Guid id, Money goal, DateOnly? by, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
         RefuseWhen(goal.IsNegative, "A goal can't be less than $0.");
         RefuseWhen(goal.Cents > LargestAmount.Cents, "That amount is too large.");
 
-        Record(new EnvelopeGoalSet(envelope.Id, goal));
+        var byMonth = by is { } day ? FirstDayOf(day) : (DateOnly?)null;
+        RefuseWhen(byMonth < FirstDayOf(today), "A goal can't be for a month that has passed.");
+        RefuseWhen(byMonth > today.AddYears(LongestGoalInYears), $"A goal can be up to {LongestGoalInYears} years ahead.");
+
+        Record(new EnvelopeGoalSet(envelope.Id, goal, byMonth));
     }
 
     /// <summary>Puts an envelope in a group with others, such as "Home".</summary>
@@ -137,6 +178,25 @@ public sealed class Ledger
         Record(new EnvelopeGrouped(envelope.Id, sameGroup ?? trimmed));
     }
 
+    public void NoteEnvelope(Guid id, string note)
+    {
+        var envelope = ActiveEnvelopeWith(id);
+        var trimmed = note.Trim();
+        CheckText("note", trimmed, LongestDescription);
+
+        Record(new EnvelopeNoted(envelope.Id, trimmed));
+    }
+
+    public void PinEnvelope(Guid id, bool isPinned)
+    {
+        var envelope = ActiveEnvelopeWith(id);
+
+        if (envelope.IsPinned != isPinned)
+        {
+            Record(new EnvelopePinned(envelope.Id, isPinned));
+        }
+    }
+
     public void ArchiveEnvelope(Guid id, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
@@ -147,6 +207,14 @@ public sealed class Ledger
         Record(new EnvelopeArchived(id));
     }
 
+    public void RestoreEnvelope(Guid id)
+    {
+        RefuseWhen(!_envelopes.TryGetValue(id, out var envelope) || !envelope.IsArchived, "That envelope doesn't exist or isn't archived.");
+        NewEnvelopeName(id, envelope!.Name);
+
+        Record(new EnvelopeRestored(id));
+    }
+
     public void RecordIncome(Guid entryId, Guid accountId, Money amount, DateOnly date, string description, DateOnly today)
     {
         CheckEntry(entryId, amount, date, today, accountId);
@@ -154,12 +222,21 @@ public sealed class Ledger
         Record(new IncomeRecorded(entryId, accountId, amount, date, Description(description)));
     }
 
-    public void RecordSpending(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today)
+    /// <summary>Records money that left an account and an envelope.</summary>
+    /// <param name="entryId">Identifies the entry.</param>
+    /// <param name="accountId">The account it was paid from.</param>
+    /// <param name="envelopeId">The envelope it was paid from.</param>
+    /// <param name="amount">What it cost.</param>
+    /// <param name="date">When the money moved.</param>
+    /// <param name="description">What the household wrote about it.</param>
+    /// <param name="today">Today's date for the household.</param>
+    /// <param name="splitId">The same for every part of one purchase that is split between envelopes.</param>
+    public void RecordSpending(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today, Guid? splitId = null)
     {
         CheckEntry(entryId, amount, date, today, accountId);
         ActiveEnvelopeWith(envelopeId);
 
-        Record(new SpendingRecorded(entryId, accountId, envelopeId, amount, date, Description(description)));
+        Record(new SpendingRecorded(entryId, accountId, envelopeId, amount, date, Description(description), splitId));
     }
 
     public void RecordRefund(Guid entryId, Guid accountId, Guid envelopeId, Money amount, DateOnly date, string description, DateOnly today)
@@ -194,6 +271,10 @@ public sealed class Ledger
         Record(new BalanceCorrected(entryId, accountId, change, today));
     }
 
+    /// <summary>The split purchase that an entry is or was part of, if any.</summary>
+    /// <param name="entryId">The entry, which may be undone.</param>
+    public Guid? SplitOf(Guid entryId) => _splits.GetValueOrDefault(entryId);
+
     /// <summary>Takes back an income, spending, refund, transfer or correction that was a mistake.</summary>
     /// <param name="entryId">The entry to take back.</param>
     public void UndoEntry(Guid entryId)
@@ -218,6 +299,17 @@ public sealed class Ledger
         Record(new MoneyAssigned(envelopeId, FirstDayOf(month), amount));
     }
 
+    /// <summary>Puts money in several envelopes, or in none when one of them is refused.</summary>
+    /// <param name="amounts">How much to put in each.</param>
+    /// <param name="month">Any day in the month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void AssignMany(IReadOnlyList<(Guid EnvelopeId, Money Amount)> amounts, DateOnly month, DateOnly today)
+    {
+        RefuseWhen(amounts.DistinctBy(each => each.EnvelopeId).Count() < amounts.Count, "Give each envelope one amount.");
+
+        AssignEach(amounts, month, today);
+    }
+
     /// <summary>What each envelope got last month, for those that haven't got anything yet this month.</summary>
     /// <param name="month">Any day in this month.</param>
     public IReadOnlyList<(Guid EnvelopeId, Money Amount)> SameAsLastMonth(DateOnly month) =>
@@ -240,14 +332,51 @@ public sealed class Ledger
     public IReadOnlyList<(Guid EnvelopeId, Money Amount)> NeededForGoals(DateOnly month) =>
         Envelopes
             .Where(envelope => !envelope.IsArchived && envelope.Goal != Money.Zero)
-            .Select(envelope => (envelope.Id, Amount: envelope.Goal - Assigned(envelope.Id, month)))
+            .Select(envelope => (envelope.Id, Amount: NeededForGoal(envelope, month)))
             .Where(needed => needed.Amount.Cents > 0)
             .ToList();
+
+    private Money NeededForGoal(Envelope envelope, DateOnly month)
+    {
+        var assigned = Assigned(envelope.Id, month);
+
+        if (envelope.GoalBy is not { } by)
+        {
+            return envelope.Goal - assigned;
+        }
+
+        var monthsLeft = ((by.Year - month.Year) * 12) + by.Month - month.Month + 1;
+        var missing = envelope.Goal - EnvelopeBalance(envelope.Id, FirstDayOf(month).AddMonths(-1));
+
+        // Once that month has passed, or it has enough, there is nothing to ask for.
+        if (monthsLeft < 1 || missing.Cents <= assigned.Cents)
+        {
+            return Money.Zero;
+        }
+
+        // An equal share for every month that is left, rounded up so that the last month never needs more.
+        // More than enough at the start isn't shared, because all of it makes up for money taken out this month.
+        return new Money(Math.Min(missing.Cents, (missing.Cents + monthsLeft - 1) / monthsLeft)) - assigned;
+    }
 
     public void AssignToGoals(DateOnly month, DateOnly today)
     {
         var amounts = NeededForGoals(month);
-        RefuseWhen(amounts.Count == 0, "Every goal is already reached.");
+        RefuseWhen(amounts.Count == 0, "No goal needs more money this month.");
+
+        AssignEach(amounts, month, today);
+    }
+
+    /// <summary>Puts enough in every overspent envelope to bring it back to $0.</summary>
+    /// <param name="month">Any day in the month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void CoverOverspending(DateOnly month, DateOnly today)
+    {
+        var amounts = Envelopes
+            .Select(envelope => (envelope.Id, Amount: Money.Zero - EnvelopeBalance(envelope.Id, month)))
+            .Where(overspent => overspent.Amount.Cents > 0)
+            .ToList();
+        RefuseWhen(amounts.Count == 0, "Nothing is overspent.");
 
         AssignEach(amounts, month, today);
     }
@@ -270,42 +399,71 @@ public sealed class Ledger
         Record(new MoneyMoved(fromEnvelopeId, toEnvelopeId, FirstDayOf(month), amount));
     }
 
-    public void AddBill(Guid id, string name, Guid accountId, Guid envelopeId, Money amount, DateOnly firstDue, BillFrequency every, DateOnly today)
+    public void AddBill(Bill bill, DateOnly today)
     {
-        CheckAmount(amount);
-        OpenAccountWith(accountId);
-        ActiveEnvelopeWith(envelopeId);
-        RefuseWhen(firstDue < today.AddYears(-1) || firstDue > today.AddYears(1), "The date must be within a year from today.");
-        RefuseWhen(!Enum.IsDefined(every), "Choose how often the bill comes.");
+        CheckDueSoon(bill.FirstDue, today);
+        var name = CheckBill(bill);
 
-        Record(new BillAdded(id, NewName(name, _bills.Values.Select(bill => bill.Name)), accountId, envelopeId, amount, firstDue, every));
+        Record(new BillAdded(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, bill.ToAccountId));
     }
 
-    /// <summary>Records the spending for a bill and moves the bill on to its next date. The next one is expected to cost the same.</summary>
-    /// <param name="entryId">Identifies the spending.</param>
+    /// <summary>Changes a bill from its next date on. Its earlier payments stay as they are.</summary>
+    /// <param name="bill">What the bill should be, first due on its next date.</param>
+    /// <param name="due">The date that was due, so that somebody who just paid it isn't asked to pay it again.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void ChangeBill(Bill bill, DateOnly due, DateOnly today)
+    {
+        BillDue(bill.Id, due);
+
+        if (bill.FirstDue != due)
+        {
+            CheckDueSoon(bill.FirstDue, today);
+        }
+
+        var name = CheckBill(bill);
+
+        Record(new BillChanged(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, bill.ToAccountId));
+    }
+
+    /// <summary>Records the spending for a bill, or the income or transfer that it is instead, and moves the bill on to its next date. The next one is expected to be the same.</summary>
+    /// <param name="entryId">Identifies the new entry.</param>
     /// <param name="id">The bill.</param>
     /// <param name="due">The date that was due, so that two people can't pay the same one twice.</param>
-    /// <param name="amount">What it cost this time.</param>
+    /// <param name="amount">How much it was this time.</param>
     /// <param name="paidOn">When it was paid.</param>
     /// <param name="today">Today's date for the household.</param>
     public void PayBill(Guid entryId, Guid id, DateOnly due, Money amount, DateOnly paidOn, DateOnly today)
     {
-        var bill = BillDue(id, due, today);
+        var bill = BillDue(id, due);
+        CheckNotTooEarly(due, today);
 
-        RecordSpending(entryId, bill.AccountId, bill.EnvelopeId, amount, paidOn, bill.Name, today);
+        if (bill.EnvelopeId is { } envelopeId)
+        {
+            RecordSpending(entryId, bill.AccountId, envelopeId, amount, paidOn, bill.Name, today);
+        }
+        else if (bill.ToAccountId is { } toAccountId)
+        {
+            RecordTransfer(entryId, bill.AccountId, toAccountId, amount, paidOn, bill.Name, today);
+        }
+        else
+        {
+            RecordIncome(entryId, bill.AccountId, amount, paidOn, bill.Name, today);
+        }
+
         Record(new BillPaid(id, entryId, amount));
     }
 
     public void SkipBill(Guid id, DateOnly due, DateOnly today)
     {
-        BillDue(id, due, today);
+        BillDue(id, due);
+        CheckNotTooEarly(due, today);
 
         Record(new BillSkipped(id));
     }
 
     public void StopBill(Guid id)
     {
-        RefuseWhen(!_bills.ContainsKey(id), "That bill was already stopped.");
+        RefuseWhen(!_bills.ContainsKey(id), "That one was already stopped.");
 
         Record(new BillStopped(id));
     }
@@ -331,6 +489,12 @@ public sealed class Ledger
 
     private static void CheckBalance(Money balance) =>
         RefuseWhen(balance.Cents > LargestAmount.Cents || balance.Cents < -LargestAmount.Cents, "That amount is too large.");
+
+    private static void CheckDueSoon(DateOnly due, DateOnly today) =>
+        RefuseWhen(due < today.AddYears(-1) || due > today.AddYears(1), "The date must be within a year from today.");
+
+    private static void CheckNotTooEarly(DateOnly due, DateOnly today) =>
+        RefuseWhen(due > today.AddYears(1), "That one isn't due for more than a year.");
 
     private static void CheckText(string what, string text, int longest)
     {
@@ -378,13 +542,36 @@ public sealed class Ledger
             ? envelope
             : throw new RefusedException("That envelope doesn't exist or is archived.");
 
-    private Bill BillDue(Guid id, DateOnly due, DateOnly today)
+    private Bill BillDue(Guid id, DateOnly due)
     {
-        var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That bill was already stopped.");
-        RefuseWhen(bill.Due != due, "That bill was already paid or skipped.");
-        RefuseWhen(due > today.AddYears(1), "That bill isn't due for more than a year.");
+        var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That one was already stopped.");
+        RefuseWhen(bill.Due != due, "That one was already recorded, skipped or changed.");
 
         return bill;
+    }
+
+    /// <summary>Refuses a bill that can't be kept, and tidies its name.</summary>
+    /// <param name="bill">The new or changed bill.</param>
+    private string CheckBill(Bill bill)
+    {
+        CheckAmount(bill.Amount);
+        OpenAccountWith(bill.AccountId);
+
+        if (bill.EnvelopeId is { } envelopeId)
+        {
+            ActiveEnvelopeWith(envelopeId);
+            RefuseWhen(bill.ToAccountId is not null, "A transfer between your accounts doesn't use an envelope.");
+        }
+
+        if (bill.ToAccountId is { } toAccountId)
+        {
+            OpenAccountWith(toAccountId);
+            RefuseWhen(toAccountId == bill.AccountId, "Choose two different accounts.");
+        }
+
+        RefuseWhen(!Enum.IsDefined(bill.Every), "Choose how often the bill comes.");
+
+        return NewName(bill.Name, _bills.Values.Where(other => other.Id != bill.Id).Select(other => other.Name));
     }
 
     private void AssignEach(IEnumerable<(Guid EnvelopeId, Money Amount)> amounts, DateOnly month, DateOnly today)
@@ -446,6 +633,17 @@ public sealed class Ledger
     {
         switch (happened)
         {
+            case ExampleStarted:
+                IsExample = true;
+                break;
+            case BudgetCleared:
+                IsExample = false;
+                _accounts.Clear();
+                _envelopes.Clear();
+                _bills.Clear();
+                _stoppedBills.Clear();
+                _postings.Clear();
+                break;
             case AccountOpened e:
                 _accounts.Add(e.AccountId, new Account(e.AccountId, e.Name, e.OpenedOn));
                 PostToAccount(null, e.AccountId, e.OpenedOn, e.OpeningBalance);
@@ -456,12 +654,16 @@ public sealed class Ledger
             case AccountClosed e:
                 _accounts[e.AccountId] = _accounts[e.AccountId] with { IsClosed = true };
                 break;
+            case AccountReopened e:
+                _accounts[e.AccountId] = _accounts[e.AccountId] with { IsClosed = false };
+                break;
             case IncomeRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
                 break;
             case SpendingRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, Money.Zero - e.Amount);
                 PostToEnvelope(e.EntryId, e.EnvelopeId, e.Date, Money.Zero - e.Amount);
+                _splits[e.EntryId] = e.SplitId;
                 break;
             case RefundRecorded e:
                 PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
@@ -476,16 +678,6 @@ public sealed class Ledger
                 break;
             case EntryUndone e:
                 _postings.RemoveAll(posting => posting.EntryId == e.EntryId);
-                break;
-            case MoneyAssigned e:
-                PostToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);
-                break;
-            case MoneyTakenBack e:
-                PostToEnvelope(null, e.EnvelopeId, e.Month, Money.Zero - e.Amount);
-                break;
-            case MoneyMoved e:
-                PostToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
-                PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
                 break;
             default:
                 ApplyToEnvelopes(happened);
@@ -504,13 +696,32 @@ public sealed class Ledger
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Name = e.Name };
                 break;
             case EnvelopeGoalSet e:
-                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal };
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal, GoalBy = e.GoalBy };
+                break;
+            case EnvelopeNoted e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Note = e.Note };
+                break;
+            case EnvelopePinned e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsPinned = e.IsPinned };
                 break;
             case EnvelopeGrouped e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Group = e.Group };
                 break;
             case EnvelopeArchived e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = true };
+                break;
+            case EnvelopeRestored e:
+                _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = false };
+                break;
+            case MoneyAssigned e:
+                PostToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);
+                break;
+            case MoneyTakenBack e:
+                PostToEnvelope(null, e.EnvelopeId, e.Month, Money.Zero - e.Amount);
+                break;
+            case MoneyMoved e:
+                PostToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
+                PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
                 break;
             default:
                 ApplyToBills(happened);
@@ -523,7 +734,15 @@ public sealed class Ledger
         switch (happened)
         {
             case BillAdded e:
-                _bills.Add(e.BillId, new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every));
+                _bills.Add(e.BillId, new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every, ToAccountId: e.ToAccountId));
+                break;
+            case BillChanged e:
+                var before = _bills[e.BillId];
+                var after = new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every, ToAccountId: e.ToAccountId);
+                // With the same dates it keeps counting from the first one, so that a bill for the 31st stays one after February.
+                _bills[e.BillId] = before.Due == after.Due && before.Every == after.Every
+                    ? after with { FirstDue = before.FirstDue, Settled = before.Settled }
+                    : after;
                 break;
             case BillPaid e:
                 _bills[e.BillId] = _bills[e.BillId] with { Amount = e.Amount, Settled = _bills[e.BillId].Settled + 1 };
@@ -532,6 +751,7 @@ public sealed class Ledger
                 _bills[e.BillId] = _bills[e.BillId] with { Settled = _bills[e.BillId].Settled + 1 };
                 break;
             case BillStopped e:
+                _stoppedBills.Add(_bills[e.BillId]);
                 _bills.Remove(e.BillId);
                 break;
             default:

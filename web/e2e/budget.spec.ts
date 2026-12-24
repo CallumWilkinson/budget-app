@@ -43,7 +43,7 @@ test('Given two envelopes, When money is moved from one to the other, Then both 
 
   // Then
   await expect(page.getByRole('main')).toContainText(
-    '$650.00ready to assignGroceries$280.00$0.00 spent of $280.00Holiday$70.00',
+    '$650.00ready to assignShare it outGroceries$280.00$0.00 spent of $280.00Holiday$70.00',
   );
 });
 
@@ -130,7 +130,7 @@ test('Given an account opened today, When looking back to a typed earlier day, T
   await page.getByRole('link', { name: 'Look back to a date' }).click();
 
   // When
-  await page.getByLabel('Day').pressSequentially('10042025');
+  await page.getByLabel('Day', { exact: true }).pressSequentially('10042025');
   await page.getByRole('button', { name: 'Show' }).click();
 
   // Then

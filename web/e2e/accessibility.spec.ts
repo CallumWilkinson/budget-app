@@ -38,6 +38,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('button', { name: 'Close account' }).waitFor();
     await check('Account');
+    await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await page.getByText('New account').click();
+    await page.getByLabel('This account').selectOption('yes');
+    await openAccount(page, 'Card', '900.00');
+    await page.getByRole('link', { name: /^Card/ }).click();
+    await page.getByLabel('Paid each month').fill('100');
+    await page.getByLabel('Interest a year').fill('19.9');
+    await check('Card');
+    await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('link', { name: 'Import from your bank' }).click();
     await page.getByLabel('CSV file').setInputFiles({
       name: 'bank.csv',
@@ -48,6 +58,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Read the file' }).click();
     await page.getByRole('button', { name: 'Import', exact: true }).waitFor();
     await check('Import');
+    await page.getByRole('link', { name: 'Budget', exact: true }).click();
+    await page.getByText('Start with the usual ones').waitFor();
+    await check('Budget with no envelopes');
     await createEnvelope(page, 'Groceries', '20.00');
     await check('Envelope');
     await spend(page, 'Groceries', '45.50', 'Fruit and veg');
@@ -67,16 +80,27 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByText('Overspent').waitFor();
     await check('Budget');
-    await page.getByRole('link', { name: 'Regular bills' }).click();
+    await page.goto('/#/share-out');
+    await page.getByLabel(/^Groceries/).waitFor();
+    await check('Share out money');
+    await page.getByRole('link', { name: /^‹/ }).click();
+    await page.getByRole('link', { name: 'Goals' }).click();
+    await check('Goals');
+    await page.getByRole('link', { name: '‹ Budget' }).click();
+    await page.getByRole('link', { name: 'Bills and pay' }).click();
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Amount, or your best guess').fill('500');
     await page.getByLabel('Paid from envelope').selectOption('Groceries');
     await page.getByLabel('Paid from account').selectOption('Everyday');
     await page.getByLabel('Next due').fill(yesterday);
     await check('New bill');
-    await page.getByRole('button', { name: 'Add bill' }).click();
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByText('Was due').waitFor();
     await check('Bills');
+    await page.getByRole('link', { name: 'See the next two months' }).click();
+    await page.getByText(/^The lowest it gets/).waitFor();
+    await check('Coming up');
+    await page.getByRole('link', { name: '‹ Bills and pay' }).click();
     await page.getByRole('link', { name: /^Rent/ }).click();
     await page.getByText('Skip or stop').click();
     await check('Bill');
@@ -84,10 +108,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'Where the money went' }).click();
     await page.getByRole('heading', { name: 'Spent each month' }).waitFor();
     await check('Spending');
+    await page.getByRole('link', { name: 'See a whole year' }).click();
+    await page.getByText('Last financial year').waitFor();
+    await check('Year');
     await page.getByRole('link', { name: 'Budget', exact: true }).click();
     await page.getByRole('link', { name: 'Look back to a date' }).click();
     await page.getByText('Unassigned money').waitFor();
     await check('Look back');
+    await page.getByRole('link', { name: /^See everything/ }).click();
+    await page.getByText('Added the bill Rent').waitFor();
+    await check('What changed');
 
     // Then
     expect(problems).toEqual([]);

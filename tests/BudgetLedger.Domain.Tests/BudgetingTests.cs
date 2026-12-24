@@ -33,6 +33,45 @@ public sealed class BudgetingTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_100Dollars_When_ItIsSharedBetweenTwoEnvelopes_Then_EachHoldsItsPart()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries), Created(Fun)]);
+
+        // When
+        ledger.AssignMany([(Groceries, Dollars(60m)), (Fun, Dollars(40m))], February, Today);
+
+        // Then
+        (ledger.EnvelopeBalance(Groceries, February), ledger.EnvelopeBalance(Fun, February)).Should().Be((Dollars(60m), Dollars(40m)));
+    }
+
+    [Fact]
+    public void Given_100Dollars_When_MoreIsSharedOut_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries), Created(Fun)]);
+
+        // When
+        var share = () => ledger.AssignMany([(Groceries, Dollars(60m)), (Fun, Dollars(40.01m))], February, Today);
+
+        // Then
+        share.Should().Throw<RefusedException>().WithMessage("You don't have that much unassigned money.");
+    }
+
+    [Fact]
+    public void Given_100Dollars_When_OneEnvelopeIsNamedTwice_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 100m), Created(Groceries)]);
+
+        // When
+        var share = () => ledger.AssignMany([(Groceries, Dollars(1m)), (Groceries, Dollars(1m))], February, Today);
+
+        // Then
+        share.Should().Throw<RefusedException>().WithMessage("Give each envelope one amount.");
+    }
+
+    [Fact]
     public void Given_ADayInTheMiddleOfAMonth_When_MoneyIsAssigned_Then_ItCountsFromTheFirstOfThatMonth()
     {
         // Given

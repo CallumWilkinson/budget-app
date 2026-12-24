@@ -6,6 +6,7 @@ using BudgetLedger.Application.Entries;
 using BudgetLedger.Application.Envelopes;
 using BudgetLedger.Application.Examples;
 using BudgetLedger.Application.LookingBack;
+using BudgetLedger.Application.PutAway;
 using BudgetLedger.Application.Reports;
 using BudgetLedger.Domain;
 using BudgetLedger.Domain.Events;
@@ -56,7 +57,46 @@ public abstract class ApplicationTestBase
 
     protected Task<Guid> CreateEnvelopeAsync(string name) => Envelopes.CreateAsync(Household, name, CancellationToken.None);
 
-    protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers).ExecuteAsync(Household, CancellationToken.None);
+    protected Task<IReadOnlyList<AccountAhead>> LookAheadAsync() => new LookAhead(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
+
+    protected Task<IReadOnlyList<RegularPayment>> FindRegularPaymentsAsync(params Entry[] entries) =>
+        new FindRegularPayments(new InMemoryEntryReader([.. entries.OrderByDescending(entry => entry.Date)]), _ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
+
+    protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
+
+    /// <summary>The lines of the calendar file, made at the start of 1 March 2026 in Melbourne.</summary>
+    protected async Task<string[]> GetCalendarAsync() =>
+        (await new BillCalendar(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None)).Split("\r\n");
+
+    /// <summary>Tries something, and says why it was refused, or null when it wasn't.</summary>
+    /// <param name="action">What to try.</param>
+    protected static async Task<string?> AttemptAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+
+            return null;
+        }
+        catch (RefusedException refused)
+        {
+            return refused.Message;
+        }
+    }
+
+    /// <summary>
+    /// Lists the changes of a household to which only these things happened, one a minute since 1970.
+    /// </summary>
+    /// <param name="history">What happened, oldest first.</param>
+    protected static Task<IReadOnlyList<Change>> ListChangesAsync(IReadOnlyList<LedgerEvent> history)
+    {
+        var ledgers = new InMemoryLedgerStore();
+        ledgers.Add(Household, history);
+
+        return new ListChanges(ledgers).ExecuteAsync(Household, CancellationToken.None);
+    }
+
+    protected Task<PutAwayList> ListPutAwayAsync() => new ListPutAway(_ledgers).ExecuteAsync(Household, CancellationToken.None);
 
     protected Task<IReadOnlyList<AccountSummary>> ListAccountsAsync() =>
         new ListAccounts(_ledgers).ExecuteAsync(Household, CancellationToken.None);
@@ -78,14 +118,19 @@ public abstract class ApplicationTestBase
     protected Task<SpendingReport> GetSpendingReportAsync(DateOnly month, params Entry[] entries) =>
         new GetSpendingReport(new InMemoryEntryReader(entries), _ledgers).ExecuteAsync(Household, month, CancellationToken.None);
 
-    protected Task<IReadOnlyList<MonthSpending>> GetEnvelopeSpendingAsync(Guid envelopeId, DateOnly month) =>
+    protected Task<YearReport> GetYearReportAsync(DateOnly lastMonth, params Entry[] entries) =>
+        new GetSpendingReport(new InMemoryEntryReader(entries), _ledgers).ForYearAsync(Household, lastMonth, CancellationToken.None);
+
+    protected Task<IReadOnlyList<MonthTotal>> GetEnvelopeSpendingAsync(Guid envelopeId, DateOnly month) =>
         new GetSpendingReport(new InMemoryEntryReader(), _ledgers).ForEnvelopeAsync(Household, envelopeId, month, CancellationToken.None);
 
     protected Task<IReadOnlyList<ImportPreviewRow>> PreviewImportAsync(Guid accountId, string csv, params Entry[] entries) =>
         new PreviewImport(new InMemoryEntryReader(entries), _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: false, CancellationToken.None);
 
     protected Task AddExamplesAsync(DateOnly? today = null) =>
-        new ExampleCommand(_ledgers, today is { } day ? new FixedClock(new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)) : Clock).ExecuteAsync(Household, CancellationToken.None);
+        new ExampleCommands(_ledgers, today is { } day ? new FixedClock(new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)) : Clock).AddAsync(Household, CancellationToken.None);
+
+    protected Task ClearExamplesAsync() => new ExampleCommands(_ledgers, Clock).ClearAsync(Household, CancellationToken.None);
 
     protected Task ImportAsync(Guid accountId, params ImportRow[] rows) =>
         new ImportCommand(_ledgers, Clock).ExecuteAsync(Household, accountId, rows, CancellationToken.None);

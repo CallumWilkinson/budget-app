@@ -24,12 +24,35 @@ public sealed class ReportTests : ApplicationTestBase
 
         // Then
         report.Months.Should().Equal(
-            new MonthSpending(new DateOnly(2025, 9, 1), Money.Zero),
-            new MonthSpending(new DateOnly(2025, 10, 1), Money.Zero),
-            new MonthSpending(new DateOnly(2025, 11, 1), Money.Zero),
-            new MonthSpending(new DateOnly(2025, 12, 1), Money.Zero),
-            new MonthSpending(OpeningDay, Money.FromDollars(30m)),
-            new MonthSpending(February, Money.FromDollars(21m)));
+            new MonthTotal(new DateOnly(2025, 9, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 10, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 11, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 12, 1), Money.Zero),
+            new MonthTotal(OpeningDay, Money.FromDollars(30m)),
+            new MonthTotal(February, Money.FromDollars(21m)));
+    }
+
+    [Fact]
+    public async Task Given_ASavingsAccountAndACreditCard_When_Reported_Then_EachMonthEndsWithTheirTotal()
+    {
+        // Given
+        var savings = await OpenAccountAsync("Savings", 100m);
+        await OpenAccountAsync("Card", -30m);
+        var food = await CreateEnvelopeAsync("Food");
+        await SpendAsync(savings, food, 20m, February);
+        await SpendAsync(savings, food, 5m, FirstOfMarch);
+
+        // When
+        var report = await GetSpendingReportAsync(FirstOfMarch);
+
+        // Then
+        report.Balances.Should().Equal(
+            new MonthTotal(new DateOnly(2025, 10, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 11, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 12, 1), Money.Zero),
+            new MonthTotal(OpeningDay, Money.FromDollars(70m)),
+            new MonthTotal(February, Money.FromDollars(50m)),
+            new MonthTotal(FirstOfMarch, Money.FromDollars(45m)));
     }
 
     [Fact]
@@ -71,12 +94,12 @@ public sealed class ReportTests : ApplicationTestBase
 
         // Then
         months.Should().Equal(
-            new MonthSpending(new DateOnly(2025, 9, 1), Money.Zero),
-            new MonthSpending(new DateOnly(2025, 10, 1), Money.Zero),
-            new MonthSpending(new DateOnly(2025, 11, 1), Money.Zero),
-            new MonthSpending(new DateOnly(2025, 12, 1), Money.Zero),
-            new MonthSpending(OpeningDay, Money.FromDollars(30m)),
-            new MonthSpending(February, Money.FromDollars(20m)));
+            new MonthTotal(new DateOnly(2025, 9, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 10, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 11, 1), Money.Zero),
+            new MonthTotal(new DateOnly(2025, 12, 1), Money.Zero),
+            new MonthTotal(OpeningDay, Money.FromDollars(30m)),
+            new MonthTotal(February, Money.FromDollars(20m)));
     }
 
     [Fact]
@@ -98,6 +121,49 @@ public sealed class ReportTests : ApplicationTestBase
 
         // Then
         (report.Income, report.Spent).Should().Be((Money.FromDollars(105m), Money.FromDollars(10m)));
+    }
+
+    [Fact]
+    public async Task Given_TwoYearsOfSpending_When_AYearIsReported_Then_EachEnvelopeComparesItWithTheYearBefore()
+    {
+        // Given
+        var account = await Accounts.OpenAsync(Household, "Everyday", Money.FromDollars(500m), new DateOnly(2024, 1, 1), CancellationToken.None);
+        var food = await CreateEnvelopeAsync("Food");
+        var fun = await CreateEnvelopeAsync("Fun");
+        await SpendAsync(account, food, 1m, new DateOnly(2024, 2, 29));
+        await SpendAsync(account, food, 2m, new DateOnly(2024, 3, 1));
+        await SpendAsync(account, food, 4m, new DateOnly(2025, 2, 28));
+        await SpendAsync(account, food, 8m, new DateOnly(2025, 3, 1));
+        await SpendAsync(account, fun, 16m, new DateOnly(2026, 2, 28));
+        await SpendAsync(account, food, 32m, FirstOfMarch);
+
+        // When
+        var report = await GetYearReportAsync(February);
+
+        // Then
+        report.Envelopes.Should().Equal(
+            new EnvelopeSpending(fun, "Fun", Money.FromDollars(16m), Money.Zero),
+            new EnvelopeSpending(food, "Food", Money.FromDollars(8m), Money.FromDollars(6m)));
+    }
+
+    [Fact]
+    public async Task Given_PayInAndAroundAYear_When_ItIsReported_Then_OnlyThatYearsPayAndSpendingCount()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 500m);
+        var food = await CreateEnvelopeAsync("Food");
+        await SpendAsync(account, food, 10m, OpeningDay);
+        await SpendAsync(account, food, 5m, February);
+        var first = NewEntry(account, EntryKind.Income, 1_00, new DateOnly(2025, 3, 1));
+        var last = NewEntry(account, EntryKind.Income, 2_00, new DateOnly(2026, 2, 28));
+        var tooEarly = NewEntry(account, EntryKind.Income, 4_00, new DateOnly(2025, 2, 28));
+        var tooLate = NewEntry(account, EntryKind.Income, 8_00, FirstOfMarch);
+
+        // When
+        var report = await GetYearReportAsync(February, first, last, tooEarly, tooLate);
+
+        // Then
+        (report.Income, report.Spent).Should().Be((Money.FromDollars(3m), Money.FromDollars(15m)));
     }
 
     [Theory]

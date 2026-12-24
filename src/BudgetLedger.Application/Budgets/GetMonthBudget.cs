@@ -22,7 +22,7 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
 
         var sameAsLastMonth = Total(ledger.SameAsLastMonth(month).Select(last => last.Amount));
 
-        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes);
+        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes, ledger.IsExample);
     }
 
     private static Money Total(IEnumerable<Money> amounts) => amounts.Aggregate(Money.Zero, (total, amount) => total + amount);
@@ -33,7 +33,7 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
         var spent = ledger.Spent(envelope.Id, month);
         var left = ledger.EnvelopeBalance(envelope.Id, month);
 
-        return new EnvelopeBudget(envelope.Id, envelope.Name, left - assigned + spent, assigned, spent, left, ledger.CanTakeFrom(envelope.Id, month), envelope.IsArchived, envelope.Goal, needs, envelope.Group);
+        return new EnvelopeBudget(envelope.Id, envelope.Name, left - assigned + spent, assigned, spent, left, ledger.CanTakeFrom(envelope.Id, month), envelope.IsArchived, envelope.Goal, envelope.GoalBy, needs, envelope.Group, envelope.Note, envelope.IsPinned);
     }
 
     private static bool HasAnyMoney(EnvelopeBudget envelope) =>

@@ -11,4 +11,5 @@ namespace BudgetLedger.Application.BankImports;
 /// <param name="Description">What the bank wrote about it.</param>
 /// <param name="EnvelopeId">The envelope it was spent from or refunded to.</param>
 /// <param name="OtherAccountId">For a transfer, the account at the other end.</param>
-public sealed record ImportRow(Guid Id, DateOnly Date, Money Amount, string Description, Guid? EnvelopeId = null, Guid? OtherAccountId = null);
+/// <param name="Bill">The bill it paid, which says the envelope itself.</param>
+public sealed record ImportRow(Guid Id, DateOnly Date, Money Amount, string Description, Guid? EnvelopeId = null, Guid? OtherAccountId = null, PaidBill? Bill = null);

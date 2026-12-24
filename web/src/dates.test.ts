@@ -1,4 +1,11 @@
-import { addMonths, dayName, monthName, thisMonth, today } from './dates';
+import {
+  addMonths,
+  dayName,
+  lastDay,
+  monthName,
+  thisMonth,
+  today,
+} from './dates';
 
 describe('dates', () => {
   it('Given morning in Melbourne on the first of a month, When asked for today, Then it is Melbourne’s date', () => {
@@ -21,6 +28,17 @@ describe('dates', () => {
 
     // Then
     expect(months).toEqual(['2027-01', '2026-11']);
+  });
+
+  it('Given February in a leap year, When its last day is asked for, Then it is the 29th', () => {
+    // Given
+    const month = '2028-02';
+
+    // When
+    const day = lastDay(month);
+
+    // Then
+    expect(day).toBe('2028-02-29');
   });
 
   it('Given a month and a day, When named, Then they read naturally', () => {

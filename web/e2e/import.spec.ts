@@ -24,7 +24,7 @@ test('Given a bank’s file from today, When it is imported, Then the spending c
   await page.getByRole('button', { name: 'Read the file' }).click();
   await page.getByRole('combobox').selectOption('Groceries');
   await page.getByRole('button', { name: 'Import' }).click();
-  await page.getByText('ALDI STORES').waitFor();
+  await page.getByText('Find an entry from any month').waitFor();
   await page.getByRole('link', { name: 'Budget', exact: true }).click();
 
   // Then

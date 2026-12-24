@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BudgetLedger.Api.IntegrationTests.Infrastructure;
 
@@ -20,6 +22,13 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Australia/Melbourne").DateTime);
 
     protected static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
+
+    /// <summary>Makes every event look like one from before the app kept who made each change.</summary>
+    protected async Task ForgetWhoMadeEachChangeAsync()
+    {
+        await using var command = _factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("UPDATE mt_events SET user_name = NULL");
+        await command.ExecuteNonQueryAsync();
+    }
 
     protected HttpClient NewBrowser() => _factory.CreateClient();
 
@@ -86,9 +95,21 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         response.EnsureSuccessStatusCode();
     }
 
-    protected static async Task SetGoalAsync(HttpClient browser, Guid envelopeId, long cents)
+    protected static async Task SetGoalAsync(HttpClient browser, Guid envelopeId, long cents, string? by = null)
     {
-        using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/goal", UriKind.Relative), new { goal = cents });
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/goal", UriKind.Relative), new { goal = cents, by });
+        response.EnsureSuccessStatusCode();
+    }
+
+    protected static async Task NoteAsync(HttpClient browser, Guid envelopeId, string text)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/note", UriKind.Relative), new { text });
+        response.EnsureSuccessStatusCode();
+    }
+
+    protected static async Task PinAsync(HttpClient browser, Guid envelopeId)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri($"/api/envelopes/{envelopeId}/pin", UriKind.Relative), new { isPinned = true });
         response.EnsureSuccessStatusCode();
     }
 

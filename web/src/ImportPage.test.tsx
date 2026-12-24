@@ -8,7 +8,39 @@ const aldi = {
   description: 'Aldi',
   status: 'New',
   envelopeId: 'e1',
+  similarOn: null,
+  billId: null,
 };
+const gym = {
+  id: 'b1',
+  name: 'Gym',
+  due: '2026-12-07',
+  accountId: 'a1',
+  envelopeId: 'e1',
+};
+const salary = {
+  ...gym,
+  id: 'b2',
+  name: 'Salary',
+  due: '2026-12-04',
+  envelopeId: null,
+};
+const card = { ...gym, id: 'b3', name: 'Card fee', accountId: 'a2' };
+const save = {
+  ...gym,
+  id: 'b4',
+  name: 'Save',
+  envelopeId: null,
+  toAccountId: 'a2',
+};
+const saveHere = {
+  ...save,
+  id: 'b5',
+  name: 'Top up',
+  accountId: 'a2',
+  toAccountId: 'a1',
+};
+const withBills = { 'GET bills': [gym, salary, card, save, saveHere] };
 const pay = {
   ...aldi,
   id: 'r2',
@@ -38,7 +70,15 @@ async function chooseFile(text = 'csv') {
 }
 
 async function readFile(...found: object[]) {
-  const sent = serve({ ...answers, 'POST accounts/a1/import/preview': found });
+  return readFileWith({}, ...found);
+}
+
+async function readFileWith(others: object, ...found: object[]) {
+  const sent = serve({
+    ...answers,
+    ...others,
+    'POST accounts/a1/import/preview': found,
+  });
   open('import/a1');
   await chooseFile();
   await rows();
@@ -181,6 +221,36 @@ describe('importing a bank’s file', () => {
     ]);
   });
 
+  it('Given a line like an entry from another day, When it is listed, Then it asks whether they are the same', async () => {
+    // Given
+    const late = { ...aldi, similarOn: '2026-12-03' };
+
+    // When
+    await readFile(late);
+
+    // Then
+    expect(
+      screen
+        .getByRole('combobox', { name: /from Thu, 3 Dec/ })
+        .querySelector('option:checked'),
+    ).toHaveTextContent('Is it the same one?');
+  });
+
+  it('Given a line that is the same as an entry, When it is left out, Then only the other lines are imported', async () => {
+    // Given
+    const late = { ...aldi, similarOn: '2026-12-03' };
+    const sent = await readFile(late, pay);
+    choose('Aldi', 'leave-out');
+
+    // When
+    await press('Import');
+
+    // Then
+    expect((await saved(sent)).map((each) => each.body)).toEqual([
+      { rows: [expect.objectContaining({ id: 'r2' })] },
+    ]);
+  });
+
   it('Given money in and money out, When choosing, Then each offers only what makes sense', async () => {
     // Given
     await readFile(aldi, pay);
@@ -240,6 +310,60 @@ describe('importing a bank’s file', () => {
         ],
       },
     });
+  });
+
+  it('Given bills, When lines are listed, Then each offers those of this account that go the same way', async () => {
+    // Given
+    await readFileWith(withBills, aldi, pay);
+
+    // When
+    const groups = [...document.querySelectorAll('optgroup')];
+
+    // Then
+    expect(
+      groups
+        .filter((group) => group.label.endsWith('regularly'))
+        .map((group) => [group.label, group.textContent]),
+    ).toEqual([
+      ['Goes out regularly', 'Gym (bill)Save (regular transfer)'],
+      [
+        'Comes in regularly',
+        'Salary (regular income)Top up (regular transfer)',
+      ],
+    ]);
+  });
+
+  it('Given a line that is probably for a bill, When imported without changes, Then it pays the bill that was due when the file was read', async () => {
+    // Given
+    const sent = await readFileWith(
+      withBills,
+      { ...aldi, billId: 'b1' },
+      { ...pay, billId: 'b2' },
+      { ...aldi, id: 'r3' },
+    );
+
+    // When
+    await press('Import');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      rows: [
+        { id: 'r1', envelopeId: null, bill: { id: 'b1', due: '2026-12-07' } },
+        { id: 'r2', envelopeId: null, bill: { id: 'b2', due: '2026-12-04' } },
+        { id: 'r3', envelopeId: 'e1' },
+      ],
+    });
+  });
+
+  it('Given a bill that was just added, When its line is listed, Then the usual envelope is chosen, not nothing', async () => {
+    // Given
+    const late = { ...aldi, billId: 'b9' };
+
+    // When
+    await readFileWith(withBills, late);
+
+    // Then
+    expect(screen.getByRole('combobox')).toHaveDisplayValue('Groceries');
   });
 
   it('Given an import, When it is saved, Then the activity shows', async () => {

@@ -37,6 +37,55 @@ public sealed class EntryCommandTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_TwoEnvelopes_When_APurchaseIsSplit_Then_EachPaysItsPartOfTheSamePurchase()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var food = await CreateEnvelopeAsync("Food");
+        var home = await CreateEnvelopeAsync("Home");
+
+        // When
+        await Entries.SplitSpendingAsync(Household, account, FirstOfMarch, "Shop", [new(food, new Money(30_00)), new(home, new Money(12_50))], CancellationToken.None);
+
+        // Then
+        SavedEvents.OfType<SpendingRecorded>().Select(part => (part.EnvelopeId, part.Amount, part.Description, IsSplit: part.SplitId is not null)).Should().Equal(
+            (food, new Money(30_00), "Shop", true),
+            (home, new Money(12_50), "Shop", true));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(21)]
+    public async Task Given_AnImpossibleNumberOfParts_When_APurchaseIsSplit_Then_ItIsRefused(int parts)
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var food = await CreateEnvelopeAsync("Food");
+
+        // When
+        var split = () => Entries.SplitSpendingAsync(Household, account, FirstOfMarch, "Shop", Enumerable.Repeat(new SplitPart(food, FiveDollars), parts).ToList(), CancellationToken.None);
+
+        // Then
+        await split.Should().ThrowAsync<RefusedException>().WithMessage("Split it between 2 and 20 envelopes.");
+    }
+
+    [Fact]
+    public async Task Given_APartOfASplitPurchase_When_ItIsFixed_Then_ItStaysPartOfIt()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var food = await CreateEnvelopeAsync("Food");
+        await Entries.SplitSpendingAsync(Household, account, FirstOfMarch, "Shop", [new(food, FiveDollars), new(food, FiveDollars)], CancellationToken.None);
+        var part = SavedEvents.OfType<SpendingRecorded>().First();
+
+        // When
+        var id = await Entries.RecordSpendingAsync(Household, account, food, new Money(7_00), FirstOfMarch, "Shop", part.EntryId, CancellationToken.None);
+
+        // Then
+        SavedEvents[^1].Should().Be(part with { EntryId = id, Amount = new Money(7_00) });
+    }
+
+    [Fact]
     public async Task Given_AnEnvelope_When_ARefundIsRecorded_Then_ItIsSaved()
     {
         // Given
@@ -111,5 +160,18 @@ public sealed class EntryCommandTests : ApplicationTestBase
         entries.Should().Equal(
             new EntrySummary(transfer.Id, EntryKind.Transfer, February, FiveDollars, "Save", "Everyday", "Savings", null, everyday, savings, null),
             new EntrySummary(spending.Id, EntryKind.Spending, February, FiveDollars, "Shop", "Everyday", null, "Food", everyday, null, envelope));
+    }
+
+    [Fact]
+    public async Task Given_ABudgetClearedAfterItsEntriesWereRead_When_TheyAreListed_Then_NoneShow()
+    {
+        // Given
+        var spending = new Entry(Guid.NewGuid(), Household, EntryKind.Spending, February, FiveDollars, "Shop", Guid.NewGuid(), EnvelopeId: Guid.NewGuid());
+
+        // When
+        var entries = await ListEntriesAsync(spending);
+
+        // Then
+        entries.Should().BeEmpty();
     }
 }

@@ -6,12 +6,13 @@ import {
   type Budget,
   type Entry,
   type EntryKind,
+  type Envelope,
 } from './api';
 import { Choice } from './Choice';
 import { thisMonth, today } from './dates';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
-import { parseCents } from './money';
+import { formatMoney, parseCents } from './money';
 import { goTo } from './route';
 
 interface Props {
@@ -110,12 +111,9 @@ function Fields({
           defaultValue={like && (like.amount / 100).toFixed(2)}
         />
         {usesEnvelope && (
-          <Choice
-            label="Envelope"
-            name="envelope"
-            prompt="Choose an envelope"
-            chosen={like?.envelopeId}
-            options={budget.envelopes.filter((each) => !each.isArchived)}
+          <EnvelopeChoice
+            envelopes={budget.envelopes.filter((each) => !each.isArchived)}
+            start={like?.envelopeId}
           />
         )}
         <Choice
@@ -150,6 +148,38 @@ function Fields({
           autoComplete="off"
         />
       </ActionForm>
+    </>
+  );
+}
+
+/** Says whether the chosen envelope can pay for it and, after saving, what is left then. */
+function EnvelopeChoice({
+  envelopes,
+  start,
+}: {
+  envelopes: Envelope[];
+  start?: string | null;
+}) {
+  const [id, setId] = useState(start);
+  const chosen = envelopes.find((each) => each.id === id);
+
+  return (
+    <>
+      <Choice
+        label="Envelope"
+        name="envelope"
+        prompt="Choose an envelope"
+        chosen={start}
+        options={envelopes}
+        onChoose={setId}
+      />
+      {chosen && (
+        <p className="muted">
+          {chosen.left < 0
+            ? `${chosen.name} is overspent by ${formatMoney(-chosen.left)}`
+            : `${chosen.name} has ${formatMoney(chosen.left)} left`}
+        </p>
+      )}
     </>
   );
 }

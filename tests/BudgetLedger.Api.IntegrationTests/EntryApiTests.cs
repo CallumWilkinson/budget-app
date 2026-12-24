@@ -31,6 +31,21 @@ public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBas
     }
 
     [Fact]
+    public async Task Given_APurchaseWithAMissingPart_When_ItIsSplit_Then_ItIsRefused()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var food = await CreateEnvelopeAsync(browser, "Food");
+
+        // When
+        var answer = await SendForAnswerAsync(browser, "entries/split", new { accountId = everyday, date = "2026-01-10", description = "", parts = new[] { new { envelopeId = food, amount = 30_00 }, null } });
+
+        // Then
+        answer.Should().Be(new Answer(HttpStatusCode.UnprocessableEntity, "Split it between 2 and 20 envelopes."));
+    }
+
+    [Fact]
     public async Task Given_ABankThatSaysLess_When_TheBalanceIsCorrected_Then_TheDifferenceIsInTheActivity()
     {
         // Given

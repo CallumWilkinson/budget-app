@@ -25,11 +25,13 @@ public static class DependencyInjection
             .AddMarten(options =>
             {
                 options.UseSystemTextJsonForSerialization(configure: json => json.Converters.Add(new MoneyJsonConverter()));
+                options.Events.MetadataConfig.UserNameEnabled = true;
                 options.Projections.Add(new EntryProjection(), ProjectionLifecycle.Inline);
                 options.Schema.For<Entry>().Index(entry => entry.HouseholdId);
                 options.Schema.For<User>().UniqueIndex(UniqueIndexType.Computed, user => user.NormalizedUserName!);
             })
             .UseNpgsqlDataSource();
+        services.AddHttpContextAccessor();
         services.AddSingleton<ILedgerStore, MartenLedgerStore>();
         services.AddSingleton<IEntryReader, MartenEntryReader>();
 

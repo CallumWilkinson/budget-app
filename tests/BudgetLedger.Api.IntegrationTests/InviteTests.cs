@@ -41,6 +41,39 @@ public sealed class InviteTests(PostgresApiFactory factory) : HouseholdTestBase(
     }
 
     [Fact]
+    public async Task Given_AHouseholdOfTwo_When_EachChangesSomething_Then_TheListSaysWhoDidWhat()
+    {
+        // Given
+        var (first, second) = (NewEmail(), NewEmail());
+        using var owner = await SignUpAsync(first);
+        using var partner = NewBrowser();
+        await DoAsync(partner, "auth/register", new { email = second, password = Password, invite = await InviteAsync(owner) });
+        await CreateEnvelopeAsync(owner, "Food");
+        await CreateEnvelopeAsync(partner, "Fun");
+
+        // When
+        var changes = await GetAsync<ChangeRow[]>(owner, "changes");
+
+        // Then
+        changes.Select(change => (change.Text, change.By)).Should().Equal(("Created the envelope Fun", second), ("Created the envelope Food", first));
+    }
+
+    [Fact]
+    public async Task Given_AChangeFromBeforeNamesWereKept_When_Listed_Then_ItHasNoName()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        await CreateEnvelopeAsync(browser, "Food");
+        await ForgetWhoMadeEachChangeAsync();
+
+        // When
+        var changes = await GetAsync<ChangeRow[]>(browser, "changes");
+
+        // Then
+        changes.Single().By.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_AnInviteThatWasUsed_When_AnybodyElseUsesIt_Then_ItIsRefused()
     {
         // Given
