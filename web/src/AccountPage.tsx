@@ -1,6 +1,7 @@
 import { ActionForm } from './ActionForm';
 import { send, type Account } from './api';
-import { dayName } from './dates';
+import { dayName, thisMonth } from './dates';
+import { MonthEntries } from './EntryList';
 import { BalanceFields, Field } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseBalance } from './money';
@@ -37,6 +38,13 @@ function Details({ account }: { account: Account }) {
       <a className="button" href={`#/import/${account.id}`}>
         Import from your bank
       </a>
+      <h2>This month</h2>
+      <MonthEntries
+        month={thisMonth()}
+        only={({ accountId, toAccountId }) =>
+          [accountId, toAccountId].includes(account.id)
+        }
+      />
       <section className="card">
         <h2>Doesn’t match your bank?</h2>
         <p>

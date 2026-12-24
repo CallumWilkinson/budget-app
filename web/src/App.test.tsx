@@ -716,6 +716,36 @@ describe('accounts', () => {
     ]);
   });
 
+  it('Given entries in several accounts, When one is opened, Then money in and out of it shows', async () => {
+    // Given
+    const entry = { kind: 'Transfer', date: '2026-12-05', amount: 100 };
+    serve({
+      'GET accounts': [everyday],
+      'GET entries/2026-12': [
+        { ...entry, id: 'x1', description: 'Out', accountId: 'a1' },
+        {
+          ...entry,
+          id: 'x2',
+          description: 'In',
+          accountId: 'a2',
+          toAccountId: 'a1',
+        },
+        { ...entry, id: 'x3', description: 'Elsewhere', accountId: 'a2' },
+      ],
+    });
+
+    // When
+    open('account/a1');
+    await rows();
+
+    // Then
+    expect(
+      [...document.querySelectorAll('li summary')].map(
+        (row) => row.firstChild?.textContent,
+      ),
+    ).toEqual(['Out', 'In']);
+  });
+
   it('Given an account that doesn’t match the bank, When the bank’s balance is typed, Then it is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [everyday] });

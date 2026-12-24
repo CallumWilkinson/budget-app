@@ -2,6 +2,7 @@ import { ActionForm } from './ActionForm';
 import { send, type Budget, type Envelope } from './api';
 import { Choice } from './Choice';
 import { monthName } from './dates';
+import { MonthEntries } from './EntryList';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseCents } from './money';
@@ -141,6 +142,11 @@ function Details({
           </details>
         </>
       )}
+      <h2>In {monthName(month)}</h2>
+      <MonthEntries
+        month={month}
+        only={(entry) => entry.envelopeId === envelope.id}
+      />
     </>
   );
 }
