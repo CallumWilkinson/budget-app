@@ -71,6 +71,7 @@ export function serve(answers: Record<string, unknown>): Sent[] {
     'GET entries/2026-12': [],
     'GET entries/2026-11': [],
     'GET bills': [],
+    'GET bills/regular': [],
     'GET spending/2026-12/e1': [],
     ...answers,
   };

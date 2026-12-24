@@ -139,6 +139,25 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
         (ahead.Single().Name, ahead.Single().ComingUp.Single()).Should().Be(("Everyday", new ComingUpRow(Due, "Internet", -75_00, 25_00)));
     }
 
+    [Fact]
+    public async Task Given_PayThatCameThreeWeeksInARow_When_RegularPaymentsAreFound_Then_ItIsOne()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var account = await OpenAccountAsync(browser, "Everyday", 100_00);
+
+        foreach (var weeksAgo in new[] { 3, 2, 1 })
+        {
+            await DoAsync(browser, "entries/income", new { accountId = account, amount = 900_00, date = Due.AddDays(-7 * weeksAgo), description = "Pay" });
+        }
+
+        // When
+        var regular = await GetAsync<RegularRow[]>(browser, "bills/regular");
+
+        // Then
+        regular.Should().Equal(new RegularRow("Pay", 900_00, Due, "Weekly", account, null));
+    }
+
     /// <summary>Adds an internet bill of $75 due today, for a household with $100.</summary>
     /// <param name="browser">The signed-in household.</param>
     /// <param name="every">How often it comes.</param>
@@ -159,6 +178,8 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
     private sealed record AccountAheadRow(string Name, ComingUpRow[] ComingUp);
 
     private sealed record ComingUpRow(DateOnly Date, string Name, long Change, long Balance);
+
+    private sealed record RegularRow(string Name, long Amount, DateOnly Due, string Every, Guid AccountId, Guid? EnvelopeId);
 
     private sealed record PlacedBillRow(Guid AccountId, Guid EnvelopeId);
 }

@@ -171,6 +171,82 @@ describe('bills', () => {
     ]);
   });
 
+  it('Given payments that look regular, When bills are opened, Then each says how much and how often', async () => {
+    // Given
+    serve({ ...answers, 'GET bills/regular': [pay, internet] });
+
+    // When
+    open('bills');
+
+    // Then
+    expect(
+      (await screen.findAllByText(/, every month$/)).map(
+        (each) => each.textContent,
+      ),
+    ).toEqual(['Pay, $2,450.00, every month', 'Internet, $79.50, every month']);
+  });
+
+  it('Given a payment that looks regular, When it is added, Then what was paid is sent as a bill', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET budget/2026-12': budget,
+      'GET bills': [rent],
+      'GET bills/regular': [internet],
+    });
+    open('bills');
+
+    // When
+    await press('Add this bill');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'bills',
+        body: {
+          name: 'Internet',
+          amount: 7950,
+          envelopeId: 'e1',
+          accountId: 'a1',
+          every: 'Monthly',
+          firstDue: '2026-12-31',
+        },
+      },
+    ]);
+  });
+
+  it('Given pay and a bill that look regular, When bills are opened, Then each form knows which it is', async () => {
+    // Given
+    serve({ ...answers, 'GET bills/regular': [pay, internet] });
+
+    // When
+    open('bills');
+    await screen.findByRole('button', {
+      name: 'Add this income',
+      hidden: true,
+    });
+
+    // Then
+    expect(
+      screen
+        .getAllByRole<HTMLInputElement>('radio', { hidden: true })
+        .map((radio) => radio.checked),
+    ).toEqual([true, false, false, true, true, false]);
+  });
+
+  it('Given nothing regular, When bills are opened, Then nothing is offered', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [rent] });
+
+    // When
+    open('bills');
+    await screen.findByRole('link', { name: /^Rent/ });
+
+    // Then
+    expect(screen.queryByText('These look regular')).toBeNull();
+  });
+
   it('Given an account, When regular pay is added, Then it is sent without an envelope', async () => {
     // Given
     const sent = serve(answers);

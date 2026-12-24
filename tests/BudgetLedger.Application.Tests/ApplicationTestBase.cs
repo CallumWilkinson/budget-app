@@ -59,6 +59,9 @@ public abstract class ApplicationTestBase
 
     protected Task<IReadOnlyList<AccountAhead>> LookAheadAsync() => new LookAhead(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
 
+    protected Task<IReadOnlyList<RegularPayment>> FindRegularPaymentsAsync(params Entry[] entries) =>
+        new FindRegularPayments(new InMemoryEntryReader([.. entries.OrderByDescending(entry => entry.Date)]), _ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
+
     protected Task<IReadOnlyList<BillSummary>> ListBillsAsync() => new ListBills(_ledgers, Clock).ExecuteAsync(Household, CancellationToken.None);
 
     /// <summary>Tries something, and says why it was refused, or null when it wasn't.</summary>

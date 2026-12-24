@@ -20,28 +20,7 @@ public static class ApiServices
 {
     public static IServiceCollection AddApi(this IServiceCollection services)
     {
-        services
-            .AddSingleton(TimeProvider.System)
-            .AddSingleton<AccountCommands>()
-            .AddSingleton<ListAccounts>()
-            .AddSingleton<EnvelopeCommands>()
-            .AddSingleton<EntryCommands>()
-            .AddSingleton<ListEntries>()
-            .AddSingleton<ExportEntries>()
-            .AddSingleton<FindEntries>()
-            .AddSingleton<BudgetCommands>()
-            .AddSingleton<GetMonthBudget>()
-            .AddSingleton<PreviewImport>()
-            .AddSingleton<ImportCommand>()
-            .AddSingleton<LookBack>()
-            .AddSingleton<ListChanges>()
-            .AddSingleton<ExampleCommands>()
-            .AddSingleton<GetSpendingReport>()
-            .AddSingleton<BillCommands>()
-            .AddSingleton<ListBills>()
-            .AddSingleton<LookAhead>()
-            .AddSingleton<ListPutAway>();
-
+        services.AddCommandsAndQueries();
         services.AddProblemDetails();
         services.AddExceptionHandler<RefusalHandler>();
 
@@ -80,6 +59,30 @@ public static class ApiServices
 
         return services;
     }
+
+    private static void AddCommandsAndQueries(this IServiceCollection services) =>
+        services
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton<AccountCommands>()
+            .AddSingleton<ListAccounts>()
+            .AddSingleton<EnvelopeCommands>()
+            .AddSingleton<EntryCommands>()
+            .AddSingleton<ListEntries>()
+            .AddSingleton<ExportEntries>()
+            .AddSingleton<FindEntries>()
+            .AddSingleton<BudgetCommands>()
+            .AddSingleton<GetMonthBudget>()
+            .AddSingleton<PreviewImport>()
+            .AddSingleton<ImportCommand>()
+            .AddSingleton<LookBack>()
+            .AddSingleton<ListChanges>()
+            .AddSingleton<ExampleCommands>()
+            .AddSingleton<GetSpendingReport>()
+            .AddSingleton<BillCommands>()
+            .AddSingleton<ListBills>()
+            .AddSingleton<LookAhead>()
+            .AddSingleton<FindRegularPayments>()
+            .AddSingleton<ListPutAway>();
 
     private static Task Answer(HttpResponse response, int statusCode)
     {
