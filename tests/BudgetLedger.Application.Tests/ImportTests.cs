@@ -43,6 +43,54 @@ public sealed class ImportTests : ApplicationTestBase
         rows.Single().Status.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("28/01/2026", false)]
+    [InlineData("29/01/2026", true)]
+    [InlineData("31/01/2026", true)]
+    [InlineData("01/02/2026", false)]
+    [InlineData("04/02/2026", true)]
+    [InlineData("05/02/2026", false)]
+    public async Task Given_AnEntry_When_ALineForTheSameAmountIsPreviewed_Then_OnlyOneUpToThreeDaysApartIsSimilar(string date, bool expected)
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var coffee = NewEntry(EntryKind.Spending, "Typed in by hand", account) with { Date = new DateOnly(2026, 2, 1) };
+
+        // When
+        var rows = await PreviewImportAsync(account, $"{date},-5.00,Coffee", coffee);
+
+        // Then
+        rows.Single().SimilarOn.HasValue.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Given_OneEntry_When_SeveralLinesAreNearIt_Then_OnlyTheNearestIsSimilar()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var coffee = NewEntry(EntryKind.Spending, "Typed in by hand", account) with { Date = new DateOnly(2026, 2, 1) };
+
+        // When
+        var rows = await PreviewImportAsync(account, "04/02/2026,-5.00,A\n02/02/2026,-5.00,B\n03/02/2026,-5.00,C", coffee);
+
+        // Then
+        rows.Select(row => (row.Description, row.SimilarOn)).Should().Equal(("A", null), ("B", new DateOnly(2026, 2, 1)), ("C", null));
+    }
+
+    [Fact]
+    public async Task Given_OneEntry_When_ALaterLineIsOnItsDay_Then_AnEarlierLineIsNotSimilar()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 0m);
+        var coffee = NewEntry(EntryKind.Spending, "Typed in by hand", account) with { Date = new DateOnly(2026, 2, 1) };
+
+        // When
+        var rows = await PreviewImportAsync(account, "02/02/2026,-5.00,A\n01/02/2026,-5.00,B", coffee);
+
+        // Then
+        rows.Select(row => (row.Status, row.SimilarOn)).Should().Equal((ImportStatus.New, null), (ImportStatus.AlreadyThere, null));
+    }
+
     [Fact]
     public async Task Given_ACorrectedBalance_When_LinesFromAroundThatDayArePreviewed_Then_EarlierOnesMayAlreadyBeIncluded()
     {

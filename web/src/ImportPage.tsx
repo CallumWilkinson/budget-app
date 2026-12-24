@@ -142,12 +142,18 @@ function ChooseRows({
                 <small>
                   {dayName(row.date)}
                   {warnings[row.status]}
+                  {row.similarOn &&
+                    ` · Could be the one you have from ${dayName(row.similarOn)}`}
                 </small>
                 <select name={row.id} required defaultValue={firstChoice(row)}>
                   <option value="" disabled>
-                    Choose an envelope
+                    {row.similarOn
+                      ? 'Is it the same one?'
+                      : 'Choose an envelope'}
                   </option>
-                  <option value="leave-out">Leave out</option>
+                  <option value="leave-out">
+                    {row.similarOn ? 'Yes, leave it out' : 'Leave out'}
+                  </option>
                   {row.amount > 0 && <option value="income">Income</option>}
                   <optgroup label={row.amount > 0 ? 'Refund to' : 'Spent from'}>
                     {budget.envelopes
@@ -181,9 +187,19 @@ function ChooseRows({
 }
 
 /** What is probably right, so that most lines need no tap. */
-function firstChoice({ status, amount, envelopeId }: BankRow): string {
+function firstChoice({
+  status,
+  amount,
+  envelopeId,
+  similarOn,
+}: BankRow): string {
   if (status !== 'New') {
     return 'leave-out';
+  }
+
+  // Only the household can tell whether it is the same thing.
+  if (similarOn) {
+    return '';
   }
 
   if (amount > 0) {
