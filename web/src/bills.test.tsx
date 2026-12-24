@@ -1,5 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { fill, open, press, refusal, rows, saved, serve } from './test-setup';
+import {
+  appears,
+  fill,
+  open,
+  press,
+  refusal,
+  rows,
+  saved,
+  serve,
+} from './test-setup';
 
 describe('bills', () => {
   const internet = {
@@ -799,6 +808,48 @@ describe('bills', () => {
     );
   });
 
+  it('Given an account that bills take below zero, When the budget opens, Then it says when it first runs out', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET bills/ahead': [
+        ahead(10000, [-10000, 0, -5000, -5000, -1000, -6000]),
+      ],
+    });
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(await screen.findByRole('link', { name: / short on / })).toEqual(
+      expect.objectContaining({
+        hash: '#/ahead',
+        textContent:
+          'Everyday will be $50.00 short on Wed, 6 Jan 2027, after Due 1',
+      }),
+    );
+  });
+
+  it('Given a card and an account that lasts, When the budget opens, Then only the account that runs out is named', async () => {
+    // Given
+    const card = { ...ahead(-5000, [-1000, -6000]), id: 'a2', name: 'Card' };
+    const savings = { ...ahead(0, [-1, -1]), id: 'a3', name: 'Savings' };
+    serve({
+      ...answers,
+      'GET bills/ahead': [ahead(10000, [-10000, 0]), card, savings],
+    });
+
+    // When
+    open('budget/2026-12');
+
+    // Then
+    expect(
+      (await screen.findAllByText(/ short on /)).map(
+        (each) => each.textContent,
+      ),
+    ).toEqual(['Savings will be $0.01 short on Tue, 5 Jan 2027, after Due 0']);
+  });
+
   it('Given only later bills, When the budget opens, Then nothing is said about them', async () => {
     // Given
     serve({
@@ -821,9 +872,8 @@ describe('bills', () => {
 
     // When
     open('budget/2026-11');
-    await screen.findByText('ready to assign');
 
     // Then
-    expect(screen.queryByText(/^Due by/)).toBeNull();
+    expect(await appears(/^Due by/)).toBe(false);
   });
 });

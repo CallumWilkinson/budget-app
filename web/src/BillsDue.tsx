@@ -1,9 +1,12 @@
-import type { Bill, Envelope } from './api';
+import type { AccountAhead, Bill, Envelope } from './api';
 import { addDays, dayName, thisMonth, today } from './dates';
 import { Load } from './Load';
 import { formatMoney } from './money';
 
-/** Reminds the person of bills that are due soon or late, and of envelopes that can't pay for this month's bills. */
+/**
+ * Reminds the person of bills that are due soon or late, of envelopes that can't pay for this month's bills, and of
+ * accounts that will run out in the next two months.
+ */
 export function BillsDue({ envelopes }: { envelopes: Envelope[] }) {
   return (
     <Load<Bill[]> path="bills">
@@ -24,10 +27,34 @@ export function BillsDue({ envelopes }: { envelopes: Envelope[] }) {
             {envelopes.map((envelope) => (
               <Shortfall key={envelope.id} envelope={envelope} bills={bills} />
             ))}
+            <Load<AccountAhead[]> path="bills/ahead">
+              {(accounts) =>
+                accounts.map((account) => (
+                  <RunsOut key={account.id} account={account} />
+                ))
+              }
+            </Load>
           </>
         );
       }}
     </Load>
+  );
+}
+
+/** An account that owes money already, such as a credit card, has nothing to run out of. */
+function RunsOut({ account }: { account: AccountAhead }) {
+  const short = account.comingUp.find((each) => each.balance < 0);
+
+  return (
+    account.balance >= 0 &&
+    short && (
+      <p>
+        <a href="#/ahead">
+          {account.name} will be {formatMoney(-short.balance)} short on{' '}
+          {dayName(short.date)}, after {short.name}
+        </a>
+      </p>
+    )
   );
 }
 
