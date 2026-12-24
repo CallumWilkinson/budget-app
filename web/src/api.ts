@@ -1,3 +1,6 @@
+import { isBrowserEdition } from './edition';
+import * as localServer from './localServer';
+
 export interface Account {
   id: string;
   name: string;
@@ -156,10 +159,24 @@ export class Problem extends Error {
 /** No connection, or a server in between that gave up waiting. */
 const unanswered = new Set([0, 502, 504]);
 
+/** Not a lost connection, so asking again on its own won't help. */
+const deviceFailed = 500;
+
 export async function get<T>(path: string): Promise<T> {
   const response = await request(path);
 
   return (await response.json()) as T;
+}
+
+export async function getFile(
+  path: string,
+): Promise<{ type: string; text: string }> {
+  const response = await request(path);
+
+  return {
+    type: response.headers.get('Content-Type') ?? 'text/plain',
+    text: await response.text(),
+  };
 }
 
 /** Sends something and returns the server's answer. */
@@ -202,17 +219,52 @@ async function submit(
 }
 
 async function request(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`/api/${path}`, init).catch(() => {
-    throw new Problem(
-      'Can’t reach the server. Check your connection and try again.',
-    );
-  });
+  const response = await reach(path, init);
 
   if (!response.ok) {
     throw new Problem(await reasonFor(response), response.status);
   }
 
   return response;
+}
+
+async function reach(path: string, init?: RequestInit): Promise<Response> {
+  if (isBrowserEdition()) {
+    return onThisDevice(() => localServer.answer(path, init));
+  }
+
+  return fetch(`/api/${path}`, init).catch(() => {
+    throw new Problem(
+      'Can’t reach the server. Check your connection and try again.',
+    );
+  });
+}
+
+/** Every line of the budget, for a backup file. Only the browser edition can make one. */
+export function backUp(): Promise<string> {
+  return onThisDevice(localServer.backUp);
+}
+
+export function restore(backup: string): Promise<void> {
+  return onThisDevice(() => localServer.restore(backup));
+}
+
+export function deleteAll(): Promise<void> {
+  return onThisDevice(localServer.deleteAll);
+}
+
+/** Says in plain English what went wrong in the browser itself, such as a full disk. */
+async function onThisDevice<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw new Problem(
+      error instanceof localServer.Unreadable
+        ? error.message
+        : 'This browser couldn’t open or save your budget. Reload the page and try again.',
+      deviceFailed,
+    );
+  }
 }
 
 async function reasonFor(response: Response): Promise<string> {

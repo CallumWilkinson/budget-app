@@ -2,6 +2,7 @@ import { frequencies, send, type Bill, type RegularPayment } from './api';
 import { BillForm } from './BillForm';
 import { kindOf } from './bills';
 import { dayName, lastDay, thisMonth, today } from './dates';
+import { FileLink } from './FileLink';
 import { Load } from './Load';
 import { formatMoney } from './money';
 
@@ -39,9 +40,9 @@ export function BillsPage() {
             {bills.length > 0 && (
               <div className="more">
                 <a href="#/ahead">See the next two months</a>
-                <a href="/api/bills/calendar.ics">
+                <FileLink path="bills/calendar.ics" name="bills.ics">
                   Add these to your phone’s calendar
-                </a>
+                </FileLink>
               </div>
             )}
             <details open={bills.length === 0}>
