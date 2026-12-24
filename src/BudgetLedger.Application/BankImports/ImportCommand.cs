@@ -53,7 +53,7 @@ public sealed class ImportCommand(ILedgerStore ledgers, TimeProvider clock)
 
     private static void PayBill(Ledger ledger, Guid entryId, Guid accountId, ImportRow row, DateOnly? due, DateOnly today)
     {
-        var bill = ledger.Bills.SingleOrDefault(each => each.Id == row.Bill!.Id && each.AccountId == accountId && each.EnvelopeId.HasValue == row.Amount.IsNegative)
+        var bill = ledger.Bills.SingleOrDefault(each => each.Id == row.Bill!.Id && Math.Sign(each.ChangeTo(accountId).Cents) == Math.Sign(row.Amount.Cents))
             ?? throw new RefusedException("That one was changed or stopped, or isn't for this line.");
 
         ledger.PayBill(entryId, bill.Id, due ?? bill.Due, SizeOf(row.Amount), row.Date, today);

@@ -7,6 +7,7 @@ import {
   type Envelope,
 } from './api';
 import { BillForm } from './BillForm';
+import { kindOf } from './bills';
 import { addMonths, dayName, monthName, thisMonth, today } from './dates';
 import { Field, MoneyField } from './Field';
 import { Load } from './Load';
@@ -42,8 +43,18 @@ export function BillPage({ id, due }: Props) {
   );
 }
 
+const words = {
+  Bill: { done: 'I paid it', amount: 'Amount paid', date: 'Date paid' },
+  Income: {
+    done: 'It came in',
+    amount: 'Amount that came in',
+    date: 'Date it came in',
+  },
+  Transfer: { done: 'I moved it', amount: 'Amount moved', date: 'Date moved' },
+};
+
 function Details({ bill }: { bill: Bill }) {
-  const comesIn = bill.envelopeId === null;
+  const kind = kindOf(bill);
 
   return (
     <>
@@ -51,13 +62,17 @@ function Details({ bill }: { bill: Bill }) {
       <h1>{bill.name}</h1>
       <p className="muted">
         {frequencies[bill.every]},{' '}
-        {comesIn ? 'into' : `from the ${String(bill.envelope)} envelope and`}{' '}
-        the {bill.account} account
+        {kind === 'Bill' &&
+          `from the ${String(bill.envelope)} envelope and the `}
+        {kind === 'Income' && 'into the '}
+        {kind === 'Transfer' && 'from the '}
+        {bill.account} account
+        {kind === 'Transfer' && ` to the ${String(bill.toAccount)} account`}
       </p>
       <section className="card">
         <h2>Due {dayName(bill.due)}</h2>
         <ActionForm
-          button={comesIn ? 'It came in' : 'I paid it'}
+          button={words[kind].done}
           action={async (read) => {
             await send(`bills/${bill.id}/pay`, {
               due: bill.due,
@@ -68,11 +83,11 @@ function Details({ bill }: { bill: Bill }) {
           }}
         >
           <MoneyField
-            label={comesIn ? 'Amount that came in' : 'Amount paid'}
+            label={words[kind].amount}
             defaultValue={(bill.amount / 100).toFixed(2)}
           />
           <Field
-            label={comesIn ? 'Date it came in' : 'Date paid'}
+            label={words[kind].date}
             name="date"
             type="date"
             defaultValue={bill.due < today() ? bill.due : today()}

@@ -12,7 +12,9 @@ namespace BudgetLedger.Application.Bills;
 /// <param name="Every">How often it comes.</param>
 /// <param name="LeftThisMonth">What is still to be paid, or still to come in, by the end of this month, with what is late and each time a weekly bill comes.</param>
 /// <param name="Account">The account it is paid from or into.</param>
-/// <param name="Envelope">The envelope it is paid from, or null for money that comes in.</param>
+/// <param name="Envelope">The envelope it is paid from, or null for money that comes in and for a transfer.</param>
 /// <param name="AccountId">Identifies the account.</param>
 /// <param name="EnvelopeId">Identifies the envelope, if there is one.</param>
-public sealed record BillSummary(Guid Id, string Name, Money Amount, DateOnly Due, BillFrequency Every, Money LeftThisMonth, string Account, string? Envelope, Guid AccountId, Guid? EnvelopeId);
+/// <param name="ToAccount">For a transfer, the account it goes to.</param>
+/// <param name="ToAccountId">Identifies that account.</param>
+public sealed record BillSummary(Guid Id, string Name, Money Amount, DateOnly Due, BillFrequency Every, Money LeftThisMonth, string Account, string? Envelope, Guid AccountId, Guid? EnvelopeId, string? ToAccount, Guid? ToAccountId);

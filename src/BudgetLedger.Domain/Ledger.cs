@@ -404,7 +404,7 @@ public sealed class Ledger
         CheckDueSoon(bill.FirstDue, today);
         var name = CheckBill(bill);
 
-        Record(new BillAdded(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every));
+        Record(new BillAdded(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, bill.ToAccountId));
     }
 
     /// <summary>Changes a bill from its next date on. Its earlier payments stay as they are.</summary>
@@ -422,10 +422,10 @@ public sealed class Ledger
 
         var name = CheckBill(bill);
 
-        Record(new BillChanged(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every));
+        Record(new BillChanged(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, bill.ToAccountId));
     }
 
-    /// <summary>Records the spending for a bill, or the income when it is money that comes in, and moves the bill on to its next date. The next one is expected to be the same.</summary>
+    /// <summary>Records the spending for a bill, or the income or transfer that it is instead, and moves the bill on to its next date. The next one is expected to be the same.</summary>
     /// <param name="entryId">Identifies the new entry.</param>
     /// <param name="id">The bill.</param>
     /// <param name="due">The date that was due, so that two people can't pay the same one twice.</param>
@@ -440,6 +440,10 @@ public sealed class Ledger
         if (bill.EnvelopeId is { } envelopeId)
         {
             RecordSpending(entryId, bill.AccountId, envelopeId, amount, paidOn, bill.Name, today);
+        }
+        else if (bill.ToAccountId is { } toAccountId)
+        {
+            RecordTransfer(entryId, bill.AccountId, toAccountId, amount, paidOn, bill.Name, today);
         }
         else
         {
@@ -556,6 +560,13 @@ public sealed class Ledger
         if (bill.EnvelopeId is { } envelopeId)
         {
             ActiveEnvelopeWith(envelopeId);
+            RefuseWhen(bill.ToAccountId is not null, "A transfer between your accounts doesn't use an envelope.");
+        }
+
+        if (bill.ToAccountId is { } toAccountId)
+        {
+            OpenAccountWith(toAccountId);
+            RefuseWhen(toAccountId == bill.AccountId, "Choose two different accounts.");
         }
 
         RefuseWhen(!Enum.IsDefined(bill.Every), "Choose how often the bill comes.");
@@ -723,11 +734,11 @@ public sealed class Ledger
         switch (happened)
         {
             case BillAdded e:
-                _bills.Add(e.BillId, new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every));
+                _bills.Add(e.BillId, new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every, ToAccountId: e.ToAccountId));
                 break;
             case BillChanged e:
                 var before = _bills[e.BillId];
-                var after = new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every);
+                var after = new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every, ToAccountId: e.ToAccountId);
                 // With the same dates it keeps counting from the first one, so that a bill for the 31st stays one after February.
                 _bills[e.BillId] = before.Due == after.Due && before.Every == after.Every
                     ? after with { FirstDue = before.FirstDue, Settled = before.Settled }

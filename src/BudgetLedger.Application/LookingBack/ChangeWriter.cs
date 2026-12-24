@@ -47,8 +47,8 @@ internal sealed class ChangeWriter
         MoneyAssigned e => $"Put {Dollars(e.Amount)} in {_names[e.EnvelopeId]} for {Month(e.Month)}",
         MoneyTakenBack e => $"Took {Dollars(e.Amount)} out of {_names[e.EnvelopeId]} for {Month(e.Month)}",
         MoneyMoved e => $"Moved {Dollars(e.Amount)} from {_names[e.FromEnvelopeId]} to {_names[e.ToEnvelopeId]} for {Month(e.Month)}",
-        BillAdded e => $"Added the {Named(e.BillId, Regular(e.Name, e.EnvelopeId))} of {Dollars(e.Amount)}",
-        BillChanged e => $"Changed the {_names[e.BillId]}: now the {Named(e.BillId, Regular(e.Name, e.EnvelopeId))} of {Dollars(e.Amount)}",
+        BillAdded e => $"Added the {Named(e.BillId, Regular(e.Name, e.EnvelopeId, e.ToAccountId))} of {Dollars(e.Amount)}",
+        BillChanged e => $"Changed the {_names[e.BillId]}: now the {Named(e.BillId, Regular(e.Name, e.EnvelopeId, e.ToAccountId))} of {Dollars(e.Amount)}",
         BillPaid e => $"Recorded the {_names[e.BillId]}",
         BillSkipped e => $"Skipped the {_names[e.BillId]} once",
         BillStopped e => $"Stopped the {_names[e.BillId]}",
@@ -57,7 +57,12 @@ internal sealed class ChangeWriter
 
     private string Named(Guid id, string name) => _names[id] = name;
 
-    private static string Regular(string name, Guid? envelopeId) => envelopeId is null ? $"regular income {name}" : $"bill {name}";
+    private static string Regular(string name, Guid? envelopeId, Guid? toAccountId) => (envelopeId, toAccountId) switch
+    {
+        (not null, _) => $"bill {name}",
+        (_, not null) => $"regular transfer {name}",
+        _ => $"regular income {name}",
+    };
 
     private static string Dollars(Money money) => (money.Cents / 100m).ToString("$#,0.00;-$#,0.00", CultureInfo.InvariantCulture);
 

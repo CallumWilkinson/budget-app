@@ -6,6 +6,7 @@ import {
   type Budget,
   type RegularPayment,
 } from './api';
+import { kindOf } from './bills';
 import { Choice } from './Choice';
 import { thisMonth } from './dates';
 import { Field, MoneyField } from './Field';
@@ -19,16 +20,17 @@ interface Props {
   save: (bill: object) => Promise<void>;
 }
 
-const kinds = [
-  { comesIn: false, name: 'A bill' },
-  { comesIn: true, name: 'Income' },
-];
+const kinds = {
+  Bill: { name: 'A bill', account: 'Paid from account' },
+  Income: { name: 'Income', account: 'Paid into account' },
+  Transfer: { name: 'A transfer', account: 'From account' },
+};
 
-/** What a bill or regular income is, for a new one or to change one. */
+/** What a bill, regular income or regular transfer is, for a new one or to change one. */
 export function BillForm({ button, bill, save }: Props) {
   // Several of these forms can be on one page, and radio buttons with one name work as one group.
   const kindName = useId();
-  const [comesIn, setComesIn] = useState(bill?.envelopeId === null);
+  const [kind, setKind] = useState(bill ? kindOf(bill) : 'Bill');
 
   return (
     <Load<Account[]> path="accounts">
@@ -38,17 +40,17 @@ export function BillForm({ button, bill, save }: Props) {
             <>
               <fieldset className="kinds">
                 <legend>What is it?</legend>
-                {kinds.map((kind) => (
-                  <label key={kind.name}>
+                {(['Bill', 'Income', 'Transfer'] as const).map((each) => (
+                  <label key={each}>
                     <input
                       type="radio"
                       name={kindName}
-                      checked={kind.comesIn === comesIn}
+                      checked={each === kind}
                       onChange={() => {
-                        setComesIn(kind.comesIn);
+                        setKind(each);
                       }}
                     />
-                    {kind.name}
+                    {kinds[each].name}
                   </label>
                 ))}
               </fieldset>
@@ -58,7 +60,8 @@ export function BillForm({ button, bill, save }: Props) {
                   save({
                     name: read('name'),
                     amount: parseCents(read('amount')),
-                    envelopeId: comesIn ? null : read('envelope'),
+                    envelopeId: kind === 'Bill' ? read('envelope') : null,
+                    toAccountId: kind === 'Transfer' ? read('to') : null,
                     accountId: read('account'),
                     every: read('every'),
                     firstDue: read('date'),
@@ -76,7 +79,7 @@ export function BillForm({ button, bill, save }: Props) {
                   label="Amount, or your best guess"
                   defaultValue={bill && (bill.amount / 100).toFixed(2)}
                 />
-                {!comesIn && (
+                {kind === 'Bill' && (
                   <Choice
                     label="Paid from envelope"
                     name="envelope"
@@ -88,12 +91,21 @@ export function BillForm({ button, bill, save }: Props) {
                   />
                 )}
                 <Choice
-                  label={comesIn ? 'Paid into account' : 'Paid from account'}
+                  label={kinds[kind].account}
                   name="account"
                   prompt="Choose an account"
                   chosen={bill?.accountId}
                   options={accounts}
                 />
+                {kind === 'Transfer' && (
+                  <Choice
+                    label="To account"
+                    name="to"
+                    prompt="Choose an account"
+                    chosen={bill?.toAccountId}
+                    options={accounts}
+                  />
+                )}
                 <Choice
                   label="How often"
                   name="every"

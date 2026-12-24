@@ -1,5 +1,6 @@
 import { frequencies, send, type Bill, type RegularPayment } from './api';
 import { BillForm } from './BillForm';
+import { kindOf } from './bills';
 import { dayName, lastDay, thisMonth, today } from './dates';
 import { Load } from './Load';
 import { formatMoney } from './money';
@@ -21,11 +22,11 @@ export function BillsPage() {
             )}
             <LeftThisMonth
               what="Still to pay"
-              bills={bills.filter((bill) => bill.envelopeId)}
+              bills={bills.filter((bill) => kindOf(bill) === 'Bill')}
             />
             <LeftThisMonth
               what="Still to come in"
-              bills={bills.filter((bill) => !bill.envelopeId)}
+              bills={bills.filter((bill) => kindOf(bill) === 'Income')}
             />
             <OnAverage bills={bills} />
             <ul className="rows">
@@ -44,7 +45,7 @@ export function BillsPage() {
               </div>
             )}
             <details open={bills.length === 0}>
-              <summary>New bill or pay</summary>
+              <summary>New bill, pay or transfer</summary>
               <BillForm button="Add" save={(bill) => send('bills', bill)} />
             </details>
           </>
@@ -80,12 +81,12 @@ const timesAYear = {
 
 /** What the bills cost on average, however often each one comes, and how much of the regular income that is. */
 function OnAverage({ bills }: { bills: Bill[] }) {
-  const inAYear = (comesIn: boolean) =>
+  const inAYear = (kind: string) =>
     bills
-      .filter((bill) => !bill.envelopeId === comesIn)
+      .filter((bill) => kindOf(bill) === kind)
       .reduce((sum, { amount, every }) => sum + amount * timesAYear[every], 0);
-  const cost = inAYear(false);
-  const income = inAYear(true);
+  const cost = inAYear('Bill');
+  const income = inAYear('Income');
 
   return (
     cost > 0 && (
@@ -140,7 +141,8 @@ function BillRow({ bill }: { bill: Bill }) {
       <strong>{formatMoney(bill.amount)}</strong>
       <small>
         {frequencies[bill.every]}
-        {!bill.envelopeId && ', comes in'}
+        {kindOf(bill) === 'Income' && ', comes in'}
+        {kindOf(bill) === 'Transfer' && `, to ${String(bill.toAccount)}`}
       </small>
       <small>
         {isLate ? 'Was due' : 'Due'} {dayName(bill.due)}

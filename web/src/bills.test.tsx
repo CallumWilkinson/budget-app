@@ -41,9 +41,18 @@ describe('bills', () => {
     envelope: null,
     envelopeId: null,
   };
+  const save = {
+    ...pay,
+    id: 'b4',
+    name: 'Save',
+    amount: 20000,
+    toAccount: 'Savings',
+    toAccountId: 'a2',
+  };
   const accounts = [
     { id: 'a1', name: 'Everyday', openedOn: '2026-01-01', balance: 0 },
   ];
+  const savings = { ...accounts[0], id: 'a2', name: 'Savings' };
   const budget = {
     unassigned: 0,
     canAssign: 0,
@@ -239,6 +248,7 @@ describe('bills', () => {
           name: 'Phone',
           amount: 4500,
           envelopeId: 'e1',
+          toAccountId: null,
           accountId: 'a1',
           every: 'Monthly',
           firstDue: '2027-01-05',
@@ -284,6 +294,7 @@ describe('bills', () => {
           name: 'Internet',
           amount: 7950,
           envelopeId: 'e1',
+          toAccountId: null,
           accountId: 'a1',
           every: 'Monthly',
           firstDue: '2026-12-31',
@@ -308,7 +319,11 @@ describe('bills', () => {
       screen
         .getAllByRole<HTMLInputElement>('radio', { hidden: true })
         .map((radio) => radio.checked),
-    ).toEqual([true, false, false, true, true, false]);
+    ).toEqual([
+      ...[true, false, false],
+      ...[false, true, false],
+      ...[true, false, false],
+    ]);
   });
 
   it('Given nothing regular, When bills are opened, Then nothing is offered', async () => {
@@ -346,11 +361,107 @@ describe('bills', () => {
           name: 'Pay',
           amount: 245000,
           envelopeId: null,
+          toAccountId: null,
           accountId: 'a1',
           every: 'Fortnightly',
           firstDue: '2027-01-05',
         },
       },
+    ]);
+  });
+
+  it('Given two accounts, When a regular transfer is added, Then it is sent with both and no envelope', async () => {
+    // Given
+    const sent = serve({ ...answers, 'GET accounts': [...accounts, savings] });
+    open('bills');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('A transfer'));
+    await fill('Name', 'Save');
+    await fill('Amount, or your best guess', '200');
+    await fill('From account', 'a1');
+    await fill('To account', 'a2');
+    await fill('Next due', '2027-01-05');
+    await press('Add');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'bills',
+        body: {
+          name: 'Save',
+          amount: 20000,
+          envelopeId: null,
+          toAccountId: 'a2',
+          accountId: 'a1',
+          every: 'Monthly',
+          firstDue: '2027-01-05',
+        },
+      },
+    ]);
+  });
+
+  it('Given a regular transfer, When only its amount is changed, Then it stays a transfer', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET accounts': [...accounts, savings],
+      'GET bills': [save],
+    });
+    open('bill/b4/2026-12-31');
+
+    // When
+    await fill('Amount, or your best guess', '250');
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      amount: 25000,
+      envelopeId: null,
+      accountId: 'a1',
+      toAccountId: 'a2',
+    });
+  });
+
+  it('Given a regular transfer, When it is opened, Then its page says where the money goes and what to tap', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [save] });
+
+    // When
+    open('bill/b4/2026-12-31');
+    const button = await screen.findByRole('button', { name: 'I moved it' });
+
+    // Then
+    expect([
+      document.querySelector('.muted')?.textContent,
+      ...[...(button.closest('form')?.querySelectorAll('label') ?? [])].map(
+        (label) => label.textContent,
+      ),
+    ]).toEqual([
+      'Every month, from the Everyday account to the Savings account',
+      'Amount moved',
+      'Date moved',
+    ]);
+  });
+
+  it('Given a bill, pay and a regular transfer, When they are listed, Then only what is spent or earned counts', async () => {
+    // Given
+    serve({ ...answers, 'GET bills': [internet, pay, save] });
+
+    // When
+    open('bills');
+    await screen.findByText('Every month, to Savings');
+
+    // Then
+    expect(
+      [...document.querySelectorAll('main > p')].map(
+        (each) => each.textContent,
+      ),
+    ).toEqual([
+      'Still to pay by Thu, 31 Dec: $79.50',
+      'Still to come in by Thu, 31 Dec: $2,450.00',
+      'Your bills come to about $79.50 a month, or $954.00 a year. That is 3% of your regular income.',
     ]);
   });
 
@@ -571,6 +682,7 @@ describe('bills', () => {
           name: 'Internet',
           amount: 8500,
           envelopeId: 'e1',
+          toAccountId: null,
           accountId: 'a1',
           every: 'Monthly',
           firstDue: '2026-12-31',

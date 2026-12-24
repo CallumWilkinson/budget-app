@@ -10,6 +10,7 @@ import {
   type Bill,
   type Budget,
 } from './api';
+import { kindOf } from './bills';
 import { Choice } from './Choice';
 import { dayName, thisMonth } from './dates';
 import { Field } from './Field';
@@ -44,7 +45,8 @@ export function ImportPage({ accountId }: { accountId: string }) {
                   accountId={accountId}
                   rows={found.rows}
                   bills={found.bills.filter(
-                    (each) => each.accountId === accountId,
+                    ({ accountId: from, toAccountId: to }) =>
+                      [from, to].includes(accountId),
                   )}
                   budget={budget}
                   others={accounts.filter((each) => each.id !== accountId)}
@@ -174,7 +176,7 @@ function ChooseRows({
                   <BillChoices
                     comesIn={row.amount > 0}
                     bills={bills.filter(
-                      (bill) => !bill.envelopeId === row.amount > 0,
+                      (bill) => comesInto(accountId, bill) === row.amount > 0,
                     )}
                   />
                   <optgroup label={row.amount > 0 ? 'Refund to' : 'Spent from'}>
@@ -208,13 +210,23 @@ function ChooseRows({
   );
 }
 
+function comesInto(accountId: string, bill: Bill): boolean {
+  return kindOf(bill) === 'Income' || bill.toAccountId === accountId;
+}
+
+const kindNames = {
+  Bill: 'bill',
+  Income: 'regular income',
+  Transfer: 'regular transfer',
+};
+
 function BillChoices({ comesIn, bills }: { comesIn: boolean; bills: Bill[] }) {
   return (
     bills.length > 0 && (
-      <optgroup label={comesIn ? 'Regular income' : 'Bills'}>
+      <optgroup label={comesIn ? 'Comes in regularly' : 'Goes out regularly'}>
         {bills.map((bill) => (
           <option key={bill.id} value={`bill ${bill.id}`}>
-            {bill.name} ({comesIn ? 'regular income' : 'bill'})
+            {bill.name} ({kindNames[kindOf(bill)]})
           </option>
         ))}
       </optgroup>

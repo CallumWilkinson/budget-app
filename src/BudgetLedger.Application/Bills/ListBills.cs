@@ -19,7 +19,7 @@ public sealed class ListBills(ILedgerStore ledgers, TimeProvider clock)
         var envelopes = ledger.Envelopes.ToDictionary(envelope => envelope.Id, envelope => envelope.Name);
 
         return ledger.Bills
-            .Select(bill => new BillSummary(bill.Id, bill.Name, bill.Amount, bill.Due, bill.Every, new Money(bill.Amount.Cents * bill.TimesDueBy(endOfMonth)), accounts[bill.AccountId], bill.EnvelopeId is { } envelopeId ? envelopes[envelopeId] : null, bill.AccountId, bill.EnvelopeId))
+            .Select(bill => new BillSummary(bill.Id, bill.Name, bill.Amount, bill.Due, bill.Every, new Money(bill.Amount.Cents * bill.TimesDueBy(endOfMonth)), accounts[bill.AccountId], bill.EnvelopeId is { } envelopeId ? envelopes[envelopeId] : null, bill.AccountId, bill.EnvelopeId, bill.ToAccountId is { } toAccountId ? accounts[toAccountId] : null, bill.ToAccountId))
             .ToList();
     }
 }

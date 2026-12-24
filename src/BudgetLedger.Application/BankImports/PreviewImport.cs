@@ -55,9 +55,14 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .ToList();
 
         MarkSimilar(preview, alreadyThere);
-        MarkBills(preview, ledger.Bills.Where(bill => bill.AccountId == accountId && (bill.EnvelopeId is not { } envelopeId || activeEnvelopes.Contains(envelopeId))));
+        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid));
 
         return preview;
+
+        bool CanBePaid(Bill bill) =>
+            bill.ChangeTo(accountId) != Money.Zero
+            && (bill.EnvelopeId is not { } envelopeId || activeEnvelopes.Contains(envelopeId))
+            && !ledger.Accounts.Any(each => each.IsClosed && (each.Id == bill.AccountId || each.Id == bill.ToAccountId));
 
         ImportStatus StatusOf(BankRow row)
         {
@@ -93,7 +98,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         }
     }
 
-    private static void MarkBills(List<ImportPreviewRow> preview, IEnumerable<Bill> bills)
+    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills)
     {
         var next = bills.ToDictionary(bill => bill.Id);
 
@@ -103,7 +108,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             var row = preview[index];
             // The one due that very day or, when none is, the one due first, so that bills for the same amount keep their order.
             var likely = next.Values
-                .Where(bill => row.Amount == (bill.EnvelopeId is null ? bill.Amount : Money.Zero - bill.Amount)
+                .Where(bill => row.Amount == bill.ChangeTo(accountId)
                     && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= _daysFromDue)
                 .MinBy(bill => bill.Due == row.Date ? DateOnly.MinValue : bill.Due);
 

@@ -62,7 +62,7 @@ export const frequencies = {
   Yearly: 'Every year',
 };
 
-/** Something paid regularly, or money that regularly comes in, which has no envelope. */
+/** A regular bill, regular income, which has no envelope, or a regular transfer, which has a second account. */
 export interface RegularPayment {
   name: string;
   amount: number;
@@ -70,6 +70,7 @@ export interface RegularPayment {
   every: keyof typeof frequencies;
   accountId: string;
   envelopeId: string | null;
+  toAccountId?: string | null;
 }
 
 export interface Bill extends RegularPayment {
@@ -77,6 +78,7 @@ export interface Bill extends RegularPayment {
   leftThisMonth: number;
   account: string;
   envelope: string | null;
+  toAccount: string | null;
 }
 
 /** What an account's bills and pay will do to its balance, if nothing else happens. */

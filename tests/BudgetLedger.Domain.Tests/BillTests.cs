@@ -396,4 +396,91 @@ public sealed class BillTests : LedgerTestBase
 
     private static Ledger LedgerWithRentDue(DateOnly due, params LedgerEvent[] later) =>
         Ledger.Replay([Opened(Everyday, 0m), Created(Groceries), Bill(due, BillFrequency.Monthly), .. later]);
+
+    [Fact]
+    public void Given_ARegularTransfer_When_ItIsMade_Then_TheMoneyMovesBetweenTheAccounts()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 1000m), Opened(Savings, 0m)]);
+        ledger.AddBill(MonthlySaving(), Today);
+
+        // When
+        ledger.PayBill(Entry, RentBill, February, Dollars(250m), Today, Today);
+
+        // Then
+        ledger.NewEvents.Should().Equal(
+            new BillAdded(RentBill, "Save", Everyday, null, Dollars(200m), February, BillFrequency.Monthly, Savings),
+            new TransferRecorded(Entry, Everyday, Savings, Dollars(250m), Today, "Save"),
+            new BillPaid(RentBill, Entry, Dollars(250m)));
+    }
+
+    [Fact]
+    public void Given_ABill_When_ItBecomesATransfer_Then_ItKeepsWhereItGoes()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 1000m), Opened(Savings, 0m), Created(Groceries), Bill(February, BillFrequency.Monthly)]);
+
+        // When
+        ledger.ChangeBill(MonthlySaving(), February, Today);
+
+        // Then
+        ledger.Bills.Should().Equal(MonthlySaving());
+    }
+
+    [Fact]
+    public void Given_ATransferToTheSameAccount_When_ItIsAdded_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 1000m)]);
+
+        // When
+        var add = () => ledger.AddBill(MonthlySaving() with { ToAccountId = Everyday }, Today);
+
+        // Then
+        add.Should().Throw<RefusedException>().WithMessage("Choose two different accounts.");
+    }
+
+    [Fact]
+    public void Given_ATransferToAClosedAccount_When_ItIsAdded_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 1000m), Opened(Savings, 0m), new AccountClosed(Savings)]);
+
+        // When
+        var add = () => ledger.AddBill(MonthlySaving(), Today);
+
+        // Then
+        add.Should().Throw<RefusedException>().WithMessage("That account doesn't exist or is closed.");
+    }
+
+    [Fact]
+    public void Given_ATransferWithAnEnvelope_When_ItIsAdded_Then_ItIsRefused()
+    {
+        // Given
+        var ledger = Ledger.Replay([Opened(Everyday, 1000m), Opened(Savings, 0m), Created(Groceries)]);
+
+        // When
+        var add = () => ledger.AddBill(MonthlySaving() with { EnvelopeId = Groceries }, Today);
+
+        // Then
+        add.Should().Throw<RefusedException>().WithMessage("A transfer between your accounts doesn't use an envelope.");
+    }
+
+    [Fact]
+    public void Given_ABillPayAndATransfer_When_AskedWhatTheyDoToEachAccount_Then_OnlyTheirOwnChange()
+    {
+        // Given
+        var transfer = MonthlySaving();
+        var pay = transfer with { ToAccountId = null };
+        var bill = pay with { EnvelopeId = Groceries };
+
+        // When
+        var changes = new[] { bill, pay, transfer }.Select(each => (each.ChangeTo(Everyday), each.ChangeTo(Savings), each.ComesIn));
+
+        // Then
+        changes.Should().Equal(
+            (Dollars(-200m), Money.Zero, false),
+            (Dollars(200m), Money.Zero, true),
+            (Dollars(-200m), Dollars(200m), false));
+    }
 }
