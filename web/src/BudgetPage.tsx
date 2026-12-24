@@ -22,8 +22,8 @@ export function BudgetPage({ month }: { month: string }) {
                 Add an account
               </a>
               <p>
-                Only looking around? Fill this budget with example money. For
-                your own budget later, sign up with another email.
+                Only looking around? Fill this budget with example money. You
+                can clear it later and start your own.
               </p>
               <ActionForm
                 button="Try it with example money"
@@ -100,6 +100,19 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           <Field label="Name" name="name" maxLength={100} autoComplete="off" />
         </ActionForm>
       </details>
+      {budget.isExample && (
+        <details>
+          <summary>This is example money</summary>
+          <p>
+            Clear it to start your own budget. That removes everything in this
+            budget, including what you added, for everybody who shares it.
+          </p>
+          <ActionForm
+            button="Clear it and start my own"
+            action={() => send('examples/clear')}
+          />
+        </details>
+      )}
       <div className="more">
         <a href="#/bills">Regular bills</a>
         <a href={`#/spending/${month}`}>Where the money went</a>

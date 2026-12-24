@@ -19,6 +19,22 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
     }
 
     [Fact]
+    public async Task Given_TwoExampleBudgets_When_OneIsCleared_Then_OnlyItsEntriesAreGone()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        using var other = await SignUpAsync();
+        await DoAsync(browser, "examples", new { });
+        await DoAsync(other, "examples", new { });
+
+        // When
+        await DoAsync(browser, "examples/clear", new { });
+
+        // Then
+        (await CountEntriesAsync(browser) == 0, await CountEntriesAsync(other) > 0).Should().Be((true, true));
+    }
+
+    [Fact]
     public async Task Given_PayAndSpending_When_TheMonthIsReadLater_Then_TheSavedBudgetAddsUp()
     {
         // Given
@@ -259,6 +275,11 @@ public sealed class BudgetApiTests(PostgresApiFactory factory) : HouseholdTestBa
         // Then
         (await GetAsync<BudgetRow>(browser, "budget/2026-02")).Unassigned.Should().Be(40_00);
     }
+
+    /// <summary>Counts the entries whose details mention pay, which the example money has every month.</summary>
+    /// <param name="browser">The signed-in household.</param>
+    private static async Task<int> CountEntriesAsync(HttpClient browser) =>
+        (await GetAsync<EntryRow[]>(browser, "entries/find?text=pay")).Length;
 
     private sealed record GroupedBudgetRow(GroupedRow[] Envelopes);
 

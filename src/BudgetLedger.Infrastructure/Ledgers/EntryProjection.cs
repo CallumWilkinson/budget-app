@@ -33,6 +33,9 @@ internal sealed partial class EntryProjection : EventProjection
             case EntryUndone undone:
                 operations.Delete<Entry>(undone.EntryId);
                 break;
+            case BudgetCleared:
+                operations.DeleteWhere<Entry>(entry => entry.HouseholdId == e.StreamId);
+                break;
         }
 
         return ValueTask.CompletedTask;

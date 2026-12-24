@@ -10,4 +10,5 @@ namespace BudgetLedger.Application.Budgets;
 /// <param name="SameAsLastMonth">What it would take to give each envelope with nothing yet the same as last month.</param>
 /// <param name="NeededForGoals">What it would take to bring every envelope to its goal.</param>
 /// <param name="Envelopes">Every envelope in use that month, in name order.</param>
-public sealed record MonthBudget(Money Unassigned, Money CanAssign, Money SameAsLastMonth, Money NeededForGoals, IReadOnlyList<EnvelopeBudget> Envelopes);
+/// <param name="IsExample">Whether it is a made-up household's money, which can be cleared.</param>
+public sealed record MonthBudget(Money Unassigned, Money CanAssign, Money SameAsLastMonth, Money NeededForGoals, IReadOnlyList<EnvelopeBudget> Envelopes, bool IsExample);

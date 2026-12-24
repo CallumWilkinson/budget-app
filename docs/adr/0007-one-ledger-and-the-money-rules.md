@@ -26,6 +26,7 @@ ADR 0002 names accounts, categories and monthly budgets as separate aggregates. 
 7. An account closes, and an envelope is archived, only at $0, this month and in every later month it is budgeted for. Entries in them can't be undone afterwards, so they stay at $0.
 8. A monthly goal is only a wish: it is compared with what was put in that month, and no money moves until somebody assigns it. Money left over from last month doesn't count towards it.
 9. A regular bill is only a reminder. Saying it was paid records ordinary spending and moves the bill to its next date, once for each date it is due. Undoing that spending doesn't bring the date back, because the bill may since have moved on.
+10. Only a budget that started as example money can be emptied. The history stays, so looking back to an earlier day still shows it.
 
 ## Consequences
 

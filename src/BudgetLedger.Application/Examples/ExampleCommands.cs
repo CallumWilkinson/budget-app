@@ -4,11 +4,11 @@ using BudgetLedger.Domain;
 namespace BudgetLedger.Application.Examples;
 
 /// <summary>
-/// Command: fills an empty budget with a made-up household's last three months, for looking around.
+/// Commands: fill an empty budget with a made-up household's last three months, for looking around, and empty it again.
 /// </summary>
 /// <param name="ledgers">Where ledgers are kept.</param>
 /// <param name="clock">Says what today is, and makes the IDs.</param>
-public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
+public sealed class ExampleCommands(ILedgerStore ledgers, TimeProvider clock)
 {
     private const int _months = 3;
 
@@ -47,19 +47,18 @@ public sealed class ExampleCommand(ILedgerStore ledgers, TimeProvider clock)
     /// <summary>The spending that is the same every month.</summary>
     private static readonly string[] Bills = ["Rent", "Phone and internet"];
 
-    public Task ExecuteAsync(Guid householdId, CancellationToken cancellationToken) =>
+    public Task AddAsync(Guid householdId, CancellationToken cancellationToken) =>
         ledgers.ChangeAsync(
             householdId,
             ledger =>
             {
-                if (ledger.Accounts.Any() || ledger.Envelopes.Any())
-                {
-                    throw new RefusedException("Example money can only go into an empty budget.");
-                }
-
+                ledger.StartExample();
                 Fill(ledger, clock.Today());
             },
             cancellationToken);
+
+    public Task ClearAsync(Guid householdId, CancellationToken cancellationToken) =>
+        ledgers.ChangeAsync(householdId, ledger => ledger.ClearExample(), cancellationToken);
 
     private void Fill(Ledger ledger, DateOnly today)
     {
