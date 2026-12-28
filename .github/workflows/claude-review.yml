@@ -1,14 +1,15 @@
-# AI review of every PR by the Claude Code GitHub Action, using the code-review plugin.
+# AI review of every PR by the Claude Code GitHub Action, with Claude Code's built-in /code-review.
 # Authenticates with Callum's Claude subscription (CLAUDE_CODE_OAUTH_TOKEN secret), not an API key,
 # so it uses his plan's usage limits and costs no API money. Skips itself until that secret exists.
 # Advisory: findings appear as PR comments, and agents must address them before merging (CLAUDE.md).
-# Opus leads the review: with the default Sonnet lead it skipped the plugin's parallel reviewer and
-# validator subagents and answered after one quick pass. Agent is allowed explicitly so they are never refused.
+# --include-nits, because it counts a broken CLAUDE.md rule as one and would leave it out.
+# Git commands that only read need no permission. Don't allow `git log:*` and the like: --output can overwrite any file.
+# It replaced the code-review plugin, which answered in about a minute and passed a PR (#116) with four bugs in it.
 name: Claude review
 
 on:
   pull_request:
-    # The code-review plugin skips PRs it has already commented on, so it reviews the first ready version only.
+    # The first ready version only, to save plan usage. A fresh subagent reviews later pushes (CLAUDE.md).
     types: [opened, ready_for_review]
 
 concurrency:
@@ -31,18 +32,18 @@ jobs:
       - name: Explain skip when the token secret is missing
         if: env.HAS_TOKEN != 'true'
         run: echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set, so the Claude review is skipped. See docs/repository-settings.md."
+      - name: Note when this review starts
+        run: echo "STARTED=$(date -u +%FT%TZ)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_TOKEN == 'true'
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # so that the review can compare with main
           persist-credentials: false
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         if: env.HAS_TOKEN == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          plugin_marketplaces: "https://github.com/anthropics/claude-plugins-official.git"
-          plugins: "code-review@claude-plugins-official"
-          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+          prompt: "/code-review high --include-nits --comment ${{ github.event.pull_request.number }}"
           claude_args: >-
             --model opus
             --append-system-prompt "Always finish by posting your result as a comment on the PR, even when you find no issues or decide not to review."
@@ -55,6 +56,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           posted=$(for kind in issues pulls; do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/$kind/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "claude[bot]") | .id' || exit 1
+            gh api --paginate "repos/$GITHUB_REPOSITORY/$kind/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "claude[bot]" and .created_at >= env.STARTED) | .id' || exit 1
           done)
           [[ -n $posted ]] || { echo "::error::Claude finished without posting a review, so this PR has not been reviewed."; exit 1; }
