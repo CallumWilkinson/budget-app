@@ -9,7 +9,7 @@ Callum directs this project from his phone: he sets the scope and approves the r
 ## Planning work
 
 - Each milestone plan lists plain-English "done when" points for Callum to approve, and tests are written from those points.
-- Each milestone includes one planted bug: a test PR, never merged, that shows the gates or the review still catch a real mistake.
+- Each milestone includes one planted bug: a test PR, never merged, that shows the gates or the review still catch a real mistake. Mark it ready, because the Claude review skips drafts.
 - At most one feature thread and one improvement thread run at a time.
 - Send Callum decisions as one list, each with a recommendation, not one at a time.
 
@@ -17,9 +17,10 @@ Callum directs this project from his phone: he sets the scope and approves the r
 
 1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs, apart from the `frozen-gates` and `commit-messages` checks, which need the PR itself, and the CodeQL security scan.
 2. For a bug fix, write the test first and put its failure without the fix in the PR description.
-3. Ask a fresh subagent to review the diff for correctness, security and simplicity. Give it the requirement, not your explanation, and have it write down the results it expects before it reads the diff. Fix what it finds.
-4. Keep PRs small: one concern each. Keep a PR a draft until it is finished, because the Claude review reads only its first ready version.
-5. Write the PR title and every commit message as a Conventional Commit: `type(scope): description`, where the lowercase scope is optional and the type is `feat` (new behaviour), `fix` (bug fix), `docs`, `refactor`, `test`, `perf`, `style` (formatting only), `build` (dependencies, project and build files), `ci` (workflows and gate scripts), `chore` (anything else) or `revert`. Put `!` before the colon for a breaking change, for example `feat(domain)!: split accounts into envelopes`. A revert is `revert: <original title>`, not git's default `Revert "..."`. The `commit-messages` check (`scripts/check_commit_messages.sh`) enforces it, because the squash merge puts the title, or a lone commit's message, on main.
+3. When a change alters what the app does or shows, use the `verify` skill (`.claude/skills/verify/`): start the app, use the change at phone size and try to break it. Put what you tried and saw in the PR description under "Tried in the app".
+4. Ask a fresh subagent to review the diff for correctness, security and simplicity. Give it the requirement, not your explanation, and have it write down the results it expects before it reads the diff. Fix what it finds.
+5. Keep PRs small: one concern each. Keep a PR a draft until it is finished, because the Claude review reads only its first ready version.
+6. Write the PR title and every commit message as a Conventional Commit: `type(scope): description`, where the lowercase scope is optional and the type is `feat` (new behaviour), `fix` (bug fix), `docs`, `refactor`, `test`, `perf`, `style` (formatting only), `build` (dependencies, project and build files), `ci` (workflows and gate scripts), `chore` (anything else) or `revert`. Put `!` before the colon for a breaking change, for example `feat(domain)!: split accounts into envelopes`. A revert is `revert: <original title>`, not git's default `Revert "..."`. The `commit-messages` check (`scripts/check_commit_messages.sh`) enforces it, because the squash merge puts the title, or a lone commit's message, on main.
 
 ## Merging
 
