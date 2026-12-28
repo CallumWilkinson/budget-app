@@ -26,6 +26,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await check('Empty budget');
     await openAccount(page, 'Everyday', '1000.00');
     await check('Accounts');
+    await page.getByRole('link', { name: 'How this app works' }).click();
+    await page.getByText('What the app saves').waitFor();
+    await check('How it works');
+    await page.goBack();
     await page.getByRole('link', { name: 'Share this budget' }).click();
     await page.getByRole('button', { name: 'Make an invite link' }).click();
     await page.getByLabel('Invite link').waitFor();

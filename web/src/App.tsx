@@ -23,6 +23,7 @@ import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
 import { GoalsPage } from './GoalsPage';
 import { HistoryPage } from './HistoryPage';
+import { HowPage } from './HowPage';
 import { ImportPage } from './ImportPage';
 import { PasswordPage } from './PasswordPage';
 import { PrivacyPage } from './PrivacyPage';
@@ -194,6 +195,8 @@ function Page({
       ) : (
         <BudgetPage month={thisMonth()} />
       );
+    case 'how':
+      return <HowPage />;
     case 'password':
       return <PasswordPage />;
     case 'backup':
