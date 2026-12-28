@@ -2,7 +2,7 @@
 # The single source of truth for quality gates. CI runs exactly these steps, plus CodeQL.
 # Quality gates are frozen after Milestone 0: never weaken them without Callum's approval.
 #
-# Usage: scripts/check.sh [all|conventions|secrets|workflows|backend|mutation|frontend|e2e]...
+# Usage: scripts/check.sh [all|conventions|secrets|workflows|backend|mutation|frontend|web-mutation|e2e]...
 # Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration and e2e tests).
 set -euo pipefail
 
@@ -78,11 +78,17 @@ frontend() {
   step "Web: dependency rules (dependency-cruiser) and unused files, exports and packages (Knip)"
   (cd web && npm run depcruise && npm run knip)
 
-  step "Web: mutation testing (StrykerJS, break below 80%)"
-  (cd web && npm run mutation)
-
   step "Web: vulnerable npm packages"
   (cd web && npm audit)
+}
+
+web_mutation() {
+  step "Install web dependencies"
+  (cd web && npm ci)
+
+  # CI splits this between machines with WEB_MUTATION_PART (see web/stryker.config.mjs).
+  step "Web: mutation testing (StrykerJS, break below 80%), part ${WEB_MUTATION_PART:-0/1}"
+  (cd web && npm run mutation)
 }
 
 scan_images() {
@@ -116,11 +122,11 @@ e2e() {
 }
 
 suites=("$@")
-[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions secrets workflows backend mutation frontend e2e)
+[[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions secrets workflows backend mutation frontend web-mutation e2e)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | secrets | workflows | backend | mutation | frontend | e2e) "$suite" ;;
+    conventions | secrets | workflows | backend | mutation | frontend | web-mutation | e2e) "${suite//-/_}" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done
