@@ -1,7 +1,8 @@
 using System.Security.Claims;
+using BudgetLedger.Application;
 using BudgetLedger.Application.Budgets;
 using BudgetLedger.Application.Examples;
-using BudgetLedger.Domain;
+using static BudgetLedger.Application.Requests;
 
 namespace BudgetLedger.Api.Endpoints;
 
@@ -41,10 +42,4 @@ public static class BudgetEndpoints
         budget.MapPost("/move", (Month month, MoveAmount money, ClaimsPrincipal user, BudgetCommands commands, CancellationToken cancellationToken) =>
             commands.MoveAsync(user.HouseholdId(), money.FromEnvelopeId, money.ToEnvelopeId, month.FirstDay, money.Amount, cancellationToken));
     }
-
-    internal sealed record EnvelopeAmount(Guid EnvelopeId, Money Amount);
-
-    internal sealed record EnvelopeAmounts(IReadOnlyList<EnvelopeAmount?> Envelopes);
-
-    internal sealed record MoveAmount(Guid FromEnvelopeId, Guid ToEnvelopeId, Money Amount);
 }

@@ -1,7 +1,8 @@
 using System.Security.Claims;
+using BudgetLedger.Application;
 using BudgetLedger.Application.Accounts;
 using BudgetLedger.Application.PutAway;
-using BudgetLedger.Domain;
+using static BudgetLedger.Application.Requests;
 
 namespace BudgetLedger.Api.Endpoints;
 
@@ -32,8 +33,4 @@ public static class AccountEndpoints
         api.MapGet("/put-away", (ClaimsPrincipal user, ListPutAway query, CancellationToken cancellationToken) =>
             query.ExecuteAsync(user.HouseholdId(), cancellationToken));
     }
-
-    internal sealed record NewAccount(string Name, Money OpeningBalance, DateOnly OpenedOn);
-
-    internal sealed record ActualBalance(Money Balance);
 }

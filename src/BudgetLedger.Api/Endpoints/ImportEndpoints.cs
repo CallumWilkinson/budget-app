@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BudgetLedger.Application.BankImports;
+using static BudgetLedger.Application.Requests;
 
 namespace BudgetLedger.Api.Endpoints;
 
@@ -15,8 +16,4 @@ public static class ImportEndpoints
         import.MapPost("/", (Guid accountId, ChosenRows chosen, ClaimsPrincipal user, ImportCommand command, CancellationToken cancellationToken) =>
             command.ExecuteAsync(user.HouseholdId(), accountId, [.. chosen.Rows.OfType<ImportRow>()], cancellationToken));
     }
-
-    internal sealed record BankCsv(string Csv, bool MoneyOutIsPlus = false);
-
-    internal sealed record ChosenRows(IReadOnlyList<ImportRow?> Rows);
 }
