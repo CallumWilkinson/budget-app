@@ -28,6 +28,7 @@ frozen_patterns=(
   '^tests/BudgetLedger\.(Domain|Application)\.Tests/[^/]*\.csproj$' # coverage thresholds
   '(^|/)stryker-config\.(json|ya?ml)$'
   '(^|/)\.gitleaks(ignore|\.toml)$'
+  '(^|/)\.git(ignore|attributes)$'        # can hide a file from the secret scan, Knip and Prettier
   '(^|/)\.npmrc$'                        # could lower npm audit's level
   '(^|/)eslint\.config\.'
   '(^|/)tsconfig[^/]*\.json$'
