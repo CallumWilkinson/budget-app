@@ -31,6 +31,18 @@ export function BillForm({ button, bill, save }: Props) {
   // Several of these forms can be on one page, and radio buttons with one name work as one group.
   const kindName = useId();
   const [kind, setKind] = useState(bill ? kindOf(bill) : 'Bill');
+  // Kept apart, so that changing what it is never turns around where the money goes.
+  const [from, setFrom] = useState(
+    kind === 'Income' ? undefined : bill?.accountId,
+  );
+  const [into, setInto] = useState(
+    kind === 'Income' ? bill?.accountId : bill?.toAccountId,
+  );
+  const account = {
+    Bill: from ?? into,
+    Income: into ?? from,
+    Transfer: from,
+  }[kind];
 
   return (
     <Load<Account[]> path="accounts">
@@ -91,10 +103,12 @@ export function BillForm({ button, bill, save }: Props) {
                   />
                 )}
                 <Choice
+                  key={kind}
                   label={kinds[kind].account}
                   name="account"
                   prompt="Choose an account"
-                  chosen={bill?.accountId}
+                  chosen={account}
+                  onChoose={kind === 'Income' ? setInto : setFrom}
                   options={accounts}
                 />
                 {kind === 'Transfer' && (
@@ -102,7 +116,8 @@ export function BillForm({ button, bill, save }: Props) {
                     label="To account"
                     name="to"
                     prompt="Choose an account"
-                    chosen={bill?.toAccountId}
+                    chosen={into}
+                    onChoose={setInto}
                     options={accounts}
                   />
                 )}

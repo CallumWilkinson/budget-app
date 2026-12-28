@@ -71,14 +71,14 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .ToList();
 
         MarkSimilar(preview, alreadyThere.Where(entry => entry.Key.Day >= similarFrom.DayNumber && entry.Key.Day <= similarTo.DayNumber).ToDictionary());
-        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid));
+        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid), (bill, date) => OtherAccountTakes(bill, date, ledger, recorded, accountId));
 
         return preview;
 
         bool CanBePaid(Bill bill) =>
             bill.ChangeTo(accountId) != Money.Zero
             && (bill.EnvelopeId is not { } envelopeId || activeEnvelopes.Contains(envelopeId))
-            && !ledger.Accounts.Any(each => each.IsClosed && (each.Id == bill.AccountId || each.Id == bill.ToAccountId));
+            && ledger.HasOpenAccounts(bill);
 
         ImportStatus StatusOf(BankRow row)
         {
@@ -114,7 +114,17 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         }
     }
 
-    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills)
+    private static bool OtherAccountTakes(Bill bill, DateOnly date, Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId)
+    {
+        var other = ledger.Accounts.SingleOrDefault(account => account.Id != accountId && bill.ChangeTo(account.Id) != Money.Zero);
+
+        // A transfer also changes its other account. That one may have been opened later, or already have the money
+        // because somebody made it match the bank since.
+        return other is null
+            || (date >= other.OpenedOn && !recorded.Any(entry => entry.Kind is EntryKind.Correction && entry.AccountId == other.Id && entry.Date >= date));
+    }
+
+    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills, Func<Bill, DateOnly, bool> canBePaidOn)
     {
         var next = bills.ToDictionary(bill => bill.Id);
 
@@ -140,7 +150,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
 
                 // The one due first, so that bills for the same amount keep their order.
                 var likely = next.Values
-                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
+                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue && canBePaidOn(bill, row.Date))
                     .MinBy(bill => bill.Due);
 
                 if (likely is not null)

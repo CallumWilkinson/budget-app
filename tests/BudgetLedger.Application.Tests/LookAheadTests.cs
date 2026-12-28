@@ -45,6 +45,22 @@ public sealed class LookAheadTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_ATransferToAnAccountThatWasClosed_When_LookingAhead_Then_ItIsLeftOut()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 100m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(30m), FirstOfMarch, BillFrequency.Monthly, savings, CancellationToken.None);
+        await Accounts.CloseAsync(Household, savings, CancellationToken.None);
+
+        // When
+        var ahead = await LookAheadAsync();
+
+        // Then
+        ahead.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_SeveralAccounts_When_LookingAhead_Then_OnlyOpenOnesWithSomethingDueShow()
     {
         // Given

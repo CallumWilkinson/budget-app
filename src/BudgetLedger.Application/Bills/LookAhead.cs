@@ -16,6 +16,7 @@ public sealed class LookAhead(ILedgerStore ledgers, TimeProvider clock)
     {
         var ledger = await ledgers.LoadAsync(householdId, cancellationToken);
         var today = clock.Today();
+        var bills = ledger.Bills.Where(ledger.HasOpenAccounts).ToList();
 
         return ledger.Accounts
             .Where(account => !account.IsClosed)
@@ -23,7 +24,7 @@ public sealed class LookAhead(ILedgerStore ledgers, TimeProvider clock)
                 account.Id,
                 account.Name,
                 ledger.AccountBalance(account.Id),
-                ComingUp(ledger.AccountBalance(account.Id), ledger.Bills, account.Id, today)))
+                ComingUp(ledger.AccountBalance(account.Id), bills, account.Id, today)))
             .Where(account => account.ComingUp.Count > 0)
             .ToList();
     }

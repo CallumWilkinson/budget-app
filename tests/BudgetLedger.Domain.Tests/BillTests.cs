@@ -454,6 +454,20 @@ public sealed class BillTests : LedgerTestBase
     }
 
     [Fact]
+    public void Given_ATransferBetweenAccounts_When_EachOfThemCloses_Then_ItCanOnlyBePaidWhileBothAreOpen()
+    {
+        // Given
+        AccountOpened[] accounts = [Opened(Everyday, 0m), Opened(Savings, 0m), Opened(Groceries, 0m)];
+
+        // When
+        var canBePaid = new[] { Groceries, Everyday, Savings }
+            .Select(closed => Ledger.Replay([.. accounts, new AccountClosed(closed)]).HasOpenAccounts(MonthlySaving()));
+
+        // Then
+        canBePaid.Should().Equal(true, false, false);
+    }
+
+    [Fact]
     public void Given_ATransferWithAnEnvelope_When_ItIsAdded_Then_ItIsRefused()
     {
         // Given
