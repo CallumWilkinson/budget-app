@@ -4,7 +4,7 @@ Rules for any agent working in this repository. `docs/spec.md` holds the scope a
 
 ## The owner
 
-Callum directs this project from his phone: he sets the scope and approves the rules, and by design doesn't review changes line by line. Quality comes from automated gates, not human review. Explain results in plain English, without code, when talking to him.
+Callum chooses the architecture, the testing rules and the quality bar, sets the scope and approves every change to the rules. By design, automated gates and independent reviews take the place of line-by-line review by Callum. Explain results in plain English, without code, when talking to him.
 
 ## Planning work
 
