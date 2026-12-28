@@ -380,6 +380,11 @@ details > .kinds {
   margin-bottom: 1rem;
 }
 
+/* Long answers go under each other, so that large text fits. */
+.guards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .kinds legend {
   padding: 0 0 0.25rem;
   font-weight: 600;

@@ -84,6 +84,7 @@ function Story() {
           </li>
         </ul>
       </details>
+      <a href="#/built">How it was built</a>
     </>
   );
 }

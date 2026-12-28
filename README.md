@@ -19,7 +19,7 @@ Under the hood it is event-sourced envelope budgeting in C# (.NET 10) and React,
 
 ![Four phone screens: this month's envelopes, the spending report, the activity list, and the budget in dark mode](docs/screens.png)
 
-It is also an experiment: the code is written by AI agents (Claude Code) with almost no human code review. Quality comes from automated gates that every pull request must pass before it can merge. See [docs/how-it-was-built.md](docs/how-it-was-built.md) for how that works, and [docs/spec.md](docs/spec.md) for the full brief.
+It also shows how to engineer an app with AI agents. Callum Wilkinson chose the architecture, the testing rules and the quality bar, and Claude Code writes the code to that design. In place of line-by-line review, every pull request must pass automated gates before it can merge, and a second AI agent reviews the changes that agents write. **[See how it was built](https://callumwilkinson.github.io/budget-app/#/built)**, or read [the full story](docs/how-it-was-built.md) and [the brief](docs/spec.md).
 
 ## What it does
 
