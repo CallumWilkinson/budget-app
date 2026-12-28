@@ -322,6 +322,25 @@ describe('sorting shops', () => {
     await screen.findByText('ZYXW moved to Health.');
 
     // Then
+    expect(screen.getByLabelText(/^ALDI/)).toHaveFocus();
+  });
+
+  it('Given the last shop in the list, When it was moved, Then the keyboard stays on it', async () => {
+    // Given
+    serve({
+      ...shops,
+      'GET shops': {
+        ...shops['GET shops'],
+        shops: shops['GET shops'].shops.slice(0, 1),
+      },
+    });
+
+    // When
+    open('shops');
+    await moveToHealth();
+    await screen.findByText('ZYXW moved to Health.');
+
+    // Then
     expect(screen.getByLabelText(/^ZYXW/)).toHaveFocus();
   });
 

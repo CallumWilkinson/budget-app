@@ -51,18 +51,21 @@ public sealed class BankFileFirstTests : ApplicationTestBase
     [InlineData("EFTPOS PURCHASE ZYXW ONLINE 1234 SYDNEY AU Card xx1234", "ZYXW ONLINE", "Not sorted yet")]
     [InlineData("WITHDRAWAL MOBILE 1234567 BPAY CITY COUNCIL", "CITY COUNCIL", "Not sorted yet")]
     [InlineData("WITHDRAWAL BY EFTPOS 1234567 ZYXW BOOKS", "ZYXW BOOKS", "Not sorted yet")]
-    [InlineData("WITHDRAWAL ONLINE 1234567 PYMT STAN SMITH", "STAN SMITH", "Not sorted yet")]
-    [InlineData("ONLINE T1234567890 JOHN SMITH", "JOHN SMITH", "Not sorted yet")]
+    [InlineData("WITHDRAWAL ONLINE 1234567 PYMT STAN SMITH", "WITHDRAWAL ONLINE PYMT STAN SMITH", "Not sorted yet")]
+    [InlineData("ONLINE T1234567890 JOHN SMITH", "ONLINE JOHN SMITH", "Not sorted yet")]
     [InlineData("OSKO PAYMENT T1234567890 JOHN SMITH", "OSKO PAYMENT JOHN SMITH", "Transfers")]
     [InlineData("WITHDRAWAL ATM 1234 RICHMOND", "ATM", "Cash")]
     [InlineData("Smith Real Estate 0042", "SMITH REAL ESTATE", "Rent or mortgage")]
     [InlineData("SHELLEY'S FLOWERS", "SHELLEYS FLOWERS", "Not sorted yet")]
     [InlineData("VISA PURCHASE 1234", "VISA PURCHASE", "Not sorted yet")]
     [InlineData("WITHDRAWAL ONLINE 1234567 PYMT CREDIT CARD", "WITHDRAWAL ONLINE PYMT CREDIT CARD", "Not sorted yet")]
-    [InlineData("ONLINE T1234567890 STAN SMITH", "STAN SMITH", "Not sorted yet")]
-    [InlineData("ANZ MOBILE BANKING PAYMENT 123456 TO JOHN COLES", "JOHN COLES", "Not sorted yet")]
+    [InlineData("ONLINE T1234567890 STAN SMITH", "ONLINE STAN SMITH", "Not sorted yet")]
+    [InlineData("ANZ MOBILE BANKING PAYMENT 123456 TO JOHN COLES", "ANZ MOBILE BANKING PAYMENT TO JOHN COLES", "Not sorted yet")]
     [InlineData("Transfer To PayID 0412345678", "TRANSFER TO PAYID 0412345678", "Transfers")]
     [InlineData("ANZ TRANSFER 123456 TO 013225123456789", "ANZ TRANSFER TO 013225123456789", "Transfers")]
+    [InlineData("ANZ INTERNET BANKING PAYMENT 123456 TO JOHN SMITH", "ANZ BANKING PAYMENT TO JOHN SMITH", "Not sorted yet")]
+    [InlineData("ANZ INTERNET BANKING BPAY CITY COUNCIL 123", "CITY COUNCIL", "Not sorted yet")]
+    [InlineData("BPAY 23796 1234567890", "BPAY 23796", "Not sorted yet")]
     public async Task Given_WhatABankWrites_When_ItIsSorted_Then_TheShopAndItsCategoryAreFound(string description, string shop, string category)
     {
         // Given
@@ -334,6 +337,8 @@ public sealed class BankFileFirstTests : ApplicationTestBase
     [InlineData("ANZ MOBILE BANKING PAYMENT 123456 TO LANDLORD", "ANZ MOBILE BANKING PAYMENT 123457 TO PLUMBER")]
     [InlineData("WITHDRAWAL ONLINE 1234567 PYMT LANDLORD", "WITHDRAWAL ONLINE 1234568 PYMT PLUMBER")]
     [InlineData("WITHDRAWAL-OSKO PAYMENT 1234567 J SMITH", "WITHDRAWAL-OSKO PAYMENT 1234568 A JONES")]
+    [InlineData("WITHDRAWAL ONLINE 1234567 PYMT STAN", "STAN 4029 SYDNEY")]
+    [InlineData("ANZ MOBILE BANKING PAYMENT 123456 TO COLES", "COLES 0456 HAWTHORN")]
     public async Task Given_PaymentsToTwoPeople_When_OneIsMoved_Then_TheOtherStays(string first, string second)
     {
         // Given
@@ -348,6 +353,19 @@ public sealed class BankFileFirstTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_TwoLinesWithOnlyANumber_When_TheyAreSorted_Then_EachKeepsItsNumberAsItsName()
+    {
+        // Given
+        const string File = "Date,Amount,Description\n01/02/2026,-10.00,12345678\n02/02/2026,-5.00,000123";
+
+        // When
+        await SortFileAsync(File);
+
+        // Then
+        (await ListShopsAsync()).Shops.Select(shop => shop.Name).Should().Equal("12345678", "000123");
+    }
+
+    [Fact]
     public async Task Given_APaymentToOnePerson_When_TheNextHasAnotherReceiptNumber_Then_ItIsTheSamePlace()
     {
         // Given
@@ -357,7 +375,7 @@ public sealed class BankFileFirstTests : ApplicationTestBase
         await SortFileAsync(File);
 
         // Then
-        (await ListShopsAsync()).Shops.Should().Equal(new ShopSpending("LANDLORD", "Not sorted yet", 2, Money.FromDollars(60m)));
+        (await ListShopsAsync()).Shops.Should().Equal(new ShopSpending("WITHDRAWAL ONLINE PYMT LANDLORD", "Not sorted yet", 2, Money.FromDollars(60m)));
     }
 
     [Fact]

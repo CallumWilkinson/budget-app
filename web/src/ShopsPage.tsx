@@ -88,14 +88,17 @@ function ShopRow({
         <ActionForm
           button={`Move to ${chosen}`}
           action={async () => {
+            const next = list.current
+              ?.closest('li')
+              ?.nextElementSibling?.querySelector('select');
             onMoved('');
             await send('shops', { shop: name, category: chosen }, 'PUT');
             // Before the choice is forgotten, or the old category would show for a moment.
             await queries.invalidateQueries({ queryKey: ['shops'] });
             setChosen(undefined);
             onMoved(`${name} moved to ${chosen}.`);
-            // The button goes away, and the keyboard would lose its place with it.
-            list.current?.focus({ preventScroll: true });
+            // The button goes away and the shop can move down the list, so the keyboard goes on to the next shop.
+            (next ?? list.current)?.focus();
           }}
         />
       )}

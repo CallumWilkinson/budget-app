@@ -63,32 +63,37 @@ internal sealed record Shop(string Name, Category Category)
 
     public static Shop Of(string description)
     {
-        var text = Plain(description);
-        var isTransfer = Transfers.Words.Any(word => Has(text, word));
-        var chain = Chains.FirstOrDefault(each => !isTransfer && !IsToAPerson(text) && Has(text, each.Name));
+        // ANZ's own words for its website, which would look like an internet bill.
+        var text = Plain(description).Replace("INTERNET BANKING", "BANKING", StringComparison.Ordinal);
+        var isToAPerson = IsToAPerson(text);
+        var chain = Chains.FirstOrDefault(each => !isToAPerson && Has(text, each.Name));
 
         return chain.Name is null
-            ? new Shop(isTransfer ? WithoutReceipt(text) : NameIn(text), Categories.FirstOrDefault(category => category.Words.Any(word => Has(text, word))) ?? NotSorted)
+            ? new Shop(isToAPerson ? WithoutReceipt(text) : NameIn(text), Categories.FirstOrDefault(category => category.Words.Any(word => Has(text, word))) ?? NotSorted)
             : new Shop(chain.Name, chain.Category);
     }
 
     /// <summary>
-    /// Whether this is how Westpac, ANZ or NAB writes a payment to somebody, who can also be called Stan or Coles.
+    /// Whether this is a transfer, or how Westpac, ANZ or NAB writes a payment to somebody, who can also be called Stan or
+    /// Coles. The bank's words stay in the name, so that nobody shares one with a shop.
     /// </summary>
     /// <param name="text">The plain description.</param>
     private static bool IsToAPerson(string text) =>
-        Has(text, "PYMT") || Has(text, "BANKING PAYMENT") || (text.Split(' ') is ["ONLINE", var receipt, ..] && IsNumber(receipt));
+        Transfers.Words.Append("PYMT").Append("BANKING PAYMENT").Any(word => Has(text, word))
+        || (text.Split(' ') is ["ONLINE", var receipt, ..] && IsNumber(receipt));
 
-    /// <summary>Keeps what tells two people apart, such as XX1234 or the number of a phone or an account.</summary>
+    /// <summary>Keeps what tells two people or billers apart, such as XX1234 or the number of a phone, an account or a biller.</summary>
     /// <param name="text">The plain description.</param>
     private static string WithoutReceipt(string text)
     {
         const int ShortestReceipt = 6;
         var words = text.Split(' ');
 
-        return string.Join(' ', words.Where((word, index) =>
-            (index > 0 && words[index - 1] is "TO" or "PAYID")
-            || (!word.All(char.IsDigit) && word.Count(char.IsDigit) < ShortestReceipt)));
+        var kept = words.Where((word, index) =>
+            (index > 0 && words[index - 1] is "TO" or "PAYID" or "BPAY")
+            || (!word.All(char.IsDigit) && word.Count(char.IsDigit) < ShortestReceipt));
+
+        return string.Join(' ', kept) is { Length: > 0 } found ? found : text;
     }
 
     /// <summary>The words between what banks write first and the first number, which is a branch, a card or a date.</summary>
