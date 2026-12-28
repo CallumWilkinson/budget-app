@@ -341,7 +341,7 @@ describe('getting around', () => {
     );
   });
 
-  it('Given any page, When it opens, Then the four tabs lead to the main pages', async () => {
+  it('Given any page, When it opens, Then the five tabs lead to the main pages', async () => {
     // Given
     serve({ 'GET accounts': [] });
 
@@ -356,6 +356,7 @@ describe('getting around', () => {
         tab.getAttribute('href'),
       ]),
     ).toEqual([
+      ['Spending', '#/spending'],
       ['Budget', '#/budget'],
       ['Accounts', '#/accounts'],
       ['Add', '#/add'],

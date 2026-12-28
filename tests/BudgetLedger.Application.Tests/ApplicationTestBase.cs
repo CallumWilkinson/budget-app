@@ -134,4 +134,31 @@ public abstract class ApplicationTestBase
 
     protected Task ImportAsync(Guid accountId, params ImportRow[] rows) =>
         new ImportCommand(_ledgers, Clock).ExecuteAsync(Household, accountId, rows, CancellationToken.None);
+
+    /// <summary>Drops in a bank's file, without naming the columns or choosing anything.</summary>
+    /// <param name="csv">The file.</param>
+    /// <param name="accountId">The account it is for, when that is chosen.</param>
+    /// <param name="moneyOutIsPlus">How it shows money out, when that is chosen.</param>
+    protected Task<SortedFile> SortFileAsync(string csv, Guid? accountId = null, bool? moneyOutIsPlus = null) =>
+        new SortBankFile(Recorded, _ledgers, Clock).ExecuteAsync(Household, accountId, csv, moneyOutIsPlus, CancellationToken.None);
+
+    /// <summary>Sends the same file twice at the same moment.</summary>
+    /// <param name="csv">The file.</param>
+    /// <param name="accountId">The account it is for, when that is chosen.</param>
+    protected Task SortFileTwiceAtOnceAsync(string csv, Guid? accountId = null) =>
+        new SortBankFile(new RecordedEntryReader(() => SavedEvents, () => SortFileAsync(csv, accountId)), _ledgers, Clock)
+            .ExecuteAsync(Household, accountId, csv, moneyOutIsPlus: null, CancellationToken.None);
+
+    protected Task<ShopList> ListShopsAsync() => new ListShops(Recorded, _ledgers).ExecuteAsync(Household, CancellationToken.None);
+
+    protected Task MoveShopAsync(string shop, string category) =>
+        new MoveShop(Recorded, _ledgers, Clock).ExecuteAsync(Household, shop, category, CancellationToken.None);
+
+    /// <summary>What was spent in February, by category.</summary>
+    protected async Task<IReadOnlyDictionary<string, Money>> ListSpendingAsync() =>
+        (await GetMonthBudgetAsync(February)).Envelopes
+            .Where(envelope => envelope.Spent != Money.Zero)
+            .ToDictionary(envelope => envelope.Name, envelope => envelope.Spent, StringComparer.Ordinal);
+
+    private RecordedEntryReader Recorded => new(() => SavedEvents);
 }

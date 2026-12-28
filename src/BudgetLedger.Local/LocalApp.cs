@@ -17,12 +17,15 @@ public sealed class LocalApp
     {
         _store = new LocalLedgerStore(clock);
         var accounts = new AccountRoutes(_store, _store, clock);
+        var banks = new BankFileRoutes(_store, _store, clock);
         var budget = new BudgetRoutes(_store, clock);
         var reports = new ReportRoutes(_store, _store, clock);
         _routes = new Dictionary<string, IRoutes>(StringComparer.Ordinal)
         {
             ["accounts"] = accounts,
             ["put-away"] = accounts,
+            ["bank-file"] = banks,
+            ["shops"] = banks,
             ["bills"] = new BillRoutes(_store, _store, clock),
             ["budget"] = budget,
             ["examples"] = budget,

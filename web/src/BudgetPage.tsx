@@ -18,11 +18,15 @@ export function BudgetPage({ month }: { month: string }) {
         {(accounts) =>
           accounts.length === 0 ? (
             <section className="card">
-              <h2>Start with an account</h2>
-              <p>Add the account your money is in, then share it out here.</p>
-              <a className="button" href="#/accounts">
-                Add an account
+              <h2>Start with a bank file</h2>
+              <p>See where your money went, with nothing to set up.</p>
+              <a className="button" href="#/bank-file">
+                Add a bank file
               </a>
+              <p>
+                Or <a href="#/accounts">add an account</a> by hand, then share
+                its money out here.
+              </p>
               <p>
                 Only looking around? Fill this budget with example money. You
                 can clear it later and start your own.
@@ -127,7 +131,8 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           <summary>This is example money</summary>
           <p>
             Clear it to start your own budget. That removes everything in this
-            budget, including what you added, for everybody who shares it.
+            budget, including what you added, for everybody who shares it.{' '}
+            <a href="#/bank-file">Adding your own bank file</a> clears it too.
           </p>
           <ActionForm
             button="Clear it and start my own"

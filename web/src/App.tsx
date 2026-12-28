@@ -10,6 +10,7 @@ import { ActivityPage } from './ActivityPage';
 import { AddPage } from './AddPage';
 import { AheadPage } from './AheadPage';
 import { BackupPage } from './BackupPage';
+import { BankFilePage } from './BankFilePage';
 import { get, Problem } from './api';
 import { BillPage } from './BillPage';
 import { BillsPage } from './BillsPage';
@@ -29,12 +30,14 @@ import { useRoute } from './route';
 import { PutAwayPage } from './PutAwayPage';
 import { SharePage } from './SharePage';
 import { ShareOutPage } from './ShareOutPage';
+import { ShopsPage } from './ShopsPage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
 import { SplitPage } from './SplitPage';
 import { YearPage } from './YearPage';
 
 const tabs = [
+  { page: 'spending', name: 'Spending' },
   { page: 'budget', name: 'Budget' },
   { page: 'accounts', name: 'Accounts' },
   { page: 'add', name: 'Add' },
@@ -183,6 +186,10 @@ function Page({
       return <PasswordPage />;
     case 'backup':
       return <BackupPage />;
+    case 'bank-file':
+      return <BankFilePage />;
+    case 'shops':
+      return <ShopsPage />;
     case 'share':
       return <SharePage />;
     case 'share-out':

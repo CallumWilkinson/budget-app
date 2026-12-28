@@ -407,7 +407,7 @@ describe('the month’s budget', () => {
 
     // Then
     expect(
-      await screen.findByRole('link', { name: 'Add an account' }),
+      await screen.findByRole('link', { name: 'add an account' }),
     ).toHaveAttribute('href', '#/accounts');
   });
 

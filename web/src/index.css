@@ -464,6 +464,7 @@ nav {
 nav a {
   padding: 1rem 0;
   color: var(--muted);
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
