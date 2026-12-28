@@ -16,6 +16,13 @@ Claude asks you for this only when a PR changes the rules or checks themselves.
 
 Your tap covers the PR as it is now. If Claude changes the PR afterwards, it will ask again.
 
+## Put the browser edition online
+
+1. Open https://github.com/callumwilkinson/budget-app/settings/pages
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+
+CI then publishes the app to https://callumwilkinson.github.io/budget-app/ after every merge.
+
 ## CodeQL
 
 CodeQL runs from `ci.yml`. If GitHub offers its **default setup** under Settings, leave it off, because the two can't run together.

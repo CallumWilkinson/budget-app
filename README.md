@@ -1,6 +1,10 @@
 # budget-ledger
 
-An event-sourced envelope budgeting app for one household, in Australian dollars, designed for phones first.
+A budgeting app that keeps your money to yourself. **Your transactions never leave your computer:** there is no account to make and no server that stores them.
+
+**[Try it in your browser](https://callumwilkinson.github.io/budget-app/).** It opens with example money, works without the internet after the first visit, and keeps what you enter in that browser only.
+
+Under the hood it is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly.
 
 ![Four phone screens: this month's envelopes, the spending report, the activity list, and the budget in dark mode](docs/screens.png)
 
@@ -14,14 +18,28 @@ It is also an experiment: the code is written by AI agents (Claude Code) with al
 - **Bank:** import your bank's CSV file. The app suggests envelopes, ticks off the bills it paid, spots what is already there (even when the bank dates it a few days later), and lets you correct an account that doesn't match the bank.
 - **Pay off:** see when a credit card or loan will be paid back and what the interest costs.
 - **Look back:** see where the money went over six months and how this month compares with the last one by the same day, what you spent the most on, what came in and went out, how your total changed, how long your money would last, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
-- **Share:** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
-- **Keep:** download every entry as a spreadsheet, and add the app to your phone's home screen.
+- **Share (server edition only):** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
+- **Keep:** download every entry as a spreadsheet, back up and restore the whole budget (browser edition), and add the app to your phone's home screen.
 
 ## Architecture
 
+There are two editions with the same screens and the same money rules. In the **browser edition** everything runs and stays in the browser:
+
 ```mermaid
 flowchart LR
-    phone["Phone browser<br/>React + TypeScript"] --> proxy["Fly.io's proxy<br/>(nginx locally)"]
+    subgraph browser["Your browser"]
+        screens["React + TypeScript"] --> wasm["Browser<br/>C# as WebAssembly"]
+        wasm --> local["Local<br/>answers like the API"]
+        local --> app["Application"] --> domain["Domain"]
+        screens --> saved[("The browser's database<br/>events, one line each")]
+    end
+```
+
+The **server edition** is for a household that wants to share a budget on its own computer:
+
+```mermaid
+flowchart LR
+    phone["Phone browser<br/>React + TypeScript"] --> proxy["nginx"]
     proxy --> api["Api<br/>ASP.NET Core minimal APIs,<br/>also serves the web pages"]
 
     subgraph backend["Backend (.NET 10)"]
@@ -34,7 +52,7 @@ flowchart LR
     infra --> db[("PostgreSQL<br/>event store")]
 ```
 
-Dependencies point inwards only; architecture tests fail the build otherwise. Decisions are recorded in [docs/adr](docs/adr).
+Dependencies point inwards only; architecture tests fail the build otherwise. One test sends the same requests to both editions and compares every answer, so they can't drift apart. Decisions are recorded in [docs/adr](docs/adr).
 
 ## Quality gates
 
@@ -43,6 +61,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | Gate | Tool |
 | --- | --- |
 | Build with warnings as errors, nullable, analyzers, code style | .NET SDK, `dotnet format` |
+| Nothing leaves the browser edition while it is used | Playwright, the page's security policy, architecture test |
 | Unit, architecture and integration tests | xUnit, AwesomeAssertions, NetArchTest, Testcontainers |
 | Domain uses no clock, randomness, files or floating point | architecture test on the compiled code (Mono.Cecil) |
 | 90% line and branch coverage on Domain and Application | coverlet |
@@ -63,13 +82,20 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 
 ## Run it
 
-You need Docker.
+The browser edition needs nothing: [open it](https://callumwilkinson.github.io/budget-app/). To build it yourself, with the .NET 10 SDK and Node 22:
+
+```bash
+(cd web && npm ci) && scripts/build_browser.sh
+(cd web && npx vite preview --outDir ../artifacts/browser)
+```
+
+The server edition needs Docker.
 
 ```bash
 docker compose up --build
 ```
 
-Then open http://localhost:8080, create an account with any email, and choose "Try it with example money" to look around. To put it on the internet, see [docs/launch.md](docs/launch.md). The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
+Then open http://localhost:8080, create an account with any email, and choose "Try it with example money" to look around. The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
 
 To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
 
@@ -80,7 +106,7 @@ scripts/check.sh
 ## Project layout
 
 ```text
-src/       BudgetLedger.Domain, .Application, .Infrastructure, .Api
+src/       BudgetLedger.Domain, .Application, then .Infrastructure and .Api (server) or .Local and .Browser
 tests/     unit, architecture and integration test projects
 web/       React app, Vitest unit tests, Playwright e2e tests
 scripts/   check.sh (all gates) and the test-convention checker
@@ -93,5 +119,10 @@ docs/      spec, ADRs and repository settings
 1. Domain: accounts, categories and monthly budgets as events (done)
 2. API and persistence: Marten, projections, endpoints, sign-in (done)
 3. Frontend: accounts, quick-add transaction, month view, move money (done)
-4. Showcase: bank CSV import, "as of" history view, spending report (done); Fly.io deploy (ready, see [docs/launch.md](docs/launch.md))
+4. Showcase: bank CSV import, "as of" history view, spending report (done)
 5. Extras: sharing with a link, goals, groups, regular bills, finding and fixing entries, downloads (done)
+6. Private and offline: the browser edition (done), a bank file first, a page that shows that nothing is sent, a Windows app
+
+## Licence
+
+[MIT](LICENSE)

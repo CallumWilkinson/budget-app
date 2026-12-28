@@ -111,7 +111,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
       - run: scripts/check.sh e2e
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: artifacts/browser
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -172,3 +179,19 @@ jobs:
           for result in $RESULTS; do
             [ "$result" = "success" ] || { echo "A quality gate did not pass."; exit 1; }
           done
+
+  # Puts the browser edition online: exactly the files that the e2e job tested, and only when every gate passed.
+  publish:
+    timeout-minutes: 10
+    if: github.ref == 'refs/heads/main'
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write # shows GitHub Pages that the files come from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\BudgetLedger.Application\BudgetLedger.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BudgetLedger.Local.Tests" />
+  </ItemGroup>
+</Project>

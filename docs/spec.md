@@ -2,6 +2,15 @@
 
 This spec comes from Callum's planning chat on 2026-12-19. It is the source of truth for scope, stack and quality gates. Change it only with Callum's approval.
 
+## Direction since 2026-12-24
+
+Callum approved a new direction, which wins wherever this spec differs from it: an open source (MIT), private app where a person's transactions never leave their computer. No server holds other people's data, and Fly.io hosting is dropped. The app starts from three months of bank transactions in a CSV file and shows where the money goes. See ADR 0011. The steps are:
+
+1. A browser edition that needs no server, keeps everything in the browser and doubles as the demo. Visitors may use their own file.
+2. Bank file first: from the file to spending by category without any setup, and without any online AI.
+3. A front page that shows that nothing is sent.
+4. A Windows app through the Microsoft Store, with the data in one file on the computer.
+
 ## Goal
 
 A portfolio project that shows how to direct AI agents to build a real .NET application safely. Callum decides what to build, sets the quality bar, and approves every change to the checks. By design Callum doesn't review changes line by line, so automated checks and independent AI reviews must catch the mistakes.
@@ -18,7 +27,7 @@ An event-sourced envelope budgeting app ("budget-ledger"): mobile-first, Austral
 - React + TypeScript + Vite + React Query
 - ASP.NET Core Identity
 - Docker Compose, GitHub Actions
-- Fly.io from Milestone 4
+- Browser edition: the same C# as WebAssembly, on GitHub Pages
 
 ## How the work runs
 

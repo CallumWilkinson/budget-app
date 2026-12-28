@@ -19,6 +19,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Allowed property names, and allowed item names with their allowed attributes.
 SDKS = {"Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web"}
+# Only this project may be compiled to WebAssembly. Its calls between C# and the page need unsafe code, which .NET writes.
+WEBASSEMBLY_PROJECT = "src/BudgetLedger.Browser/BudgetLedger.Browser.csproj"
 # Include, Threshold and ThresholdType are the coverage settings in the frozen test projects.
 CSPROJ_PROPERTIES = {"OutputType", "UserSecretsId", "Include", "Threshold", "ThresholdType"}
 CSPROJ_ITEMS = {
@@ -39,12 +41,12 @@ ALLOWED_MSBUILD_FILE = re.compile(r"(^|/)Directory\.(Build|Solution)\.(props|tar
 REQUIRED_ANALYZERS = {"Meziantou.Analyzer", "Roslynator.Analyzers"}
 
 
-def check(path: pathlib.Path, root_attributes: set[str], properties: set[str], items: dict[str, set[str]]) -> list[str]:
+def check(path: pathlib.Path, root_attributes: set[str], properties: set[str], items: dict[str, set[str]], sdks: set[str] = SDKS) -> list[str]:
     where = path.relative_to(ROOT)
     project = ET.parse(path).getroot()
     problems = [f"{where}: <Project> attribute '{a}' is not allowed" for a in set(project.attrib) - root_attributes]
-    if "Sdk" in project.attrib and project.attrib["Sdk"] not in SDKS:
-        problems.append(f"{where}: Sdk must be one of {sorted(SDKS)}")
+    if "Sdk" in project.attrib and project.attrib["Sdk"] not in sdks:
+        problems.append(f"{where}: Sdk must be one of {sorted(sdks)}")
     for group in project:
         if group.tag not in ("PropertyGroup", "ItemGroup"):
             problems.append(f"{where}: <{group.tag}> is not allowed")
@@ -83,7 +85,9 @@ def main() -> int:
     problems += [f"{name}: outside every project, so CI would never build or run it" for name in tracked if name.endswith(".cs") and not name.startswith(project_folders)]
     for name in tracked:
         path = ROOT / name
-        if name.endswith(".csproj"):
+        if name == WEBASSEMBLY_PROJECT:
+            problems += check(path, {"Sdk"}, {"AllowUnsafeBlocks"}, CSPROJ_ITEMS, {"Microsoft.NET.Sdk.WebAssembly"})
+        elif name.endswith(".csproj"):
             problems += check(path, {"Sdk"}, CSPROJ_PROPERTIES, CSPROJ_ITEMS)
     packages = ROOT / "Directory.Packages.props"
     problems += check(packages, set(), PACKAGES_PROPERTIES, PACKAGES_ITEMS)
