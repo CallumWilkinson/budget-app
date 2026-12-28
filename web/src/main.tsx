@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { isBrowserEdition } from './edition';
 import './index.css';
 import { createQueries } from './queries';
 
@@ -18,3 +19,11 @@ createRoot(root).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+if (isBrowserEdition()) {
+  // Keeps a copy of the app itself, so that it opens without the internet.
+  void navigator.serviceWorker.register('offline.js', {
+    // The browser could otherwise remember an old list of files for a while.
+    updateViaCache: 'none',
+  });
+}

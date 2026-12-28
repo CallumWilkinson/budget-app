@@ -12,8 +12,20 @@ import {
   screen,
 } from '@testing-library/react';
 import { createElement } from 'react';
+import type { Mock } from 'vitest';
 import { App } from './App';
+import * as localServer from './localServer';
 import { createQueries } from './queries';
+
+// The real one has its own tests, in localServer.test.ts and web/e2e/browser. This one asks the same stand-in for the
+// server as every other test.
+vi.mock('./localServer', () => ({
+  Unreadable: class extends Error {},
+  answer: (path: string, init?: RequestInit) => fetch(`/api/${path}`, init),
+  backUp: vi.fn(),
+  restore: vi.fn(),
+  deleteAll: vi.fn(),
+}));
 
 // A slow machine can take more than half a second to draw the first screen. Mutation testing makes tests fail
 // hundreds of times, so there failing has to be quick. Stryker says that it is running with this variable.
@@ -51,6 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -111,6 +124,22 @@ export function open(path = ''): void {
   const client = createQueries();
 
   render(createElement(QueryClientProvider, { client }, createElement(App)));
+}
+
+/** Opens the edition without a server, where backups are kept and used by what is returned. */
+export function openBrowserEdition(path = ''): {
+  backUp: Mock<typeof localServer.backUp>;
+  restore: Mock<typeof localServer.restore>;
+  deleteAll: Mock<typeof localServer.deleteAll>;
+} {
+  vi.stubEnv('MODE', 'browser');
+  open(path);
+
+  return {
+    backUp: vi.mocked(localServer.backUp),
+    restore: vi.mocked(localServer.restore),
+    deleteAll: vi.mocked(localServer.deleteAll),
+  };
 }
 
 /** Whether something shows within half a second. For what must not show: it could still have been on its way. */

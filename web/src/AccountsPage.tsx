@@ -2,10 +2,15 @@ import { ActionForm } from './ActionForm';
 import { send, type Account } from './api';
 import { today } from './dates';
 import { BalanceFields, Field } from './Field';
+import { FileLink } from './FileLink';
 import { Load } from './Load';
 import { formatMoney, parseBalance } from './money';
 
-export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
+export function AccountsPage({
+  onSignedOut,
+}: {
+  onSignedOut?: (() => void) | undefined;
+}) {
   return (
     <main>
       <title>Accounts · Budget Ledger</title>
@@ -39,20 +44,23 @@ export function AccountsPage({ onSignedOut }: { onSignedOut: () => void }) {
         )}
       </Load>
       <div className="more">
-        <a href="#/share">Share this budget</a>
-        <a href="/api/entries/export" download>
+        {onSignedOut && <a href="#/share">Share this budget</a>}
+        <FileLink path="entries/export" name="budget.csv" download>
           Download all entries as a spreadsheet
-        </a>
+        </FileLink>
+        {!onSignedOut && <a href="#/backup">Back up or restore</a>}
         <a href="#/put-away">Archived and closed</a>
-        <a href="#/password">Change password</a>
+        {onSignedOut && <a href="#/password">Change password</a>}
       </div>
-      <ActionForm
-        button="Sign out"
-        action={async () => {
-          await send('auth/logout');
-          onSignedOut();
-        }}
-      />
+      {onSignedOut && (
+        <ActionForm
+          button="Sign out"
+          action={async () => {
+            await send('auth/logout');
+            onSignedOut();
+          }}
+        />
+      )}
     </main>
   );
 }

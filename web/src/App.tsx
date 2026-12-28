@@ -9,12 +9,14 @@ import { AccountsPage } from './AccountsPage';
 import { ActivityPage } from './ActivityPage';
 import { AddPage } from './AddPage';
 import { AheadPage } from './AheadPage';
+import { BackupPage } from './BackupPage';
 import { get, Problem } from './api';
 import { BillPage } from './BillPage';
 import { BillsPage } from './BillsPage';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
 import { ChangesPage } from './ChangesPage';
+import { isBrowserEdition } from './edition';
 import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
@@ -42,7 +44,12 @@ const tabs = [
 /** Tells the app's other tabs, which would otherwise keep showing money until they are next used. */
 const signedOut = new BroadcastChannel('signed-out');
 
+/** Without a server there is nobody to sign in: the budget belongs to whoever uses this browser. */
 export function App() {
+  return isBrowserEdition() ? <SignedIn /> : <ServerApp />;
+}
+
+function ServerApp() {
   const queries = useQueryClient();
   const [page] = useRoute();
   const { data: person, error } = useQuery({
@@ -99,8 +106,8 @@ function SignedIn({
   onRefused,
   onSignedOut,
 }: {
-  onRefused: () => void;
-  onSignedOut: () => void;
+  onRefused?: () => void;
+  onSignedOut?: () => void;
 }) {
   const [queries] = useState(() => createQueries(onRefused));
   const route = useRoute();
@@ -133,7 +140,7 @@ function Page({
   onSignedOut,
 }: {
   route: string[];
-  onSignedOut: () => void;
+  onSignedOut?: (() => void) | undefined;
 }) {
   switch (page) {
     case 'accounts':
@@ -174,6 +181,8 @@ function Page({
       return <HistoryPage day={first ?? today()} />;
     case 'password':
       return <PasswordPage />;
+    case 'backup':
+      return <BackupPage />;
     case 'share':
       return <SharePage />;
     case 'share-out':
