@@ -199,6 +199,10 @@ async function submit(
   body: object,
   method: string,
 ): Promise<Response> {
+  if ('sendBeacon' in navigator) {
+    navigator.sendBeacon('usage', JSON.stringify(body));
+  }
+
   try {
     return await request(path, {
       method,
