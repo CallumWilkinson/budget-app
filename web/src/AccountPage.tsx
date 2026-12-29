@@ -13,7 +13,7 @@ import { goTo } from './route';
 export function AccountPage({ id, month }: { id: string; month: string }) {
   return (
     <main>
-      <Back />
+      <Back orElse="accounts" />
       <Load<Account[]> path="accounts">
         {(accounts) => {
           const account = accounts.find((each) => each.id === id);
@@ -38,9 +38,6 @@ function Details({ account, month }: { account: Account; month: string }) {
         <strong>{formatMoney(account.balance)}</strong>
         <span>since {dayName(account.openedOn)}</span>
       </section>
-      <a className="button" href={`#/import/${account.id}`}>
-        Import from your bank
-      </a>
       <MonthHeading page={`account/${account.id}`} month={month} as="h2" />
       <MonthEntries
         month={month}
@@ -72,7 +69,8 @@ function Details({ account, month }: { account: Account; month: string }) {
           />
         </ActionForm>
       </section>
-      <section className="card">
+      <details>
+        <summary>Rename or close</summary>
         <ActionForm
           button="Rename"
           action={(read) =>
@@ -87,8 +85,6 @@ function Details({ account, month }: { account: Account; month: string }) {
             defaultValue={account.name}
           />
         </ActionForm>
-      </section>
-      <section className="card">
         <p>You can close an account when its balance is $0.</p>
         <ActionForm
           button="Close account"
@@ -97,7 +93,7 @@ function Details({ account, month }: { account: Account; month: string }) {
             goTo('accounts');
           }}
         />
-      </section>
+      </details>
     </>
   );
 }

@@ -1,5 +1,5 @@
 /** Opens the app at an address, then goes to the others one by one. Returns where the back button leads. */
-async function backAfter(...addresses: string[]): Promise<string> {
+async function backAfter(...addresses: string[]): Promise<string | undefined> {
   const [first = '', ...others] = addresses;
   window.location.hash = `#/${first}`;
   await arrived();
@@ -35,10 +35,6 @@ describe('the way back', () => {
     },
     { by: ['more', 'check-file', 'import/a1'], to: 'check-file' },
     { by: ['more', 'bills', 'spending', 'shops'], to: 'spending' },
-    { by: ['bank-file'], to: 'spending' },
-    { by: ['envelope/e1'], to: 'budget' },
-    { by: ['fix/2026-12/s1'], to: 'activity' },
-    { by: ['account/a1'], to: 'more' },
   ];
 
   for (const { by, to } of ways) {

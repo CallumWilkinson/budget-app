@@ -22,11 +22,6 @@ export function SpendingPage({ month }: { month: string }) {
                 {(entries) => <ByNowLastMonth entries={entries} />}
               </Load>
             )}
-            <MonthBars
-              title="Spent each month"
-              page="spending"
-              months={months}
-            />
             {envelopes.length === 0 ? (
               <p>Nothing was spent this month or the one before.</p>
             ) : (
@@ -41,6 +36,11 @@ export function SpendingPage({ month }: { month: string }) {
                 </a>
               </>
             )}
+            <MonthBars
+              title="Spent each month"
+              page="spending"
+              months={months}
+            />
             <Load<Entry[]> path={`entries/${month}`}>
               {(entries) => <Places entries={entries} />}
             </Load>

@@ -8,12 +8,14 @@ import type { ReactNode } from 'react';
 interface Props {
   button: string;
   done?: string;
+  /** Looks like a link, for a page where something else matters more. */
+  isQuiet?: boolean;
   action: (read: (field: string) => string) => Promise<void>;
   children?: ReactNode;
 }
 
 /** A form that does one thing, then refreshes everything on screen, or says why it was refused. */
-export function ActionForm({ button, done, action, children }: Props) {
+export function ActionForm({ button, done, isQuiet, action, children }: Props) {
   const queries = useQueryClient();
   // Any form's, because signing out while a new password is on its way would sign you back in.
   const isBusy = useIsMutating() > 0;
@@ -41,7 +43,11 @@ export function ActionForm({ button, done, action, children }: Props) {
       <fieldset disabled={isBusy}>{children}</fieldset>
       {error && <p role="alert">{error.message}</p>}
       {done && isSuccess && <p role="status">{done}</p>}
-      <button type="submit" disabled={isBusy}>
+      <button
+        type="submit"
+        className={isQuiet ? 'link' : undefined}
+        disabled={isBusy}
+      >
         {button}
       </button>
     </form>

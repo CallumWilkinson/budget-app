@@ -45,7 +45,29 @@ function budget(changes: object) {
   };
 }
 
+function greenButtons(): (string | null)[] {
+  return [
+    ...document.querySelectorAll(
+      'main .button:not(.link), main button:not(.link)',
+    ),
+  ]
+    .filter((each) => !each.closest('details'))
+    .map((each) => each.textContent);
+}
+
 describe('the month’s budget', () => {
+  it('Given an empty budget, When it opens, Then adding a bank file is the only green button', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('budget');
+    await screen.findByText('Start with a bank file');
+
+    // Then
+    expect(greenButtons()).toEqual(['Add a bank file']);
+  });
+
   it('Given an empty budget, When example money is asked for, Then that is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [] });
@@ -613,6 +635,75 @@ describe('the month’s budget', () => {
     expect(screen.queryByText(/goal|to go/)).not.toBeInTheDocument();
   });
 
+  const steps = [
+    {
+      when: 'something overspent, a goal and last month',
+      changes: { canAssign: 5000, neededForGoals: 1500, sameAsLastMonth: 6000 },
+      green: 'Cover $30.00 of overspending',
+    },
+    {
+      when: 'something overspent and last month',
+      changes: { sameAsLastMonth: 6000 },
+      green: 'Cover $30.00 of overspending',
+    },
+    {
+      when: 'a goal that there isn’t enough for',
+      changes: { envelopes: [groceries, old], neededForGoals: 10001 },
+      green: 'Share it out',
+    },
+    {
+      when: 'more last month than there is now',
+      changes: { envelopes: [groceries, old], sameAsLastMonth: 10001 },
+      green: 'Share it out',
+    },
+    {
+      when: 'a goal and last month',
+      changes: {
+        envelopes: [groceries, old],
+        neededForGoals: 1500,
+        sameAsLastMonth: 6000,
+      },
+      green: 'Assign $15.00 for every goal',
+    },
+    {
+      when: 'last month',
+      changes: { envelopes: [groceries, old], sameAsLastMonth: 6000 },
+      green: 'Assign $60.00, the same as last month',
+    },
+    {
+      when: 'money to share out',
+      changes: { envelopes: [groceries, old] },
+      green: 'Share it out',
+    },
+  ];
+
+  for (const { when, changes, green } of steps) {
+    it(`Given ${when}, When the budget opens, Then “${green}” is the only green button`, async () => {
+      // Given
+      serve(budget(changes));
+
+      // When
+      open('budget');
+      await screen.findByText('Share it out');
+
+      // Then
+      expect(greenButtons()).toEqual([green]);
+    });
+  }
+
+  it('Given one envelope and not enough for its goal, When the budget opens, Then no button is green', async () => {
+    // Given
+    const changes = { envelopes: [groceries], neededForGoals: 10001 };
+    serve(budget(changes));
+
+    // When
+    open('budget');
+    await screen.findByText('Assign $100.01 for every goal');
+
+    // Then
+    expect(greenButtons()).toEqual([]);
+  });
+
   it('Given envelopes, When the budget opens, Then each shows what is left and overspending stands out', async () => {
     // Given
     serve(budget({}));
@@ -868,7 +959,6 @@ describe('one envelope', () => {
     // Given
     const sent = serve(budget({}));
     open('envelope/e1/2026-12');
-    fireEvent.click(await screen.findByText('Set a goal'));
 
     // When
     await fill('How much, or 0 for no goal', '600');
@@ -907,12 +997,12 @@ describe('one envelope', () => {
 
     // When
     open('envelope/e1/2026-12');
-    const heading = await screen.findByText(/^Goal/);
+    const goal = await screen.findByText(/^Goal:/);
 
     // Then
     expect([
-      heading.textContent,
-      heading.parentElement?.querySelector('select')?.value,
+      goal.textContent,
+      screen.getByLabelText<HTMLSelectElement>('When').value,
     ]).toEqual(['Goal: $3,000.00 by the end of July 2027', '2027-07']);
   });
 
@@ -1172,18 +1262,30 @@ describe('one envelope', () => {
     ]).toEqual(['Home', 'Home', 'Family']);
   });
 
+  it('Given an envelope with a goal, When it opens, Then the goal shows without unfolding anything', async () => {
+    // Given
+    serve(budget({ envelopes: [{ ...groceries, goal: 60050 }] }));
+
+    // When
+    open('envelope/e1/2026-12');
+
+    // Then
+    expect(await screen.findByText(/^Goal:/)).toBeVisible();
+  });
+
   it('Given an envelope with a goal, When it opens, Then the goal shows and can be changed', async () => {
     // Given
     serve(budget({ envelopes: [{ ...groceries, goal: 60050 }] }));
 
     // When
     open('envelope/e1/2026-12');
-    const heading = await screen.findByText(/^Goal/);
+    const goal = await screen.findByText(/^Goal:/);
 
     // Then
     expect([
-      heading.textContent,
-      heading.parentElement?.querySelector('input')?.value,
+      goal.textContent,
+      screen.getByLabelText<HTMLInputElement>('How much, or 0 for no goal')
+        .value,
     ]).toEqual(['Goal: $600.50 every month', '600.50']);
   });
 
