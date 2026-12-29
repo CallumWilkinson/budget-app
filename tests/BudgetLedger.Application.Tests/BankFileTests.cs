@@ -174,6 +174,22 @@ public sealed class BankFileTests
     }
 
     [Theory]
+    [InlineData("Date,Description,Amount\n,,\n05/03/2026,Aldi,-1.00\n,,\n")]
+    [InlineData(",,,\nDate,Description,Amount,\n05/03/2026,Aldi,-1.00,")]
+    [InlineData("\"\",\"\",\" \"\n05/03/2026,-1.00,Aldi")]
+    public void Given_EmptyRowsFromASpreadsheet_When_Read_Then_TheyAreLeftOut(string csv)
+    {
+        // Given
+        var file = csv;
+
+        // When
+        var rows = BankFile.Read(file);
+
+        // Then
+        rows.Should().Equal(new BankRow(FifthOfMarch, Money.FromDollars(-1m), "Aldi"));
+    }
+
+    [Theory]
     [InlineData("", "That file is empty.")]
     [InlineData("Name,Phone\nAunty,123", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]
     [InlineData("Date,Description,Debit Amount\n05/03/2026,Aldi,1.00", "That doesn't look like a bank's CSV file. It needs a date, an amount and a description.")]

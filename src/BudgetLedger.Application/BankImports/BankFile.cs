@@ -62,7 +62,13 @@ public static class BankFile
         {
             while (!parser.EndOfData)
             {
-                lines.Add(parser.ReadFields()!);
+                var cells = parser.ReadFields()!;
+
+                // The parser skips an empty line, but a spreadsheet saves one as nothing but commas.
+                if (cells.Any(cell => cell.Length > 0))
+                {
+                    lines.Add(cells);
+                }
             }
         }
         catch (MalformedLineException)
