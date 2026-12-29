@@ -112,7 +112,7 @@ public sealed class StartBudgetTests : ApplicationTestBase
         // Given
         await SortFileAsync(_file);
         var savings = await OpenAccountAsync("Savings", 500m);
-        await SortFileAsync("14/02/2026,+5.00,INTEREST", savings);
+        await SortFileAsync("14/02/2026,+5.00,INTEREST", savings, moneyOutIsPlus: false);
 
         // When
         var budget = await GetMonthBudgetAsync(February);
