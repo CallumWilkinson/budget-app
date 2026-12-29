@@ -21,6 +21,7 @@ public sealed class Ledger
     private readonly Dictionary<Guid, Bill> _bills = [];
     private readonly List<Bill> _stoppedBills = [];
     private readonly Dictionary<Guid, Guid?> _splits = [];
+    private readonly Dictionary<Guid, (Guid AccountId, bool IsStart)> _corrections = [];
     private readonly List<Posting> _postings = [];
     private readonly List<LedgerEvent> _newEvents = [];
 
@@ -271,6 +272,49 @@ public sealed class Ledger
         Record(new BalanceCorrected(entryId, accountId, change, today));
     }
 
+    /// <summary>Whether somebody has said what was in an account before its first entry, and didn't undo it.</summary>
+    /// <param name="accountId">The account to look at.</param>
+    public bool IsStarted(Guid accountId) => _corrections.ContainsValue((accountId, IsStart: true));
+
+    /// <summary>The day of every entry in an account, except corrections, in no particular order.</summary>
+    /// <param name="accountId">The account to look at.</param>
+    public IEnumerable<DateOnly> EntryDays(Guid accountId) =>
+        _postings
+            .Where(posting => posting.AccountId == accountId && posting.EntryId is { } entryId && !_corrections.ContainsKey(entryId))
+            .Select(posting => posting.Date);
+
+    /// <summary>
+    /// Starts a budget from an account whose entries came from the bank without a balance. What was there before them is
+    /// worked out from what the bank says is there after them. Then each month's spending is covered, as far as the money goes.
+    /// </summary>
+    /// <param name="entryId">Identifies the correction for what was there before.</param>
+    /// <param name="accountId">The account.</param>
+    /// <param name="balance">What the bank says is there after the last entry.</param>
+    /// <param name="today">Today's date for the household.</param>
+    public void StartFrom(Guid entryId, Guid accountId, Money balance, DateOnly today)
+    {
+        var account = OpenAccountWith(accountId);
+        CheckNewEntry(entryId);
+        CheckBalance(balance);
+        RefuseWhen(IsStarted(accountId), $"{account.Name} already has its balance.");
+        RefuseWhen(!EntryDays(accountId).Any(), $"{account.Name} has no entries yet.");
+        var firstDay = EntryDays(accountId).Min();
+
+        // They only made up for what was missing, which this now replaces.
+        foreach (var correction in _corrections.Where(each => each.Value.AccountId == accountId).Select(each => each.Key).ToList())
+        {
+            UndoEntry(correction);
+        }
+
+        // Also when it is $0, because it shows that somebody gave the balance.
+        Record(new BalanceCorrected(entryId, accountId, balance - AccountBalance(accountId), firstDay.AddDays(-1)));
+
+        foreach (var month in MonthsFrom(firstDay).Where(month => month <= today).Order().ToList())
+        {
+            CoverWhatItCan(month, today);
+        }
+    }
+
     /// <summary>The split purchase that an entry is or was part of, if any.</summary>
     /// <param name="entryId">The entry, which may be undone.</param>
     public Guid? SplitOf(Guid entryId) => _splits.GetValueOrDefault(entryId);
@@ -379,6 +423,28 @@ public sealed class Ledger
         RefuseWhen(amounts.Count == 0, "Nothing is overspent.");
 
         AssignEach(amounts, month, today);
+    }
+
+    /// <summary>Puts money in overspent envelopes until they are back at $0 or the money runs out, as it does for a card that owes.</summary>
+    /// <param name="month">The first day of the month.</param>
+    /// <param name="today">Today's date for the household.</param>
+    private void CoverWhatItCan(DateOnly month, DateOnly today)
+    {
+        var ready = CanAssign(month);
+
+        foreach (var envelope in Envelopes.Where(envelope => !envelope.IsArchived).ToList())
+        {
+            // Money that somebody put in since then may have covered it already.
+            var assignedSince = Total(UpToEndOf(today).Where(posting => posting.EnvelopeId == envelope.Id && posting.EntryId is null && FirstDayOf(posting.Date) > month));
+            var overspent = Money.Zero - EnvelopeBalance(envelope.Id, month) - assignedSince;
+            var amount = new Money(Math.Min(overspent.Cents, ready.Cents));
+
+            if (amount.Cents > 0)
+            {
+                Record(new MoneyAssigned(envelope.Id, FirstDayOf(month), amount));
+                ready -= amount;
+            }
+        }
     }
 
     public void TakeBack(Guid envelopeId, DateOnly month, Money amount, DateOnly today)
@@ -643,6 +709,7 @@ public sealed class Ledger
                 _bills.Clear();
                 _stoppedBills.Clear();
                 _postings.Clear();
+                _corrections.Clear();
                 break;
             case AccountOpened e:
                 _accounts.Add(e.AccountId, new Account(e.AccountId, e.Name, e.OpenedOn));
@@ -674,10 +741,12 @@ public sealed class Ledger
                 PostToAccount(e.EntryId, e.ToAccountId, e.Date, e.Amount);
                 break;
             case BalanceCorrected e:
+                _corrections[e.EntryId] = (e.AccountId, EntryDays(e.AccountId).Any() && EntryDays(e.AccountId).Min() > e.Date);
                 PostToAccount(e.EntryId, e.AccountId, e.Date, e.Change);
                 break;
             case EntryUndone e:
                 _postings.RemoveAll(posting => posting.EntryId == e.EntryId);
+                _corrections.Remove(e.EntryId);
                 break;
             default:
                 ApplyToEnvelopes(happened);

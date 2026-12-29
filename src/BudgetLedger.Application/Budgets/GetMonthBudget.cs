@@ -1,3 +1,4 @@
+using BudgetLedger.Application.BankImports;
 using BudgetLedger.Application.Ledgers;
 using BudgetLedger.Domain;
 
@@ -22,8 +23,14 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
 
         var sameAsLastMonth = Total(ledger.SameAsLastMonth(month).Select(last => last.Amount));
 
-        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes, ledger.IsExample);
+        return new MonthBudget(ledger.Unassigned(month), ledger.CanAssign(month), sameAsLastMonth, Total(needed.Values), envelopes, ledger.IsExample, StartFrom(ledger));
     }
+
+    private static UnmatchedAccount? StartFrom(Ledger ledger) =>
+        ledger.Accounts
+            .Where(account => !account.IsClosed && SortBankFile.Made(account) && !ledger.IsStarted(account.Id) && ledger.EntryDays(account.Id).Any())
+            .Select(account => new UnmatchedAccount(account.Id, account.Name, ledger.EntryDays(account.Id).Max()))
+            .FirstOrDefault();
 
     private static Money Total(IEnumerable<Money> amounts) => amounts.Aggregate(Money.Zero, (total, amount) => total + amount);
 

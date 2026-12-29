@@ -40,6 +40,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
         ArchiveEnvelope = 15,
         RestoreEnvelope = 16,
         CoverOverspending = 17,
+        StartFrom = 18,
     }
 
     [Fact]
@@ -171,6 +172,9 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 break;
             case ActionKind.PayBill:
                 ledger.PayBill(entryId, RentBill, ledger.Bills.Single().Due, action.Amount, date, Today);
+                break;
+            case ActionKind.StartFrom:
+                ledger.StartFrom(entryId, account, action.Amount, Today);
                 break;
             case ActionKind.CoverOverspending:
                 ledger.CoverOverspending(date, Today);

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { goTo } from './route';
-import { fill, open, press, rows, saved, serve } from './test-setup';
+import { appears, fill, open, press, rows, saved, serve } from './test-setup';
 
 const groceries = {
   id: 'e1',
@@ -29,6 +29,7 @@ const fun = {
   canTake: -3000,
 };
 const old = { ...groceries, id: 'e3', name: 'Old', isArchived: true };
+const startFrom = { id: 'a1', name: 'Everyday', lastDay: '2026-12-20' };
 
 function budget(changes: object) {
   return {
@@ -55,6 +56,50 @@ describe('the month’s budget', () => {
 
     // Then
     expect((await saved(sent)).map(({ path }) => path)).toEqual(['examples']);
+  });
+
+  it('Given a bank file that nobody gave a balance for, When the budget opens, Then it asks for the balance on its last day', async () => {
+    // Given
+    serve(budget({ startFrom }));
+
+    // When
+    open('budget');
+
+    // Then
+    expect(await screen.findByText(/What did your bank say/)).toHaveTextContent(
+      'What did your bank say was in Everyday at the end of Sun, 20 Dec?',
+    );
+  });
+
+  it('Given a bank file that nobody gave a balance for, When the budget opens, Then no envelope looks overspent', async () => {
+    // Given
+    serve(budget({ startFrom }));
+
+    // When
+    open('budget');
+
+    // Then
+    expect(await appears(/Overspent|ready to assign/)).toBe(false);
+  });
+
+  it('Given a card’s bank file, When what it owes is typed, Then the budget starts from that', async () => {
+    // Given
+    const sent = serve(budget({ startFrom }));
+    open('budget');
+
+    // When
+    await fill('This account', 'yes');
+    await fill('How much', '250.50');
+    await press('Start my budget');
+
+    // Then
+    expect(await saved(sent)).toEqual([
+      {
+        method: 'POST',
+        path: 'accounts/a1/start',
+        body: { balance: -25050 },
+      },
+    ]);
   });
 
   it('Given two envelopes, When amounts are typed, Then what is left to share out follows', async () => {
