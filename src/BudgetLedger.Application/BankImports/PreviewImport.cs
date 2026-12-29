@@ -133,7 +133,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         var oldestFirst = Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList();
 
         // Lines on the day a bill is due come before the ones near it, which may only happen to be for the same amount.
-        while (PayNext(daysFromDue: 0) || CountNext(daysFromDue: 0) || PayNext(_daysFromDue) || CountNext(_daysFromDue))
+        while (PayNext(daysFromDue: 0) || PayNext(_daysFromDue))
         {
             // Each one that is paid can bring the next due date to another line.
         }
@@ -142,10 +142,33 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         {
             foreach (var index in oldestFirst)
             {
-                if (Likely(index, daysFromDue, canBePaid: true) is { } bill)
+                var row = preview[index];
+
+                if (row is not { Status: ImportStatus.New, SimilarOn: null, BillId: null } || alreadyCounted.Contains(index))
                 {
-                    preview[index] = preview[index] with { BillId = bill.Id };
-                    next[bill.Id] = bill with { Settled = bill.Settled + 1 };
+                    continue;
+                }
+
+                // The one due first, so that bills for the same amount keep their order.
+                var likely = next.Values
+                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
+                    .OrderByDescending(bill => canBePaidOn(bill, row.Date))
+                    .ThenBy(bill => bill.Due)
+                    .FirstOrDefault();
+
+                if (likely is not null)
+                {
+                    if (canBePaidOn(likely, row.Date))
+                    {
+                        preview[index] = row with { BillId = likely.Id };
+                    }
+                    else
+                    {
+                        // A transfer that can't be recorded on this day. It still uses up its line, or another line would be taken for it.
+                        alreadyCounted.Add(index);
+                    }
+
+                    next[likely.Id] = likely with { Settled = likely.Settled + 1 };
 
                     return true;
                 }
@@ -153,32 +176,6 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
 
             return false;
         }
-
-        // A transfer that its other account already has uses up its line, so that no other line is taken for it.
-        bool CountNext(int daysFromDue)
-        {
-            foreach (var index in oldestFirst)
-            {
-                // The line may instead be for a bill that is due nearby.
-                if (Likely(index, daysFromDue, canBePaid: false) is { } transfer && Likely(index, _daysFromDue, canBePaid: true) is null)
-                {
-                    alreadyCounted.Add(index);
-                    next[transfer.Id] = transfer with { Settled = transfer.Settled + 1 };
-
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        // The one due first, so that bills for the same amount keep their order.
-        Bill? Likely(int index, int daysFromDue, bool canBePaid) =>
-            preview[index] is { Status: ImportStatus.New, SimilarOn: null, BillId: null } row && !alreadyCounted.Contains(index)
-                ? next.Values
-                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue && canBePaidOn(bill, row.Date) == canBePaid)
-                    .MinBy(bill => bill.Due)
-                : null;
     }
 
     private static bool TakeEntry(Dictionary<(int Day, Money Amount), int> unmatched, int day, Money amount)

@@ -581,7 +581,7 @@ public sealed class ImportTests : ApplicationTestBase
         var savings = await OpenAccountAsync("Savings", 0m);
         var groceries = await CreateEnvelopeAsync("Groceries");
         await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
-        var phone = await Bills.AddAsync(Household, "Phone", everyday, groceries, FiveDollars, February.AddDays(1), BillFrequency.Monthly, null, CancellationToken.None);
+        var phone = await Bills.AddAsync(Household, "Phone", everyday, groceries, FiveDollars, February, BillFrequency.Monthly, null, CancellationToken.None);
         var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
 
         // When
@@ -591,8 +591,10 @@ public sealed class ImportTests : ApplicationTestBase
         rows.Single().BillId.Should().Be(phone);
     }
 
-    [Fact]
-    public async Task Given_ATransferAlreadyCountedByTheOtherAccount_When_ANearbyLineIsForTheSameAmount_Then_NeitherIsForTheTransfer()
+    [Theory]
+    [InlineData("01/02/2026")]
+    [InlineData("02/02/2026")]
+    public async Task Given_ATransferAlreadyCountedByTheOtherAccount_When_ANearbyLineIsForTheSameAmount_Then_NeitherIsForTheTransfer(string date)
     {
         // Given
         var everyday = await OpenAccountAsync("Everyday", 0m);
@@ -601,7 +603,7 @@ public sealed class ImportTests : ApplicationTestBase
         var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February.AddDays(1) };
 
         // When
-        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Transfer\n03/02/2026,-5.00,Lunch", correction);
+        var rows = await PreviewImportAsync(everyday, $"{date},-5.00,Transfer\n03/02/2026,-5.00,Lunch", correction);
 
         // Then
         rows.Select(row => row.BillId).Should().OnlyContain(billId => billId == null);
