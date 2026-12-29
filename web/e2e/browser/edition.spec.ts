@@ -410,6 +410,7 @@ const pages = [
   { name: 'shops', shows: 'Choose where a shop belongs' },
   { name: 'backup', shows: 'Your copy' },
   { name: 'private', shows: 'Check it yourself' },
+  { name: 'how', shows: 'What the app saves' },
 ];
 
 for (const { name, shows } of pages) {

@@ -635,3 +635,83 @@ nav a[aria-current] {
   stroke: var(--brand);
   stroke-width: 3;
 }
+
+/* The page that explains the app. */
+h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pots,
+.happened,
+.steps {
+  margin: 0;
+}
+
+.pots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pots li {
+  display: grid;
+  justify-items: center;
+}
+
+.pots svg {
+  width: 100%;
+}
+
+.pots strong {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.flap {
+  fill: var(--muted);
+}
+
+.note {
+  fill: #fff;
+  stroke: var(--brand);
+  stroke-width: 3;
+}
+
+.front {
+  fill: var(--brand);
+}
+
+.happened,
+.steps {
+  padding-left: 2.25rem;
+}
+
+input[type='range'] {
+  accent-color: var(--brand);
+}
+
+.layers {
+  width: 100%;
+  fill: var(--card);
+  stroke: var(--muted);
+}
+
+.layers text {
+  fill: var(--ink);
+  stroke: none;
+  font-size: 0.875rem;
+  text-anchor: middle;
+}
+
+.layers .core {
+  fill: var(--brand);
+  stroke: none;
+}
+
+.layers .on-core {
+  fill: var(--on-brand);
+  font-weight: 600;
+}

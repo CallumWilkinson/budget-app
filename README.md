@@ -15,7 +15,7 @@ You don't have to take its word for it:
 
 The small print: GitHub hosts the page and [logs the IP address](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) of everyone who opens it, but never gets your transactions. The budget is only in your browser, so keep a backup.
 
-Under the hood it is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly.
+Under the hood it is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly. **[See how it works](https://callumwilkinson.github.io/budget-app/#/how)**, with a small model to tap through.
 
 ![Four phone screens: this month's envelopes, the spending report, the activity list, and the budget in dark mode](docs/screens.png)
 

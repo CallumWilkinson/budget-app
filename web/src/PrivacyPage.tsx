@@ -68,7 +68,8 @@ function Story() {
             sees anything sent while a bank file is added.
           </li>
           <li>
-            Anybody can <a href={code}>read the code</a>.
+            Anybody can <a href={code}>read the code</a>, or see{' '}
+            <a href="#/how">how the app works</a>.
           </li>
           <li>
             GitHub hosts this page, and{' '}
