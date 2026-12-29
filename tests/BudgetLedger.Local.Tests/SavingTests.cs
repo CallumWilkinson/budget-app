@@ -70,6 +70,8 @@ public sealed class SavingTests : LocalTestBase
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"EnvelopeCreated","event":{}}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"EnvelopeCreated","event":null}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"AccountClosed","event":{"accountId":"b0d9e700-0000-7000-8000-000000000002"}}""")]
+    [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"EnvelopeNoted","event":{"envelopeId":"b0d9e700-0000-7000-8000-000000000002","note":"Lost"}}""")]
+    [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"EnvelopePinned","event":{"envelopeId":"b0d9e700-0000-7000-8000-000000000002","isPinned":true}}""")]
     public void Given_LinesThatThisAppDidNotWrite_When_TheyAreOpened_Then_TheyAreRefused(string line)
     {
         // Given

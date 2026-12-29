@@ -755,8 +755,12 @@ public sealed class Ledger
             case EnvelopeGoalSet e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Goal = e.Goal, GoalBy = e.GoalBy };
                 break;
-            // The app no longer has notes and pins, but budgets saved before still do.
-            case EnvelopeNoted or EnvelopePinned:
+            // The app no longer has notes and pins, but budgets saved before still do. One without its envelope is damaged.
+            case EnvelopeNoted e:
+                _ = _envelopes[e.EnvelopeId];
+                break;
+            case EnvelopePinned e:
+                _ = _envelopes[e.EnvelopeId];
                 break;
             case EnvelopeGrouped e:
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { Group = e.Group };
