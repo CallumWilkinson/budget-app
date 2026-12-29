@@ -90,6 +90,9 @@ describe('the counter of what is sent', () => {
   const ownFiles = [
     'assets/index-Ckrk7Ykh.css',
     '_framework/dotnet.native.brtyf2p7t5.wasm',
+    'favicon.svg',
+    'icon-192.png',
+    'manifest.webmanifest',
   ];
 
   it('Given the app fetches its own files, When they arrive, Then nothing counts as sent', async () => {
@@ -111,7 +114,8 @@ describe('the counter of what is sent', () => {
   const others = [
     'usage',
     'usage/12.50',
-    'favicon.svg',
+    'usage/favicon.svg',
+    'favicon.svg?spent=12.50',
     'bakery/assets/index-Ckrk7Ykh.css',
     'assets/index-Ckrk7Ykh.css?spent=12.50',
     'https://example.com/_framework/dotnet.js',
