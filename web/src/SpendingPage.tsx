@@ -47,12 +47,14 @@ export function SpendingPage({ month }: { month: string }) {
           </>
         )}
       </Load>
-      <a href="#/bank-file">Add a bank file</a>
+      <a className="button" href="#/bank-file">
+        Add my bank transaction history
+      </a>
     </main>
   );
 }
 
-/** Invites somebody who is looking around to use their own money. */
+/** Tells somebody who is looking around that the money isn't real, and where to read more. */
 function ExampleNote() {
   const path = `budget/${thisMonth()}`;
   const { data } = useQuery({
@@ -63,10 +65,7 @@ function ExampleNote() {
   return (
     data?.isExample && (
       <section className="card">
-        <p>This is example money. See where your own went:</p>
-        <a className="button" href="#/bank-file">
-          Use my bank file
-        </a>
+        <p>This is example money. Add your own at the bottom of this page.</p>
         <a href="#/how">How this app works</a>
         <a href="#/built">How it was built</a>
       </section>

@@ -134,6 +134,7 @@ function SignedIn({
 
   return (
     <QueryClientProvider client={queries}>
+      <Header route={route} />
       <Page route={route} onSignedOut={onSignedOut} />
       <footer>
         {isBrowserEdition() && <SentCounter />}
@@ -143,33 +144,67 @@ function SignedIn({
   );
 }
 
-/** The landing page has its own buttons instead, unless it can't open. */
-function Tabs({ page: current }: { page: string | undefined }) {
+/** The landing page has its own buttons instead of tabs, unless it can't open. */
+function useHasTabs(page: string | undefined): boolean {
   const path = `budget/${thisMonth()}`;
-  const isLanding = isBrowserEdition() && current === 'home';
+  const isLanding = isBrowserEdition() && page === 'home';
   const { isError } = useQuery({
     queryKey: [path],
     queryFn: () => get(path),
     enabled: isLanding,
   });
 
-  if (isLanding && !isError) {
-    return null;
-  }
+  return !isLanding || isError;
+}
+
+/** The same tabs again, in a menu at the top right. */
+function Header({ route }: { route: string[] }) {
+  const [page] = route;
 
   return (
-    <nav aria-label="Main">
-      {tabs.map(({ page, name }) => (
-        <a
-          key={page}
-          href={`#/${page}`}
-          aria-current={tabOf(current) === page || undefined}
+    useHasTabs(page) && (
+      <header>
+        <strong>Budget Ledger</strong>
+        <button type="button" aria-label="Menu" popoverTarget="menu">
+          ☰
+        </button>
+        <nav
+          // A new page starts with the menu closed, also when the browser's back button opened it.
+          key={route.join('/')}
+          id="menu"
+          aria-label="Menu"
+          popover="auto"
+          onClick={(event) => {
+            event.currentTarget.hidePopover();
+          }}
         >
-          {name}
-        </a>
-      ))}
-    </nav>
+          <TabLinks page={page} />
+        </nav>
+      </header>
+    )
   );
+}
+
+function Tabs({ page }: { page: string | undefined }) {
+  return (
+    useHasTabs(page) && (
+      <nav aria-label="Main">
+        <TabLinks page={page} />
+      </nav>
+    )
+  );
+}
+
+function TabLinks({ page: current }: { page: string | undefined }) {
+  return tabs.map(({ page, name }) => (
+    <a
+      key={page}
+      href={`#/${page}`}
+      aria-current={tabOf(current) === page || undefined}
+    >
+      {name}
+    </a>
+  ));
 }
 
 function Page({
