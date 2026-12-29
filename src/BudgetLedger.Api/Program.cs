@@ -14,7 +14,6 @@ builder.Services.AddSignInLimit(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseFlyProxy();
 app.UseHsts();
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
