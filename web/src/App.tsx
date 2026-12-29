@@ -129,19 +129,38 @@ function SignedIn({
       <Page route={route} onSignedOut={onSignedOut} />
       <footer>
         {isBrowserEdition() && <SentCounter />}
-        <nav aria-label="Main">
-          {tabs.map(({ page, name }) => (
-            <a
-              key={page}
-              href={`#/${page}`}
-              aria-current={route[0] === page ? 'page' : undefined}
-            >
-              {name}
-            </a>
-          ))}
-        </nav>
+        <Tabs page={route[0]} />
       </footer>
     </QueryClientProvider>
+  );
+}
+
+/** The landing page has its own buttons instead, unless it can't open. */
+function Tabs({ page: current }: { page: string | undefined }) {
+  const path = `budget/${thisMonth()}`;
+  const isLanding = isBrowserEdition() && current === 'home';
+  const { isError } = useQuery({
+    queryKey: [path],
+    queryFn: () => get(path),
+    enabled: isLanding,
+  });
+
+  if (isLanding && !isError) {
+    return null;
+  }
+
+  return (
+    <nav aria-label="Main">
+      {tabs.map(({ page, name }) => (
+        <a
+          key={page}
+          href={`#/${page}`}
+          aria-current={current === page ? 'page' : undefined}
+        >
+          {name}
+        </a>
+      ))}
+    </nav>
   );
 }
 
