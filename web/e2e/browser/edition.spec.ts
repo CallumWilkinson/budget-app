@@ -434,6 +434,7 @@ const pages = [
   { name: 'backup', shows: 'Your copy' },
   { name: 'private', shows: 'Check it yourself' },
   { name: 'how', shows: 'What the app saves' },
+  { name: 'built', shows: 'Guess who stopped it' },
 ];
 
 for (const { name, shows } of pages) {

@@ -1,6 +1,6 @@
 # How it was built
 
-Budget Ledger was written by AI agents (Claude Code), directed by Callum Wilkinson, a software engineering student, mostly from a phone. Callum chose what to build and approved the rules, and didn't review the code line by line. This page explains how that can work, and where it still falls short.
+Callum Wilkinson chose the architecture, the testing rules and the quality bar for Budget Ledger, and decides what it does. AI agents (Claude Code) wrote the code to that design. Callum doesn't review it line by line: the design puts automated gates and independent reviews in that place. This page explains how that works, and where it still falls short. There is a [shorter version to tap through](https://callumwilkinson.github.io/budget-app/#/built) too.
 
 ## The idea: check the result, not the author
 
@@ -21,7 +21,7 @@ The [README](../README.md#quality-gates) lists them all. These do the most work:
 - **Architecture tests** stop the money rules from depending on the database, the web or the clock.
 - **End-to-end tests** use the finished app in a phone-sized browser, and check every screen for accessibility problems in light and dark mode.
 
-The gates are frozen. An agent that wants to change one needs Callum's own approval on GitHub, so it can't quietly weaken a failing check. That makes cheating hard, not impossible: see the audit below.
+The gates are frozen. An agent that wants to change one needs Callum's own approval on GitHub, so it can't quietly weaken a failing check. In a trial, an agent added the approval itself, and the check refused it ([#45](https://github.com/callumwilkinson/budget-app/pull/45)). That makes cheating hard, not impossible: see the audit below.
 
 ## Do the gates work? Planted bugs
 
@@ -42,6 +42,7 @@ Fresh reviewers found real problems that every gate had passed. Some examples:
 - Money going out was read as money coming in for one kind of bank file.
 - Many password guesses sent at the same moment got past the limit on wrong passwords.
 - Typing a date showed the wrong days along the way.
+- A goal of $600, typed after a filled-in 0.00, could be saved as $6,000 ([#73](https://github.com/callumwilkinson/budget-app/pull/73)).
 
 Each became a fix with a test. This is the strongest argument for keeping a reviewer as well as the gates: tests only check what somebody thought of.
 
@@ -67,7 +68,7 @@ The code is in four layers that only depend inwards. [The decision records](adr)
 ## What didn't go smoothly
 
 - **The first commits were rewritten.** The first milestone landed as one big change. The same day, it was rebuilt as 61 small commits ([#10](https://github.com/callumwilkinson/budget-app/pull/10) to [#21](https://github.com/callumwilkinson/budget-app/pull/21)), so that the history explains each step. The files stayed identical.
-- **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time.
+- **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time. Later, five machines shared the work.
 - **The automatic review comment is unreliable.** It sometimes finishes without saying anything, so a fresh agent's review stands in for it.
 - **GitHub couldn't lock the main branch at first.** That needs a paid plan while a repository is private, so a merge script and an alarm stood in for it. The lock and GitHub's CodeQL security scan came when the repository went public.
-- **Gates can't judge taste.** They can't tell whether a screen is pleasant or a feature is worth having. That is still a person's job.
+- **Gates can't judge taste.** They can't tell whether a screen is pleasant or a feature is worth having. That is still a person's job. The code to host the app on a server had passed every gate when Callum chose to run it in each visitor's browser instead, so that no server holds their transactions ([ADR 11](adr/0011-a-browser-edition-without-a-server.md)).

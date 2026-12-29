@@ -344,9 +344,10 @@ button,
   cursor: pointer;
 }
 
-/* Things people rarely want: signing out, closing, archiving and undoing. */
+/* Things people rarely want (signing out, closing, archiving and undoing), and answers to choose from. */
 details + form button,
 details p + form button,
+.guards button,
 .entry button {
   border: 1px solid var(--brand);
   color: var(--brand);
@@ -378,6 +379,16 @@ details > form + p {
 
 details > .kinds {
   margin-bottom: 1rem;
+}
+
+/* Long answers go under each other, so that large text fits. */
+.guards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.guards [aria-pressed='true'] {
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 .kinds legend {

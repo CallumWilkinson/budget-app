@@ -16,6 +16,7 @@ import { BillPage } from './BillPage';
 import { BillsPage } from './BillsPage';
 import { BudgetPage } from './BudgetPage';
 import { thisMonth, today } from './dates';
+import { BuiltPage } from './BuiltPage';
 import { ChangesPage } from './ChangesPage';
 import { isBrowserEdition } from './edition';
 import { EnvelopePage } from './EnvelopePage';
@@ -199,6 +200,8 @@ function Page({
       return <HowPage />;
     case 'password':
       return <PasswordPage />;
+    case 'built':
+      return <BuiltPage />;
     case 'backup':
       return <BackupPage />;
     case 'bank-file':

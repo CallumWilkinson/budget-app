@@ -92,9 +92,7 @@ export function HowPage() {
         every change has to pass the checks first.
       </p>
       <div className="more">
-        <a href={`${code}/blob/main/docs/how-it-was-built.md`}>
-          How it was built
-        </a>
+        <a href="#/built">How it was built</a>
         <a href={code}>See the code on GitHub</a>
       </div>
     </main>

@@ -170,7 +170,6 @@ describe('how it works', () => {
       '/blob/main/docs/adr/0002-event-sourcing-with-marten.md',
       '/blob/main/docs/adr/0007-one-ledger-and-the-money-rules.md',
       '/blob/main/docs/adr/0011-a-browser-edition-without-a-server.md',
-      '/blob/main/docs/how-it-was-built.md',
       '',
     ]);
   });

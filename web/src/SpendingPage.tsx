@@ -80,6 +80,7 @@ function ExampleNote() {
           Use my bank file
         </a>
         <a href="#/how">How this app works</a>
+        <a href="#/built">How it was built</a>
       </section>
     )
   );
