@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import { appears, open, openBrowserEdition, serve } from './test-setup';
 
-const emptySpending = { months: [], balances: [], envelopes: [] };
+const emptySpending = { months: [], envelopes: [] };
 
 /** Stands in for the browser's own list of what a page asked for. */
 function watchRequests(): (...addresses: string[]) => void {

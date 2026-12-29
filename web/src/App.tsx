@@ -22,7 +22,6 @@ import { isBrowserEdition } from './edition';
 import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
-import { GoalsPage } from './GoalsPage';
 import { HistoryPage } from './HistoryPage';
 import { HowPage } from './HowPage';
 import { ChooseAccount, ImportPage } from './ImportPage';
@@ -194,8 +193,6 @@ function Page({
       return <PutAwayPage />;
     case 'bills':
       return <BillsPage />;
-    case 'goals':
-      return <GoalsPage />;
     case 'ahead':
       return <AheadPage />;
     case 'bill':

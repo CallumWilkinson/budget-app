@@ -10,7 +10,7 @@ describe('spending report', () => {
 
   it('Given two months, When their spending is reported, Then each has its amount, its height and a link', async () => {
     // Given
-    serve({ 'GET spending/2026-12': { months, balances: [], envelopes: [] } });
+    serve({ 'GET spending/2026-12': { months, envelopes: [] } });
 
     // When
     open('spending/2026-12');
@@ -30,148 +30,6 @@ describe('spending report', () => {
     ]);
   });
 
-  it('Given accounts that once owed money, When the month is reported, Then their total at the end of each month shows', async () => {
-    // Given
-    const balances = [
-      { month: '2026-11-01', total: -25000 },
-      { month: '2026-12-01', total: 100000 },
-    ];
-    serve({
-      'GET spending/2026-12': { months: [], balances, envelopes: [] },
-    });
-
-    // When
-    open('spending/2026-12');
-    const heading = await screen.findByText('In all accounts after each month');
-
-    // Then
-    expect(
-      [
-        ...(heading.parentElement?.querySelectorAll<HTMLElement>('li') ?? []),
-      ].map((bar) => [
-        bar.textContent,
-        bar.querySelector<HTMLElement>('[style]')?.style.height,
-      ]),
-    ).toEqual([
-      ['-$250Nov', 'calc(0% + 0rem)'],
-      ['$1,000Dec', 'calc(100% - 1.5rem)'],
-    ]);
-  });
-
-  it('Given $1,799.99 and $600 a month usually, When the month is reported, Then the money lasts two whole months', async () => {
-    // Given
-    serve({
-      'GET spending/2026-12': {
-        months: [{ month: '2026-11-01', total: 60000 }, ...months.slice(1)],
-        balances: [{ month: '2026-12-01', total: 179999 }],
-        envelopes: [],
-      },
-    });
-
-    // When
-    open('spending/2026-12');
-
-    // Then
-    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
-      'You usually spend about $600.00 a month. With nothing more coming in, this money lasts about 2 months.',
-    );
-  });
-
-  it('Given less than two months of money, When the month is reported, Then it lasts so many weeks', async () => {
-    // Given
-    serve({
-      'GET spending/2026-12': {
-        months: [{ month: '2026-11-01', total: 130000 }, ...months.slice(1)],
-        balances: [{ month: '2026-12-01', total: 150000 }],
-        envelopes: [],
-      },
-    });
-
-    // When
-    open('spending/2026-12');
-
-    // Then
-    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
-      /lasts about 5 weeks\.$/,
-    );
-  });
-
-  it('Given a month that is over, When it is reported, Then only the ones before it are usual', async () => {
-    // Given
-    serve({
-      'GET spending/2026-11': {
-        months: [
-          { month: '2026-10-01', total: 52000 },
-          { month: '2026-11-01', total: 90000 },
-        ],
-        balances: [{ month: '2026-11-01', total: 12000 }],
-        envelopes: [],
-      },
-    });
-
-    // When
-    open('spending/2026-11');
-
-    // Then
-    expect(await screen.findByText(/^You usually/)).toHaveTextContent(
-      'You usually spend about $520.00 a month. With nothing more coming in, this money lasts about 1 week.',
-    );
-  });
-
-  it('Given less than a week of money, When the month is reported, Then it doesn’t say how long it lasts', async () => {
-    // Given
-    serve({
-      'GET spending/2026-12': {
-        months: [{ month: '2026-11-01', total: 52000 }, ...months.slice(1)],
-        balances: [{ month: '2026-12-01', total: 11999 }],
-        envelopes: [],
-      },
-    });
-
-    // When
-    open('spending/2026-12');
-    await screen.findByText('In all accounts after each month');
-
-    // Then
-    expect(screen.queryByText(/^You usually/)).toBeNull();
-  });
-
-  it('Given accounts that owe money, When the month is reported, Then it doesn’t say how long they last', async () => {
-    // Given
-    serve({
-      'GET spending/2026-12': {
-        months,
-        balances: [{ month: '2026-12-01', total: -12000 }],
-        envelopes: [],
-      },
-    });
-
-    // When
-    open('spending/2026-12');
-    await screen.findByText('In all accounts after each month');
-
-    // Then
-    expect(screen.queryByText(/^You usually/)).toBeNull();
-  });
-
-  it('Given nothing spent before this month, When the month is reported, Then it doesn’t say how long the money lasts', async () => {
-    // Given
-    serve({
-      'GET spending/2026-12': {
-        months: [{ month: '2026-11-01', total: 0 }, ...months.slice(1)],
-        balances: [{ month: '2026-12-01', total: 12000 }],
-        envelopes: [],
-      },
-    });
-
-    // When
-    open('spending/2026-12');
-    await screen.findByText('In all accounts after each month');
-
-    // Then
-    expect(screen.queryByText(/^You usually/)).toBeNull();
-  });
-
   it('Given a month that isn’t over, When it is reported, Then it says what had gone out by the same day last month, after refunds', async () => {
     // Given
     const entry = (date: string, amount: number, kind = 'Spending') => ({
@@ -182,7 +40,7 @@ describe('spending report', () => {
       kind,
     });
     serve({
-      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET spending/2026-12': { months, envelopes: [] },
       'GET entries/2026-11': [
         entry('2026-11-25', 90000),
         entry('2026-11-24', 5000),
@@ -204,7 +62,7 @@ describe('spending report', () => {
   it('Given a month that is over, When it is reported, Then it isn’t compared by the day', async () => {
     // Given
     serve({
-      'GET spending/2026-11': { months, balances: [], envelopes: [] },
+      'GET spending/2026-11': { months, envelopes: [] },
       'GET entries/2026-10': [
         {
           id: 'x',
@@ -226,7 +84,7 @@ describe('spending report', () => {
   it('Given nothing had gone out by this day last month, When the month is reported, Then there is nothing to compare', async () => {
     // Given
     serve({
-      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET spending/2026-12': { months, envelopes: [] },
       'GET entries/2026-11': [
         {
           id: 'x',
@@ -254,7 +112,7 @@ describe('spending report', () => {
       index = 0,
     ) => ({ id: description + String(index), kind, description, amount });
     serve({
-      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET spending/2026-12': { months, envelopes: [] },
       'GET entries/2026-12': [
         entry('Coles 0412', 5000),
         entry('COLES-0398', 2500),
@@ -296,7 +154,7 @@ describe('spending report', () => {
   it('Given more refunded than spent on something, When the month is reported, Then it isn’t listed', async () => {
     // Given
     serve({
-      'GET spending/2026-12': { months, balances: [], envelopes: [] },
+      'GET spending/2026-12': { months, envelopes: [] },
       'GET entries/2026-12': [
         { id: 'r', kind: 'Refund', description: 'Shoes', amount: 900 },
         { id: 's', kind: 'Spending', description: 'Tea', amount: 100 },
@@ -439,11 +297,35 @@ describe('spending report', () => {
     expect(screen.queryByText('Spent each month')).toBeNull();
   });
 
+  it('Given a month with more refunded than spent, When it is reported, Then its bar is empty', async () => {
+    // Given
+    const refunded = [
+      { month: '2026-11-01', total: -25000 },
+      { month: '2026-12-01', total: 100000 },
+    ];
+    serve({ 'GET spending/2026-12': { months: refunded, envelopes: [] } });
+
+    // When
+    open('spending/2026-12');
+    const bars = await screen.findAllByRole('listitem');
+
+    // Then
+    expect(
+      bars.map((bar) => [
+        bar.textContent,
+        bar.querySelector<HTMLElement>('[style]')?.style.height,
+      ]),
+    ).toEqual([
+      ['-$250Nov', 'calc(0% + 0rem)'],
+      ['$1,000Dec', 'calc(100% - 1.5rem)'],
+    ]);
+  });
+
   it('Given envelopes, When their spending is reported, Then they come before the chart of each month', async () => {
     // Given
     const rent = { id: 'e1', name: 'Rent', spent: 18000, spentBefore: 0 };
     serve({
-      'GET spending/2026-12': { months, balances: [], envelopes: [rent] },
+      'GET spending/2026-12': { months, envelopes: [rent] },
     });
 
     // When
@@ -461,7 +343,6 @@ describe('spending report', () => {
     serve({
       'GET spending/2026-12': {
         months: [],
-        balances: [],
         envelopes: [
           { id: 'e1', name: 'Rent', spent: 18000, spentBefore: 17000 },
           { id: 'e2', name: 'Fun', spent: -500, spentBefore: 0 },
@@ -486,7 +367,6 @@ describe('spending report', () => {
         income: 245000,
         spent: 200000,
         months: [],
-        balances: [],
         envelopes: [],
       },
     });
@@ -506,7 +386,6 @@ describe('spending report', () => {
     serve({
       'GET spending/2026-12': {
         months: [],
-        balances: [],
         envelopes: [
           { id: 'e1', name: 'Rent', spent: 18000, spentBefore: 0 },
           { id: 'e2', name: 'Fun', spent: -500, spentBefore: 0 },
@@ -532,7 +411,7 @@ describe('spending report', () => {
 
   it('Given no spending, When it is reported, Then it says so', async () => {
     // Given
-    serve({ 'GET spending/2026-12': { months, balances: [], envelopes: [] } });
+    serve({ 'GET spending/2026-12': { months, envelopes: [] } });
 
     // When
     open('spending/2026-12');

@@ -7,7 +7,6 @@ import { BalanceFields, Field } from './Field';
 import { Load } from './Load';
 import { formatMoney, parseBalance } from './money';
 import { MonthHeading } from './MonthHeading';
-import { PayOff } from './PayOff';
 import { goTo } from './route';
 
 export function AccountPage({ id, month }: { id: string; month: string }) {
@@ -46,7 +45,6 @@ function Details({ account, month }: { account: Account; month: string }) {
         }
         about={(entries) => <InAndOut id={account.id} entries={entries} />}
       />
-      {account.balance < 0 && <PayOff owed={-account.balance} />}
       <section className="card">
         <h2>Doesn’t match your bank?</h2>
         <p>

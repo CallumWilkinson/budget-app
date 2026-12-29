@@ -33,29 +33,6 @@ public sealed class ReportTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Given_ASavingsAccountAndACreditCard_When_Reported_Then_EachMonthEndsWithTheirTotal()
-    {
-        // Given
-        var savings = await OpenAccountAsync("Savings", 100m);
-        await OpenAccountAsync("Card", -30m);
-        var food = await CreateEnvelopeAsync("Food");
-        await SpendAsync(savings, food, 20m, February);
-        await SpendAsync(savings, food, 5m, FirstOfMarch);
-
-        // When
-        var report = await GetSpendingReportAsync(FirstOfMarch);
-
-        // Then
-        report.Balances.Should().Equal(
-            new MonthTotal(new DateOnly(2025, 10, 1), Money.Zero),
-            new MonthTotal(new DateOnly(2025, 11, 1), Money.Zero),
-            new MonthTotal(new DateOnly(2025, 12, 1), Money.Zero),
-            new MonthTotal(OpeningDay, Money.FromDollars(70m)),
-            new MonthTotal(February, Money.FromDollars(50m)),
-            new MonthTotal(FirstOfMarch, Money.FromDollars(45m)));
-    }
-
-    [Fact]
     public async Task Given_SeveralEnvelopes_When_Reported_Then_TheMostSpentIsFirstAndUnusedOnesAreLeftOut()
     {
         // Given

@@ -5,7 +5,7 @@ using BudgetLedger.Domain;
 namespace BudgetLedger.Application.Reports;
 
 /// <summary>
-/// Query: what came in during a month, and what was spent, less refunds, in it and the five before it, with what was in all accounts then.
+/// Query: what came in during a month, and what was spent, less refunds, in it and the five before it.
 /// </summary>
 /// <param name="entries">The list of entries.</param>
 /// <param name="ledgers">Where ledgers are kept.</param>
@@ -22,7 +22,7 @@ public sealed class GetSpendingReport(IEntryReader entries, ILedgerStore ledgers
 
         var income = await IncomeAsync(householdId, month, 1, cancellationToken);
 
-        return new SpendingReport(income, months[^1].Total, months, LastMonths(month, ledger.InAccounts), ByEnvelope(ledger, month, 1));
+        return new SpendingReport(income, months[^1].Total, months, ByEnvelope(ledger, month, 1));
     }
 
     /// <summary>What came in and what was spent, less refunds, in the twelve months that end with a month.</summary>

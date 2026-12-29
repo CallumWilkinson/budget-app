@@ -24,8 +24,6 @@ export interface Envelope {
   needs: number;
   /** What it is shown under, or '' for no group. */
   group: string;
-  note: string;
-  isPinned: boolean;
   isArchived: boolean;
 }
 
@@ -126,8 +124,6 @@ export interface YearReport {
 
 export interface SpendingReport extends YearReport {
   months: MonthTotal[];
-  /** What was in all accounts at the end of each of those months. */
-  balances: MonthTotal[];
 }
 
 export interface Change {

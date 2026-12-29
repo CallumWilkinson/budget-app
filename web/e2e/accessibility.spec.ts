@@ -52,8 +52,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: '‹ Back' }).click();
     await openAccount(page, 'Card', '900.00', true);
     await page.getByRole('link', { name: /^Card/ }).click();
-    await page.getByLabel('Paid each month').fill('100');
-    await page.getByLabel('Interest a year').fill('19.9');
     await check('Card');
     await openFromMore(page, 'Check a bank file');
     await page.getByRole('link', { name: 'Everyday' }).click();
@@ -92,8 +90,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel(/^Groceries/).waitFor();
     await check('Share out money');
     await page.getByRole('link', { name: /^‹/ }).click();
-    await page.getByRole('link', { name: 'Goals' }).click();
-    await check('Goals');
     await openFromMore(page, 'Bills and pay');
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Amount, or your best guess').fill('500');

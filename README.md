@@ -29,7 +29,7 @@ The small print: GitHub hosts the page and [logs the IP address](https://docs.gi
 
 It is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly. **[See how it works](https://callumwilkinson.github.io/budget-app/#/how)**, with a small model to tap through.
 
-![Four phone screens: this month's envelopes, the spending report, the activity list, and the budget in dark mode](docs/screens.png)
+![Four phone screens: where the money went, this month's envelopes, everything under More, and the budget in dark mode](docs/screens.png)
 
 It also shows how to engineer an app with AI agents. Callum Wilkinson chose the architecture, the testing rules and the quality bar, and Claude Code writes the code to that design. In place of line-by-line review, every pull request must pass automated gates before it can merge, and a second AI agent reviews the changes that agents write. **[See how it was built](https://callumwilkinson.github.io/budget-app/#/built)**, or read [the full story](docs/how-it-was-built.md) and [the brief](docs/spec.md).
 
@@ -37,12 +37,11 @@ It also shows how to engineer an app with AI agents. Callum Wilkinson chose the 
 
 What you need every week is under three tabs: Spending, Budget and Activity. More lists everything else, with a line on what each one is for.
 
-- **Budget:** share your money out between envelopes, in groups, with notes and with the ones you use most at the top if you like, move it between them, and see what is ready to assign. Start with the usual envelopes in one tap. Share out your pay on one screen. Fill a new month the same as the last one, or set goals (so much every month, or an amount by a certain month), see how far along each one is, and put in what they all need with one tap. Cover overspending with another.
+- **Budget:** share your money out between envelopes, in groups if you like, move it between them, and see what is ready to assign. Start with the usual envelopes in one tap. Share out your pay on one screen. Fill a new month the same as the last one, or set goals (so much every month, or an amount by a certain month), and put in what they all need with one tap. Cover overspending with another.
 - **Record:** add spending (and see what its envelope has left), income, refunds and transfers, or split one purchase between envelopes. Fix or undo a mistake, start a new entry from one you had before, or find some from any month and see what they came to.
 - **Bills:** list what you pay regularly, your pay, and what you move to savings. The budget reminds you a week before each one is due, when an envelope has too little for its bills, and when an account will run out. It spots what you pay regularly and offers to add it, and the list says what your bills cost in an average month and how much is still to pay and to come in this month. Save up for a big one with one tap. Put them all in your phone's calendar, with a reminder the day before. Look two months ahead to see how low each account will get.
 - **Bank:** import your bank's CSV file. The app suggests envelopes, ticks off the bills it paid, spots what is already there (even when the bank dates it a few days later), asks what was in the account so that the budget starts from the right amount, and lets you correct an account that doesn't match the bank.
-- **Pay off:** see when a credit card or loan will be paid back and what the interest costs.
-- **Look back:** see where the money went over six months and how this month compares with the last one by the same day, what you spent the most on, what came in and went out, how your total changed, how long your money would last, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
+- **Look back:** see where the money went over six months and how this month compares with the last one by the same day, what you spent the most on, what came in and went out, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
 - **Share (server edition only):** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
 - **Keep:** download every entry as a spreadsheet, back up and restore the whole budget (browser edition), and add the app to your phone's home screen.
 
