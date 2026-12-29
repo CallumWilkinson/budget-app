@@ -118,17 +118,22 @@ describe('the front page', () => {
     expect(await screen.findByRole('navigation')).toBeVisible();
   });
 
-  it('Given a server that keeps the budget, When a page about the app opens, Then the app’s tabs aren’t there', async () => {
-    // Given
-    serve({});
+  for (const page of ['how', 'built']) {
+    it(`Given a server that keeps the budget, When the page ${page} opens, Then the app’s tabs and menu aren’t there`, async () => {
+      // Given
+      serve({});
 
-    // When
-    open('how');
-    await screen.findByText('‹ Back');
+      // When
+      open(page);
+      await screen.findByText('‹ Back');
 
-    // Then
-    expect(screen.queryByRole('navigation')).toBeNull();
-  });
+      // Then
+      expect([
+        screen.queryByRole('navigation'),
+        screen.queryByRole('button', { name: 'Menu' }),
+      ]).toEqual([null, null]);
+    });
+  }
 
   for (const page of ['private', 'why', 'how', 'built']) {
     it(`Given the page ${page} about the app, When it opens, Then it has a way back instead of the app’s tabs and menu`, async () => {
@@ -156,6 +161,19 @@ describe('the front page', () => {
 
     // Then
     expect(await screen.findByRole('navigation')).toBeVisible();
+  });
+
+  it('Given a server that keeps the budget, When the address of the first page is opened, Then the Budget tab is lit', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'GET budget/2026-12': { envelopes: [] } });
+
+    // When
+    open('home');
+
+    // Then
+    expect(
+      await screen.findByRole('link', { current: true }),
+    ).toHaveAccessibleName('Budget');
   });
 
   it('Given somebody’s own money, When the app opens, Then it goes to where the money went', async () => {

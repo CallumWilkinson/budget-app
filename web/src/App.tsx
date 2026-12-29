@@ -125,7 +125,10 @@ function SignedIn({
   onSignedOut?: () => void;
 }) {
   const [queries] = useState(() => createQueries(onRefused));
-  const route = useRoute();
+  const asked = useRoute();
+  // A server shows the budget in place of what is only true without one.
+  const isBudget = !isBrowserEdition() && String(asked[0]) in browserPages;
+  const route = isBudget ? ['budget'] : asked;
   const address = route.join('/');
 
   useEffect(() => {
@@ -158,10 +161,7 @@ function useHasTabs(page = ''): boolean {
     return isError;
   }
 
-  // A server shows the budget in place of some of them.
-  const isBudget = !isBrowserEdition() && page in browserPages;
-
-  return isBudget || tabOf(page) !== 'home';
+  return tabOf(page) !== 'home';
 }
 
 /** The same tabs again, in a menu at the top right. */
@@ -263,11 +263,7 @@ function Page({
     case 'home':
     case 'private':
     case 'why':
-      return isBrowserEdition() ? (
-        browserPages[page]
-      ) : (
-        <BudgetPage month={thisMonth()} />
-      );
+      return browserPages[page];
     case 'how':
       return <HowPage />;
     case 'password':
