@@ -87,8 +87,6 @@ public abstract partial class SameAnswersTestBase(PostgresApiFactory factory) : 
         await talk.DoAsync("PUT", "envelopes/{id:guid}/name", $"envelopes/{groceries}/name", new { name = "Food" });
         await talk.DoAsync("PUT", "envelopes/{id:guid}/goal", $"envelopes/{groceries}/goal", new { goal = 300_00, by = (string?)null });
         await talk.DoAsync("PUT", "envelopes/{id:guid}/group", $"envelopes/{groceries}/group", new { name = "Needs" });
-        await talk.DoAsync("PUT", "envelopes/{id:guid}/note", $"envelopes/{groceries}/note", new { text = "Not takeaway" });
-        await talk.DoAsync("PUT", "envelopes/{id:guid}/pin", $"envelopes/{groceries}/pin", new { isPinned = true });
 
         return new Home(everyday, savings, groceries, rent);
     }

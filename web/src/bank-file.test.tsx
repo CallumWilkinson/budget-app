@@ -22,7 +22,7 @@ function answers(accounts: object[], isExample = false) {
   return {
     'GET budget/2026-12': { isExample },
     'GET accounts': accounts,
-    'GET spending/2026-11': { months: [], balances: [], envelopes: [] },
+    'GET spending/2026-11': { months: [], envelopes: [] },
     'POST bank-file': sortedFile,
   };
 }

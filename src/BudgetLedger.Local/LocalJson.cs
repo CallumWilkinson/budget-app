@@ -38,8 +38,6 @@ namespace BudgetLedger.Local;
 [JsonSerializable(typeof(SplitPurchase))]
 [JsonSerializable(typeof(NewTransfer))]
 [JsonSerializable(typeof(NewEnvelopes))]
-[JsonSerializable(typeof(Note))]
-[JsonSerializable(typeof(Pin))]
 [JsonSerializable(typeof(NewGoal))]
 [JsonSerializable(typeof(BankCsv))]
 [JsonSerializable(typeof(ChosenRows))]

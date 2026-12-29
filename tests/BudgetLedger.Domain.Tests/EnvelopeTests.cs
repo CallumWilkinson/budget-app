@@ -5,6 +5,19 @@ namespace BudgetLedger.Domain.Tests;
 public sealed class EnvelopeTests : LedgerTestBase
 {
     [Fact]
+    public void Given_ABudgetSavedWhenThereWereNotesAndPins_When_ItOpens_Then_ItsEnvelopesAreListedByName()
+    {
+        // Given
+        LedgerEvent[] saved = [Created(Fun), Created(Groceries), new EnvelopeNoted(Groceries, "Not takeaway"), new EnvelopePinned(Groceries, true)];
+
+        // When
+        var ledger = Ledger.Replay(saved);
+
+        // Then
+        ledger.Envelopes.Should().Equal(new Envelope(Fun, "Fun"), new Envelope(Groceries, "Groceries"));
+    }
+
+    [Fact]
     public void Given_NoEnvelopes_When_OneIsCreated_Then_ItIsListedWithATidyName()
     {
         // Given
@@ -57,97 +70,6 @@ public sealed class EnvelopeTests : LedgerTestBase
 
         // Then
         group.Should().Throw<RefusedException>().WithMessage("The name can't be longer than 100 characters.");
-    }
-
-    [Fact]
-    public void Given_AnEnvelope_When_ANoteIsWritten_Then_ItIsKeptWithoutTheSpacesAroundIt()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Groceries)]);
-
-        // When
-        ledger.NoteEnvelope(Groceries, " Only the market ");
-
-        // Then
-        ledger.Envelopes.Single().Note.Should().Be("Only the market");
-    }
-
-    [Fact]
-    public void Given_AnEnvelope_When_ItsNoteIsTooLong_Then_ItIsRefused()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Groceries)]);
-
-        // When
-        var write = () => ledger.NoteEnvelope(Groceries, new string('a', 201));
-
-        // Then
-        write.Should().Throw<RefusedException>().WithMessage("The note can't be longer than 200 characters.");
-    }
-
-    [Fact]
-    public void Given_AnArchivedEnvelope_When_ANoteIsWritten_Then_ItIsRefused()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries)]);
-
-        // When
-        var write = () => ledger.NoteEnvelope(Groceries, "Old");
-
-        // Then
-        write.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
-    }
-
-    [Fact]
-    public void Given_TwoEnvelopes_When_TheSecondIsPinned_Then_ItIsListedFirst()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Fun), Created(Groceries)]);
-
-        // When
-        ledger.PinEnvelope(Groceries, isPinned: true);
-
-        // Then
-        ledger.Envelopes.Should().Equal(new Envelope(Groceries, "Groceries", IsPinned: true), new Envelope(Fun, "Fun"));
-    }
-
-    [Fact]
-    public void Given_APinnedEnvelope_When_ItIsUnpinned_Then_ItIsListedByNameAgain()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Fun), Created(Groceries), new EnvelopePinned(Groceries, true)]);
-
-        // When
-        ledger.PinEnvelope(Groceries, isPinned: false);
-
-        // Then
-        ledger.Envelopes.Should().Equal(new Envelope(Fun, "Fun"), new Envelope(Groceries, "Groceries"));
-    }
-
-    [Fact]
-    public void Given_APinnedEnvelope_When_ItIsPinnedAgain_Then_NothingIsRecorded()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Groceries), new EnvelopePinned(Groceries, true)]);
-
-        // When
-        ledger.PinEnvelope(Groceries, isPinned: true);
-
-        // Then
-        ledger.NewEvents.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Given_AnArchivedEnvelope_When_ItIsPinned_Then_ItIsRefused()
-    {
-        // Given
-        var ledger = Ledger.Replay([Created(Groceries), new EnvelopeArchived(Groceries)]);
-
-        // When
-        var pin = () => ledger.PinEnvelope(Groceries, isPinned: true);
-
-        // Then
-        pin.Should().Throw<RefusedException>().WithMessage("That envelope doesn't exist or is archived.");
     }
 
     [Fact]

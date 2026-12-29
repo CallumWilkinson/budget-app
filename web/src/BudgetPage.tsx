@@ -205,7 +205,6 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           />
         </details>
       )}
-      <a href="#/goals">Goals</a>
     </>
   );
 }
