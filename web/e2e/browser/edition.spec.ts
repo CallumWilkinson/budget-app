@@ -9,7 +9,9 @@ const bankFile = [
 ].join('\n');
 
 async function openApp(page: Page): Promise<void> {
+  // Without a page in the address, because the browser wouldn't load the app again for one.
   await page.goto('/');
+  await page.getByRole('link', { name: 'Spending', exact: true }).click();
   await page.getByText('Went out').waitFor();
 }
 
@@ -101,10 +103,64 @@ test('Given a first visit, When the app opens, Then it shows example money witho
   await page.goto('/');
 
   // When
-  const envelope = page.getByRole('link', { name: 'Groceries' });
+  await page.getByRole('link', { name: 'Look around first' }).click();
 
   // Then
-  await expect(envelope).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Groceries' })).toBeVisible();
+});
+
+test('Given a first visit, When the internet is turned off and a bank file is added, Then it still shows where the money went', async ({
+  page,
+  context,
+}) => {
+  // Given
+  await page.goto('/');
+  await page.getByText('Turn off your internet').waitFor();
+
+  // When
+  await context.setOffline(true);
+  await addBankFile(page, bankFile);
+
+  // Then
+  await expect(page.getByRole('link', { name: /^Eating out/ })).toContainText(
+    '$12.50',
+  );
+});
+
+test('Given the app is open, When a bank file is added, Then the counter still says that nothing was sent', async ({
+  page,
+}) => {
+  // Given
+  await page.goto('/');
+
+  // When
+  await addBankFile(page, bankFile);
+
+  // Then
+  await expect(page.getByText(/^Sent to the internet/)).toHaveText(
+    'Sent to the internet: 0',
+  );
+});
+
+test('Given the app is open, When a page sends something, Then the counter shows it', async ({
+  page,
+}) => {
+  // Given
+  await openApp(page);
+
+  // When
+  await page.evaluate(() =>
+    (
+      navigator as unknown as {
+        sendBeacon: (address: string, text: string) => boolean;
+      }
+    ).sendBeacon('usage', 'My spending'),
+  );
+
+  // Then
+  await expect(page.getByText(/^Sent to the internet/)).toHaveText(
+    'Sent to the internet: 1',
+  );
 });
 
 test('Given a second visit, When the internet is off, Then the app still opens', async ({
@@ -353,6 +409,7 @@ const pages = [
   { name: 'bank-file', shows: 'CSV file' },
   { name: 'shops', shows: 'Choose where a shop belongs' },
   { name: 'backup', shows: 'Your copy' },
+  { name: 'private', shows: 'Check it yourself' },
 ];
 
 for (const { name, shows } of pages) {

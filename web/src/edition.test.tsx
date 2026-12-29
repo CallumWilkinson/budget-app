@@ -72,6 +72,7 @@ describe('the edition without a server', () => {
   it('Given no page in the address, When it opens, Then it shows where the money went', async () => {
     // Given
     serve({
+      'GET budget/2026-12': { isExample: false },
       'GET spending/2026-12': { months: [], balances: [], envelopes: [] },
     });
 

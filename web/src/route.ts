@@ -11,12 +11,12 @@ function subscribe(onChange: () => void) {
 
 /**
  * The parts of the address after #/, so #/activity/2026-12 is ['activity', '2026-12']. The first page is the budget,
- * or where the money went for somebody who starts from a bank file.
+ * or in the browser edition the one that welcomes new visitors.
  */
 export function useRoute(): string[] {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash);
 
-  const first = isBrowserEdition() ? 'spending' : 'budget';
+  const first = isBrowserEdition() ? 'home' : 'budget';
 
   return (hash.replace('#/', '') || first).split('/');
 }
