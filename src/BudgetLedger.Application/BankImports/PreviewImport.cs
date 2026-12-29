@@ -127,6 +127,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
     private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills, Func<Bill, DateOnly, bool> canBePaidOn)
     {
         var next = bills.ToDictionary(bill => bill.Id);
+        var alreadyCounted = new HashSet<int>();
 
         // Oldest first, because a line can pay the bill that is due after the one an earlier line paid.
         var oldestFirst = Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList();
@@ -143,19 +144,30 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             {
                 var row = preview[index];
 
-                if (row is not { Status: ImportStatus.New, SimilarOn: null, BillId: null })
+                if (row is not { Status: ImportStatus.New, SimilarOn: null, BillId: null } || alreadyCounted.Contains(index))
                 {
                     continue;
                 }
 
                 // The one due first, so that bills for the same amount keep their order.
                 var likely = next.Values
-                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue && canBePaidOn(bill, row.Date))
-                    .MinBy(bill => bill.Due);
+                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
+                    .OrderByDescending(bill => canBePaidOn(bill, row.Date))
+                    .ThenBy(bill => bill.Due)
+                    .FirstOrDefault();
 
                 if (likely is not null)
                 {
-                    preview[index] = row with { BillId = likely.Id };
+                    if (canBePaidOn(likely, row.Date))
+                    {
+                        preview[index] = row with { BillId = likely.Id };
+                    }
+                    else
+                    {
+                        // It is still that transfer, so the next line can be for the next one.
+                        alreadyCounted.Add(index);
+                    }
+
                     next[likely.Id] = likely with { Settled = likely.Settled + 1 };
 
                     return true;

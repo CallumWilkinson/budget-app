@@ -530,6 +530,27 @@ describe('bills', () => {
     });
   });
 
+  it('Given somebody picked accounts, When what they add is saved, Then the next form starts without them', async () => {
+    // Given
+    serve({ ...answers, 'GET accounts': [...accounts, savings] });
+    open('bills');
+    fireEvent.click(await screen.findByLabelText('A transfer'));
+    await fill('Name', 'Save');
+    await fill('Amount, or your best guess', '30');
+    await fill('From account', 'a1');
+    await fill('To account', 'a2');
+    await fill('Next due', '2027-01-05');
+
+    // When
+    await press('Add');
+
+    // Then
+    expect(
+      (await screen.findByLabelText<HTMLSelectElement>('Paid from account'))
+        .value,
+    ).toBe('');
+  });
+
   it('Given a regular transfer, When it is opened, Then its page says where the money goes and what to tap', async () => {
     // Given
     serve({ ...answers, 'GET bills': [save] });

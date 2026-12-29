@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { frequencies, send, type Bill, type RegularPayment } from './api';
 import { BillForm } from './BillForm';
 import { kindOf } from './bills';
@@ -7,6 +8,8 @@ import { Load } from './Load';
 import { formatMoney } from './money';
 
 export function BillsPage() {
+  const [added, setAdded] = useState(0);
+
   return (
     <main>
       <title>Bills and pay · Budget Ledger</title>
@@ -47,7 +50,15 @@ export function BillsPage() {
             )}
             <details open={bills.length === 0}>
               <summary>New bill, pay or transfer</summary>
-              <BillForm button="Add" save={(bill) => send('bills', bill)} />
+              {/* A new form each time, so that nothing chosen for the last one stays. */}
+              <BillForm
+                key={added}
+                button="Add"
+                save={async (bill) => {
+                  await send('bills', bill);
+                  setAdded(added + 1);
+                }}
+              />
             </details>
           </>
         )}

@@ -558,6 +558,22 @@ public sealed class ImportTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_TheOtherAccountWasMatchedWithTheBank_When_LinesBeforeAndAfterArePreviewed_Then_TheLaterOnesAreStillForTheTransfer()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Weekly, savings, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Transfer\n08/02/2026,-5.00,Transfer\n15/02/2026,-5.00,Transfer", correction);
+
+        // Then
+        rows.OrderBy(row => row.Date).Select(row => row.BillId.HasValue).Should().Equal(false, true, true);
+    }
+
+    [Fact]
     public async Task Given_ABillThatSomebodyJustPaid_When_ItsLineIsImported_Then_ItIsRefused()
     {
         // Given
