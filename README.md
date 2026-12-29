@@ -4,7 +4,7 @@
 
 **[Try it in your browser](https://callumwilkinson.github.io/budget-app/).** It has example money to look around with, works without the internet after the first visit, and keeps what you enter in that browser only.
 
-![The app adds a made-up bank file, shows spending by category and moves a shop to another one, while a counter says "Sent to the internet: 0"](docs/demo.png)
+![Somebody opens the app, looks around the example money with the menu, adds a made-up bank file, sees their spending by category and moves a shop to Health, while a counter says "Sent to the internet: 0"](docs/demo.png)
 
 ## Why I built this
 
