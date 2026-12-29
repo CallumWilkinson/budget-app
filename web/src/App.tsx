@@ -25,9 +25,11 @@ import { GoalsPage } from './GoalsPage';
 import { HistoryPage } from './HistoryPage';
 import { ImportPage } from './ImportPage';
 import { PasswordPage } from './PasswordPage';
+import { PrivacyPage } from './PrivacyPage';
 import { createQueries } from './queries';
 import { useRoute } from './route';
 import { PutAwayPage } from './PutAwayPage';
+import { SentCounter } from './SentCounter';
 import { SharePage } from './SharePage';
 import { ShareOutPage } from './ShareOutPage';
 import { ShopsPage } from './ShopsPage';
@@ -123,17 +125,20 @@ function SignedIn({
   return (
     <QueryClientProvider client={queries}>
       <Page route={route} onSignedOut={onSignedOut} />
-      <nav aria-label="Main">
-        {tabs.map(({ page, name }) => (
-          <a
-            key={page}
-            href={`#/${page}`}
-            aria-current={route[0] === page ? 'page' : undefined}
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
+      <footer>
+        {isBrowserEdition() && <SentCounter />}
+        <nav aria-label="Main">
+          {tabs.map(({ page, name }) => (
+            <a
+              key={page}
+              href={`#/${page}`}
+              aria-current={route[0] === page ? 'page' : undefined}
+            >
+              {name}
+            </a>
+          ))}
+        </nav>
+      </footer>
     </QueryClientProvider>
   );
 }
@@ -182,6 +187,13 @@ function Page({
       return <ChangesPage />;
     case 'history':
       return <HistoryPage day={first ?? today()} />;
+    case 'home':
+    case 'private':
+      return isBrowserEdition() ? (
+        <PrivacyPage isFirst={page === 'home'} />
+      ) : (
+        <BudgetPage month={thisMonth()} />
+      );
     case 'password':
       return <PasswordPage />;
     case 'backup':

@@ -1,8 +1,19 @@
 # budget-ledger
 
-A budgeting app that keeps your money to yourself. **Your transactions never leave your computer:** there is no account to make and no server that stores them.
+**See where your money goes. Keep it to yourself.** Add a file from your bank and see what you spend it on. There is no account to make, and your transactions never leave your computer.
 
-**[Try it in your browser](https://callumwilkinson.github.io/budget-app/).** It opens with example money, works without the internet after the first visit, and keeps what you enter in that browser only.
+**[Try it in your browser](https://callumwilkinson.github.io/budget-app/).** It has example money to look around with, works without the internet after the first visit, and keeps what you enter in that browser only.
+
+![The app adds a made-up bank file, shows spending by category and moves a shop to another one, while a counter says "Sent to the internet: 0"](docs/demo.png)
+
+You don't have to take its word for it:
+
+- **Turn off your internet** once it has opened, then add your bank file. It still works.
+- **Watch the counter** on every page. It counts the requests that the page makes, other than fetching the app itself.
+- **The page is locked in.** Its [security policy](web/vite.config.ts) tells the browser to refuse its requests to other sites.
+- **[A test](web/e2e/browser/edition.spec.ts) checks every change,** and nothing merges when adding a bank file or saving money sends something.
+
+The small print: GitHub hosts the page and [logs the IP address](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) of everyone who opens it, but never gets your transactions. The budget is only in your browser, so keep a backup.
 
 Under the hood it is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly.
 
@@ -121,7 +132,7 @@ docs/      spec, ADRs and repository settings
 3. Frontend: accounts, quick-add transaction, month view, move money (done)
 4. Showcase: bank CSV import, "as of" history view, spending report (done)
 5. Extras: sharing with a link, goals, groups, regular bills, finding and fixing entries, downloads (done)
-6. Private and offline: the browser edition (done), a bank file first, a page that shows that nothing is sent, a Windows app
+6. Private and offline: the browser edition (done), a bank file first (done), a page that shows that nothing is sent (done), a Windows app
 
 ## Licence
 
