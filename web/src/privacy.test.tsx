@@ -80,9 +80,21 @@ describe('the front page', () => {
 
     // When
     openBrowserEdition();
+    await screen.findByRole('link', { name: 'Go to the app' });
 
     // Then
-    expect(await appears('Activity')).toBe(false);
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('Given a budget that can’t be read, When the app opens, Then its tabs are a way out', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': new Response(null, { status: 500 }) });
+
+    // When
+    openBrowserEdition();
+
+    // Then
+    expect(await screen.findByRole('navigation')).toBeVisible();
   });
 
   it('Given the browser edition, When the counter is followed, Then the app’s tabs are there', async () => {

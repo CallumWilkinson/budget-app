@@ -119,7 +119,6 @@ function SignedIn({
   const [queries] = useState(() => createQueries(onRefused));
   const route = useRoute();
   const address = route.join('/');
-  const isLanding = isBrowserEdition() && route[0] === 'home';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -130,21 +129,38 @@ function SignedIn({
       <Page route={route} onSignedOut={onSignedOut} />
       <footer>
         {isBrowserEdition() && <SentCounter />}
-        {!isLanding && (
-          <nav aria-label="Main">
-            {tabs.map(({ page, name }) => (
-              <a
-                key={page}
-                href={`#/${page}`}
-                aria-current={route[0] === page ? 'page' : undefined}
-              >
-                {name}
-              </a>
-            ))}
-          </nav>
-        )}
+        <Tabs page={route[0]} />
       </footer>
     </QueryClientProvider>
+  );
+}
+
+/** The landing page has its own buttons instead, unless it can't open. */
+function Tabs({ page: current }: { page: string | undefined }) {
+  const path = `budget/${thisMonth()}`;
+  const isLanding = isBrowserEdition() && current === 'home';
+  const { isError } = useQuery({
+    queryKey: [path],
+    queryFn: () => get(path),
+    enabled: isLanding,
+  });
+
+  if (isLanding && !isError) {
+    return null;
+  }
+
+  return (
+    <nav aria-label="Main">
+      {tabs.map(({ page, name }) => (
+        <a
+          key={page}
+          href={`#/${page}`}
+          aria-current={current === page ? 'page' : undefined}
+        >
+          {name}
+        </a>
+      ))}
+    </nav>
   );
 }
 

@@ -63,8 +63,9 @@ function Story() {
       <PrivacyPicture />
       <h2>Check it yourself</h2>
       <p>
-        <strong>Turn off your internet,</strong> then add your bank file. It
-        still works, because the whole app is already here.
+        <strong>Turn off your internet,</strong> then{' '}
+        <a href="#/bank-file">add your bank file</a>. It still works, because
+        the whole app is already here.
       </p>
       <p>
         <strong>Watch the counter</strong> at the bottom of every page. It
