@@ -19,6 +19,17 @@ A portfolio project that shows how to direct AI agents to build a real .NET appl
 
 An event-sourced envelope budgeting app ("budget-ledger"): mobile-first, Australian dollars (AUD), one household.
 
+## Product principles
+
+Use these to decide whether something belongs in the app and how it should behave. The gates can't check them.
+
+1. **Private.** A person's transactions stay on their own computer, or on a server they run themselves. A feature that needs to send them to anybody else doesn't get built.
+2. **The bank's file comes first.** A file from the bank gives a useful answer before the app asks for any setup. Typing things in is always optional.
+3. **Two questions.** The app answers "Where did my money go?" and "What can I still spend?". A new feature that helps with neither is left out.
+4. **Every cent adds up.** The same number is the same on every page. A mistake can be undone, and the history stays.
+5. **It suggests, the person decides.** The app never moves or sorts money without showing it, and a guess looks like a guess.
+6. **Plain words, one hand.** No accounting terms. Everyday tasks work on a phone with one thumb, and a new page must earn its place.
+
 ## Stack
 
 - .NET LTS (currently .NET 10), ASP.NET Core
@@ -55,6 +66,7 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - Added 2026-12-21 (Callum): PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), checked as `commit-messages`; Dependabot's use `build` and `ci`.
 - Added 2026-12-23 (Callum): checks that ran nothing fail; tests that can't fail are refused; removing a test needs a written reason; this file and the architecture tests are frozen; an approval expires when the PR changes, and only Callum's own label counts; actionlint and zizmor check the workflow files (ADR 0006).
 - Added at the start of Milestone 1: CsCheck property tests on Domain, and a Trivy scan of the API and web images that fails on high or critical vulnerabilities with a published fix.
+- Added 2026-12-29 (Callum): a change to what the app does is tried in the running app before its PR (the `verify` skill), and the Claude PR review runs the built-in `/code-review high` instead of the plugin. In a trial both caught all four planted bugs, but only the built-in one found four real bugs in a merged PR that the plugin had passed.
 - Planned for Milestone 3: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped while the repository was private.
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 
