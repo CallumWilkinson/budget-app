@@ -79,6 +79,7 @@ function ExampleNote() {
         <a className="button" href="#/bank-file">
           Use my bank file
         </a>
+        <a href="#/how">How this app works</a>
       </section>
     )
   );

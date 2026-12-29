@@ -27,7 +27,7 @@ The small print: GitHub hosts the page and [logs the IP address](https://docs.gi
 
 ## Under the hood
 
-It is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly.
+It is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian dollars, designed for phones first. The C# itself runs inside the browser, as WebAssembly. **[See how it works](https://callumwilkinson.github.io/budget-app/#/how)**, with a small model to tap through.
 
 ![Four phone screens: this month's envelopes, the spending report, the activity list, and the budget in dark mode](docs/screens.png)
 

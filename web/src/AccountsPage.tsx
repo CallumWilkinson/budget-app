@@ -50,6 +50,7 @@ export function AccountsPage({
         </FileLink>
         {!onSignedOut && <a href="#/backup">Back up or restore</a>}
         <a href="#/put-away">Archived and closed</a>
+        <a href="#/how">How this app works</a>
         {onSignedOut && <a href="#/password">Change password</a>}
       </div>
       {onSignedOut && (

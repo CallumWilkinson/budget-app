@@ -54,7 +54,7 @@ describe('the front page', () => {
 
     // Then
     expect(
-      await screen.findByRole('heading', { name: 'Why I built this' }),
+      await screen.findByText(/giving a company I don’t know a view/),
     ).toBeVisible();
   });
 
