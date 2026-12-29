@@ -115,7 +115,7 @@ test('Given a first visit, When the internet is turned off and a bank file is ad
 }) => {
   // Given
   await page.goto('/');
-  await page.getByText('Turn off your internet.').waitFor();
+  await page.getByText('Turn off your internet').waitFor();
 
   // When
   await context.setOffline(true);

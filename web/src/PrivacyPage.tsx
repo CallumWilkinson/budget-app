@@ -44,45 +44,45 @@ function Story() {
       <a href="#/spending">Look around first</a>
       <PrivacyPicture />
       <h2>Check it yourself</h2>
-      <ul className="card checks">
-        <li>
-          <strong>Turn off your internet.</strong> Do it now, then add your bank
-          file. It still works, because the whole app is already here.
-        </li>
-        <li>
-          <strong>Watch the counter.</strong> At the bottom of every page it
-          counts the requests that this page makes, other than fetching the app
-          itself.
-        </li>
-        <li>
-          <strong>It is locked in.</strong> The page tells your browser to
-          refuse its requests to other sites. Links still open when you tap
-          them.
-        </li>
-        <li>
-          <strong>Every change is tested.</strong> The app can’t be updated if{' '}
-          <a href={`${code}/blob/main/web/e2e/browser/edition.spec.ts`}>
-            a test
-          </a>{' '}
-          sees anything sent while a bank file is added.
-        </li>
-        <li>
-          <strong>Nothing is hidden.</strong> Anybody can{' '}
-          <a href={code}>read the code</a>.
-        </li>
-      </ul>
-      <h2>The small print</h2>
       <p>
-        GitHub hosts this page, and{' '}
-        <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">
-          logs the internet address of everyone who opens it
-        </a>
-        . It never gets your transactions.
+        <strong>Turn off your internet,</strong> then add your bank file. It
+        still works, because the whole app is already here.
       </p>
       <p>
-        Your budget is only in this browser, so nobody can get it back for you.{' '}
-        <a href="#/backup">Keep a copy</a>.
+        <strong>Watch the counter</strong> at the bottom of every page. It
+        counts the requests that this page makes, other than fetching the app
+        itself.
       </p>
+      <details>
+        <summary>More ways to check, and the small print</summary>
+        <ul className="checks">
+          <li>
+            The page tells your browser to refuse its requests to other sites.
+            Links still open when you tap them.
+          </li>
+          <li>
+            The app can’t be updated if{' '}
+            <a href={`${code}/blob/main/web/e2e/browser/edition.spec.ts`}>
+              a test
+            </a>{' '}
+            sees anything sent while a bank file is added.
+          </li>
+          <li>
+            Anybody can <a href={code}>read the code</a>.
+          </li>
+          <li>
+            GitHub hosts this page, and{' '}
+            <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">
+              logs the internet address of everyone who opens it
+            </a>
+            . It never gets your transactions.
+          </li>
+          <li>
+            Your budget is only in this browser, so nobody can get it back for
+            you. <a href="#/backup">Keep a copy</a>.
+          </li>
+        </ul>
+      </details>
     </>
   );
 }
