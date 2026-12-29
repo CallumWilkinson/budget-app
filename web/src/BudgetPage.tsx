@@ -103,36 +103,50 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
     (total, { left }) => total - Math.min(left, 0),
     0,
   );
+  const canCover =
+    month === thisMonth() && overspent > 0 && overspent <= budget.canAssign;
+  const isSame = budget.sameAsLastMonth > 0 && !hasGoals;
+  // The most useful one that there is money for gets the green button, and the others are links.
+  const next = canCover
+    ? 'cover'
+    : hasGoals && budget.neededForGoals <= budget.canAssign
+      ? 'goals'
+      : isSame && budget.sameAsLastMonth <= budget.canAssign
+        ? 'same'
+        : 'share';
 
   return (
     <>
       <ReadyToAssign budget={budget} />
+      {canCover && (
+        <ActionForm
+          button={`Cover ${formatMoney(overspent)} of overspending`}
+          action={() => send(`budget/${month}/cover-overspending`)}
+        />
+      )}
+      {hasGoals && (
+        <ActionForm
+          button={`Assign ${formatMoney(budget.neededForGoals)} for every goal`}
+          isQuiet={next !== 'goals'}
+          action={() => send(`budget/${month}/goals`)}
+        />
+      )}
+      {isSame && (
+        <ActionForm
+          button={`Assign ${formatMoney(budget.sameAsLastMonth)}, the same as last month`}
+          isQuiet={next !== 'same'}
+          action={() => send(`budget/${month}/same-as-last-month`)}
+        />
+      )}
       {budget.canAssign > 0 && budget.envelopes.length > 1 && (
-        <a className="button" href={`#/share-out/${month}`}>
+        <a
+          className={next === 'share' ? 'button' : 'button link'}
+          href={`#/share-out/${month}`}
+        >
           Share it out
         </a>
       )}
       {month === thisMonth() && <BillsDue envelopes={budget.envelopes} />}
-      {month === thisMonth() &&
-        overspent > 0 &&
-        overspent <= budget.canAssign && (
-          <ActionForm
-            button={`Cover ${formatMoney(overspent)} of overspending`}
-            action={() => send(`budget/${month}/cover-overspending`)}
-          />
-        )}
-      {hasGoals && (
-        <ActionForm
-          button={`Assign ${formatMoney(budget.neededForGoals)} for every goal`}
-          action={() => send(`budget/${month}/goals`)}
-        />
-      )}
-      {budget.sameAsLastMonth > 0 && !hasGoals && (
-        <ActionForm
-          button={`Assign ${formatMoney(budget.sameAsLastMonth)}, the same as last month`}
-          action={() => send(`budget/${month}/same-as-last-month`)}
-        />
-      )}
       {budget.envelopes.length === 0 && (
         <>
           <p>
@@ -166,7 +180,7 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
           </section>
         );
       })}
-      <details open={budget.envelopes.length === 0}>
+      <details>
         <summary>New envelope</summary>
         <ActionForm
           button="Create envelope"

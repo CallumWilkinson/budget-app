@@ -14,7 +14,7 @@ export function ShareOutPage({ month }: { month: string }) {
   return (
     <main>
       <title>Share out money · Budget Ledger</title>
-      <Back />
+      <Back orElse={`budget/${month}`} />
       <h1>Share out money for {monthName(month)}</h1>
       <Load<Budget> path={`budget/${month}`}>
         {(budget) => <ShareOut key={month} month={month} budget={budget} />}

@@ -238,7 +238,8 @@ dd:last-child {
   grid-column: 1 / -1;
 }
 
-.menu .row::after {
+/* Not beside a file to save, which doesn't lead anywhere. */
+.menu a.row:not([download])::after {
   content: '›' / '';
   grid-area: 1 / 2;
 }

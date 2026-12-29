@@ -439,6 +439,23 @@ describe('spending report', () => {
     expect(screen.queryByText('Spent each month')).toBeNull();
   });
 
+  it('Given envelopes, When their spending is reported, Then they come before the chart of each month', async () => {
+    // Given
+    const rent = { id: 'e1', name: 'Rent', spent: 18000, spentBefore: 0 };
+    serve({
+      'GET spending/2026-12': { months, balances: [], envelopes: [rent] },
+    });
+
+    // When
+    open('spending/2026-12');
+    const row = await screen.findByText('Rent');
+
+    // Then
+    expect(
+      row.compareDocumentPosition(screen.getByText('Spent each month')),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('Given envelopes, When their spending is reported, Then each compares with the month before', async () => {
     // Given
     serve({

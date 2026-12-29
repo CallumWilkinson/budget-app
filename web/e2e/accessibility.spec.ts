@@ -47,7 +47,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await check('Change password');
     await openFromMore(page, 'Accounts');
     await page.getByRole('link', { name: /^Everyday/ }).click();
-    await page.getByRole('button', { name: 'Close account' }).waitFor();
+    await page.getByText('Rename or close').click();
     await check('Account');
     await page.getByRole('link', { name: '‹ Back' }).click();
     await openAccount(page, 'Card', '900.00', true);
@@ -55,9 +55,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByLabel('Paid each month').fill('100');
     await page.getByLabel('Interest a year').fill('19.9');
     await check('Card');
-    await page.getByRole('link', { name: '‹ Back' }).click();
-    await page.getByRole('link', { name: /^Everyday/ }).click();
-    await page.getByRole('link', { name: 'Import from your bank' }).click();
+    await openFromMore(page, 'Check a bank file');
+    await page.getByRole('link', { name: 'Everyday' }).click();
     await page.getByLabel('CSV file').setInputFiles({
       name: 'bank.csv',
       mimeType: 'text/csv',
