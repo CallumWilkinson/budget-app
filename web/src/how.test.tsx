@@ -191,19 +191,3 @@ describe('how it works', () => {
     ]);
   });
 });
-
-describe('the way to how it works', () => {
-  it('Given the accounts, When they open, Then a link leads to how the app works', async () => {
-    // Given
-    serve({ 'GET accounts': [] });
-
-    // When
-    open('accounts');
-
-    // Then
-    expect(await screen.findByText('How this app works')).toHaveAttribute(
-      'href',
-      '#/how',
-    );
-  });
-});

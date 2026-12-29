@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { ask } from './api';
@@ -10,7 +11,7 @@ export function SharePage() {
   return (
     <main>
       <title>Share this budget · Budget Ledger</title>
-      <a href="#/accounts">‹ Accounts</a>
+      <Back />
       <h1>Share this budget</h1>
       <Load<string[]> path="household/people">
         {(people) => (

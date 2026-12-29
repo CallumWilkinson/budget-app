@@ -25,11 +25,12 @@ import { AgainPage, FixPage } from './FixPage';
 import { GoalsPage } from './GoalsPage';
 import { HistoryPage } from './HistoryPage';
 import { HowPage } from './HowPage';
-import { ImportPage } from './ImportPage';
+import { ChooseAccount, ImportPage } from './ImportPage';
+import { MorePage } from './MorePage';
 import { PasswordPage } from './PasswordPage';
 import { PrivacyPage } from './PrivacyPage';
 import { createQueries } from './queries';
-import { useRoute } from './route';
+import { tabOf, useRoute } from './route';
 import { PutAwayPage } from './PutAwayPage';
 import { SentCounter } from './SentCounter';
 import { SharePage } from './SharePage';
@@ -43,9 +44,8 @@ import { YearPage } from './YearPage';
 const tabs = [
   { page: 'spending', name: 'Spending' },
   { page: 'budget', name: 'Budget' },
-  { page: 'accounts', name: 'Accounts' },
-  { page: 'add', name: 'Add' },
   { page: 'activity', name: 'Activity' },
+  { page: 'more', name: 'More' },
 ];
 
 /** Tells the app's other tabs, which would otherwise keep showing money until they are next used. */
@@ -155,7 +155,7 @@ function Tabs({ page: current }: { page: string | undefined }) {
         <a
           key={page}
           href={`#/${page}`}
-          aria-current={current === page ? 'page' : undefined}
+          aria-current={tabOf(current) === page || undefined}
         >
           {name}
         </a>
@@ -172,12 +172,16 @@ function Page({
   onSignedOut?: (() => void) | undefined;
 }) {
   switch (page) {
+    case 'more':
+      return <MorePage onSignedOut={onSignedOut} />;
     case 'accounts':
-      return <AccountsPage onSignedOut={onSignedOut} />;
+      return <AccountsPage />;
     case 'account':
       return <AccountPage id={String(first)} month={monthOf(second)} />;
     case 'import':
       return <ImportPage accountId={String(first)} />;
+    case 'check-file':
+      return <ChooseAccount />;
     case 'add':
       return <AddPage />;
     case 'split':

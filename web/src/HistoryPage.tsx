@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import type { PastDay } from './api';
 import { dayName, today } from './dates';
@@ -10,7 +11,7 @@ export function HistoryPage({ day }: { day: string }) {
   return (
     <main>
       <title>Look back · Budget Ledger</title>
-      <a href="#/budget">‹ Budget</a>
+      <Back />
       <h1>Look back</h1>
       <p>
         See everything as it was at the end of a day. Anything added or undone

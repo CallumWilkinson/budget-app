@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { Fragment, useState, type ReactNode } from 'react';
 
 const repository = 'https://github.com/callumwilkinson/budget-app';
@@ -15,7 +16,7 @@ export function BuiltPage() {
   return (
     <main>
       <title>How it was built · Budget Ledger</title>
-      <a href="#/spending">‹ Back to the app</a>
+      <Back />
       <h1>How this app was engineered with AI agents</h1>
       <p>
         Callum Wilkinson chose the architecture, the testing rules and the

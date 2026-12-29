@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { Problem, send, type Budget } from './api';
@@ -13,8 +14,8 @@ export function ShareOutPage({ month }: { month: string }) {
   return (
     <main>
       <title>Share out money · Budget Ledger</title>
-      <a href={`#/budget/${month}`}>‹ {monthName(month)}</a>
-      <h1>Share out money</h1>
+      <Back />
+      <h1>Share out money for {monthName(month)}</h1>
       <Load<Budget> path={`budget/${month}`}>
         {(budget) => <ShareOut key={month} month={month} budget={budget} />}
       </Load>

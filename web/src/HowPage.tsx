@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { HowModel } from './HowModel';
 
 /** For visitors who want to know how the app works inside, such as other developers. */
@@ -7,7 +8,7 @@ export function HowPage() {
   return (
     <main>
       <title>How it works · Budget Ledger</title>
-      <a href="#/spending">‹ Back to the app</a>
+      <Back />
       <h1>How this app works</h1>
       <p>
         It never saves a balance. It saves what happened, and works out every

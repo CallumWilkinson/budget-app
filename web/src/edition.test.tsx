@@ -96,12 +96,12 @@ describe('the edition without a server', () => {
     ).toBeInTheDocument();
   });
 
-  it('Given one person on one computer, When the accounts open, Then nothing is about signing in or sharing', async () => {
+  it('Given one person on one computer, When More opens, Then nothing is about signing in or sharing', async () => {
     // Given
     serve(accounts);
 
     // When
-    openBrowserEdition('accounts');
+    openBrowserEdition('more');
     await screen.findByText('Back up or restore');
 
     // Then
@@ -110,28 +110,28 @@ describe('the edition without a server', () => {
     ).toBeNull();
   });
 
-  it('Given a server that keeps the budget, When the accounts open, Then backups aren’t mentioned', async () => {
+  it('Given a server that keeps the budget, When More opens, Then backups aren’t mentioned', async () => {
     // Given
     serve(accounts);
 
     // When
-    open('accounts');
+    open('more');
     await screen.findByText('Sign out');
 
     // Then
     expect(await appears('Back up or restore')).toBe(false);
   });
 
-  it('Given a server that keeps the budget, When the accounts open, Then the spreadsheet is a file to save', async () => {
+  it('Given a server that keeps the budget, When More opens, Then the spreadsheet is a file to save', async () => {
     // Given
     serve(accounts);
 
     // When
-    open('accounts');
+    open('more');
 
     // Then
     expect(
-      await screen.findByText('Download all entries as a spreadsheet'),
+      await screen.findByRole('link', { name: /^Download a spreadsheet/ }),
     ).toHaveAttribute('download');
   });
 
@@ -144,10 +144,10 @@ describe('the edition without a server', () => {
         headers: { 'Content-Type': 'text/csv' },
       }),
     });
-    openBrowserEdition('accounts');
+    openBrowserEdition('more');
 
     // When
-    await press('Download all entries as a spreadsheet');
+    fireEvent.click(await screen.findByText('Download a spreadsheet'));
 
     // Then
     expect(await files()).toEqual([
@@ -158,10 +158,10 @@ describe('the edition without a server', () => {
   it('Given a file that can’t be made, When it is asked for, Then the reason shows', async () => {
     // Given
     serve({ ...accounts, 'GET entries/export': refusal(400, 'Not today.') });
-    openBrowserEdition('accounts');
+    openBrowserEdition('more');
 
     // When
-    await press('Download all entries as a spreadsheet');
+    fireEvent.click(await screen.findByText('Download a spreadsheet'));
 
     // Then
     expect(await screen.findByRole('alert')).toHaveTextContent('Not today.');

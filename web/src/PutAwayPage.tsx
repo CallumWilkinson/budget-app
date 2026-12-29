@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import { send, type PutAway } from './api';
 import { Load } from './Load';
@@ -6,7 +7,7 @@ export function PutAwayPage() {
   return (
     <main>
       <title>Archived and closed · Budget Ledger</title>
-      <a href="#/accounts">‹ Accounts</a>
+      <Back />
       <h1>Archived and closed</h1>
       <Load<PutAway> path="put-away">
         {({ accounts, envelopes }) =>

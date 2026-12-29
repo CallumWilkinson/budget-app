@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { createEnvelope, openAccount, signUp } from './household.ts';
+import {
+  createEnvelope,
+  openAccount,
+  openFromMore,
+  signUp,
+} from './household.ts';
 
 test('Given a bank’s file from today, When it is imported, Then the spending comes out of the chosen envelope', async ({
   page,
@@ -13,7 +18,7 @@ test('Given a bank’s file from today, When it is imported, Then the spending c
   await createEnvelope(page, 'Groceries', '250.00');
 
   // When
-  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await openFromMore(page, 'Accounts');
   await page.getByRole('link', { name: /^Everyday/ }).click();
   await page.getByRole('link', { name: 'Import from your bank' }).click();
   await page.getByLabel('CSV file').setInputFiles({
