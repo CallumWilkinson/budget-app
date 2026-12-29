@@ -45,6 +45,19 @@ describe('the front page', () => {
     );
   });
 
+  it('Given example money, When the app opens, Then it says why it was built', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': { isExample: true } });
+
+    // When
+    openBrowserEdition();
+
+    // Then
+    expect(
+      await screen.findByText(/giving a company I don’t know a view/),
+    ).toBeVisible();
+  });
+
   it('Given somebody’s own money, When the app opens, Then it goes to where the money went', async () => {
     // Given
     serve({
