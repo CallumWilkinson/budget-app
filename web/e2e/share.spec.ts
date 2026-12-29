@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openAccount, signUp } from './household.ts';
+import { openAccount, openFromMore, signUp } from './household.ts';
 
 test('Given a budget, When somebody joins it with an invite link, Then they see the same money', async ({
   page,
@@ -8,7 +8,7 @@ test('Given a budget, When somebody joins it with an invite link, Then they see 
   // Given
   await signUp(page);
   await openAccount(page, 'Everyday', '100.00');
-  await page.getByRole('link', { name: 'Share this budget' }).click();
+  await openFromMore(page, 'Share this budget');
   await page.getByRole('button', { name: 'Make an invite link' }).click();
   const link = await page.getByLabel('Invite link').inputValue();
   const partner = await (await browser.newContext()).newPage();

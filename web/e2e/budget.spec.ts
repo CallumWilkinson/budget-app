@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   createEnvelope,
   openAccount,
+  openFromMore,
   signIn,
   signUp,
   spend,
@@ -61,7 +62,7 @@ test('Given a mistaken entry, When it is undone, Then the account has its money 
   await page.getByText('Oops').click();
   await page.getByRole('button', { name: 'Undo this entry' }).click();
   await page.getByText('Nothing recorded this month.').waitFor();
-  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await openFromMore(page, 'Accounts');
 
   // Then
   await expect(page.getByRole('listitem')).toHaveText('Everyday$1,000.00');
@@ -113,8 +114,10 @@ test('Given saved money, When the person signs out and back in, Then it is still
   await openAccount(page, 'Everyday', '1000.00');
 
   // When
+  await page.getByRole('link', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, email);
+  await openFromMore(page, 'Accounts');
 
   // Then
   await expect(page.getByRole('listitem')).toHaveText('Everyday$1,000.00');
@@ -126,8 +129,7 @@ test('Given an account opened today, When looking back to a typed earlier day, T
   // Given
   await signUp(page);
   await openAccount(page, 'Everyday', '100.00');
-  await page.getByRole('link', { name: 'Budget', exact: true }).click();
-  await page.getByRole('link', { name: 'Look back to a date' }).click();
+  await openFromMore(page, 'Look back to a day');
 
   // When
   await page.getByLabel('Day', { exact: true }).pressSequentially('10042025');

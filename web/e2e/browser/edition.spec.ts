@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { openFromMore } from '../household.ts';
 
 const bankFile = [
   'Date,Description,Amount',
@@ -26,7 +27,8 @@ async function keepApp(page: Page): Promise<void> {
 }
 
 async function spend(page: Page, amount: string, on: string): Promise<void> {
-  await page.getByRole('link', { name: 'Add', exact: true }).click();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await page.getByRole('link', { name: 'Add an entry' }).click();
   await page.getByLabel('Amount', { exact: true }).fill(amount);
   await page.getByLabel('Envelope').selectOption('Groceries');
   await page.getByLabel('Description').fill(on);
@@ -35,8 +37,7 @@ async function spend(page: Page, amount: string, on: string): Promise<void> {
 }
 
 async function openBackups(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
-  await page.getByRole('link', { name: 'Back up or restore' }).click();
+  await openFromMore(page, 'Back up or restore');
 }
 
 async function downloadCopy(page: Page): Promise<string> {
@@ -58,7 +59,7 @@ async function restoreCopy(page: Page, copy: string): Promise<void> {
 }
 
 async function previewBankFile(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await openFromMore(page, 'Accounts');
   await page.getByRole('link', { name: 'Everyday' }).click();
   await page.getByRole('link', { name: /import/i }).click();
   await page.locator('input[type=file]').setInputFiles({
@@ -429,6 +430,7 @@ test('Given a budget, When everything is deleted, Then the example money is back
 
 const pages = [
   { name: 'spending', shows: 'Went out' },
+  { name: 'more', shows: 'Download a spreadsheet' },
   { name: 'bank-file', shows: 'CSV file' },
   { name: 'shops', shows: 'Choose where a shop belongs' },
   { name: 'backup', shows: 'Your copy' },

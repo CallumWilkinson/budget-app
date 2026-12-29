@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { frequencies, send, type Bill, type RegularPayment } from './api';
 import { BillForm } from './BillForm';
@@ -13,7 +14,7 @@ export function BillsPage() {
   return (
     <main>
       <title>Bills and pay · Budget Ledger</title>
-      <a href="#/budget">‹ Budget</a>
+      <Back />
       <h1>Bills and pay</h1>
       <Load<Bill[]> path="bills">
         {(bills) => (

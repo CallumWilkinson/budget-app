@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import {
@@ -27,6 +28,36 @@ const warnings = {
   BeforeCorrection: ' · May be part of when you matched the bank',
 };
 
+/** For somebody who comes from the list of everything the app does, and not from an account. */
+export function ChooseAccount() {
+  return (
+    <main>
+      <title>Check a bank file · Budget Ledger</title>
+      <Back />
+      <h1>Which account is the file from?</h1>
+      <Load<Account[]> path="accounts">
+        {(accounts) =>
+          accounts.length === 0 ? (
+            <a className="button" href="#/accounts">
+              Add an account first
+            </a>
+          ) : (
+            <ul className="rows">
+              {accounts.map(({ id, name }) => (
+                <li key={id}>
+                  <a className="row" href={`#/import/${id}`}>
+                    {name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Load>
+    </main>
+  );
+}
+
 export function ImportPage({ accountId }: { accountId: string }) {
   const [file, setFile] = useState<File>();
   const [found, setFound] = useState<{ rows: BankRow[]; bills: Bill[] }>();
@@ -34,7 +65,7 @@ export function ImportPage({ accountId }: { accountId: string }) {
   return (
     <main>
       <title>Import · Budget Ledger</title>
-      <a href={`#/account/${accountId}`}>‹ Account</a>
+      <Back />
       <h1>Import from your bank</h1>
       {found ? (
         <Load<Account[]> path="accounts">

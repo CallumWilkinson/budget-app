@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { Problem, send, type Account, type Budget } from './api';
@@ -14,7 +15,7 @@ export function SplitPage() {
   return (
     <main>
       <title>Split a purchase · Budget Ledger</title>
-      <a href="#/add">‹ Add</a>
+      <Back />
       <h1>Split a purchase</h1>
       <Load<Account[]> path="accounts">
         {(accounts) => (

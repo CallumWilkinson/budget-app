@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import { send, type Account, type Entry } from './api';
 import { dayName } from './dates';
@@ -12,7 +13,7 @@ import { goTo } from './route';
 export function AccountPage({ id, month }: { id: string; month: string }) {
   return (
     <main>
-      <a href="#/accounts">‹ Accounts</a>
+      <Back />
       <Load<Account[]> path="accounts">
         {(accounts) => {
           const account = accounts.find((each) => each.id === id);

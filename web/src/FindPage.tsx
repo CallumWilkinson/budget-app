@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import type { Entry } from './api';
 import { EntryList } from './EntryList';
@@ -14,7 +15,7 @@ export function FindPage({ text }: { text: string }) {
   return (
     <main>
       <title>Find an entry · Budget Ledger</title>
-      <a href="#/activity">‹ Activity</a>
+      <Back />
       <h1>Find an entry</h1>
       <ActionForm
         button="Find"

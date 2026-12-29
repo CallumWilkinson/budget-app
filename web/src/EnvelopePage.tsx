@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import { send, type Budget, type Envelope, type MonthTotal } from './api';
 import { Choice } from './Choice';
@@ -20,7 +21,7 @@ const unassigned = { id: 'unassigned', name: 'Back to unassigned money' };
 export function EnvelopePage({ id, month }: Props) {
   return (
     <main>
-      <a href={`#/budget/${month}`}>‹ {monthName(month)}</a>
+      <Back />
       <Load<Budget> path={`budget/${month}`}>
         {(budget) => {
           const envelope = budget.envelopes.find((each) => each.id === id);
@@ -33,7 +34,7 @@ export function EnvelopePage({ id, month }: Props) {
               envelope={envelope}
             />
           ) : (
-            <p>This envelope isn’t in use this month.</p>
+            <p>This envelope isn’t in use in {monthName(month)}.</p>
           );
         }}
       </Load>
@@ -60,6 +61,7 @@ function Details({
     <>
       <title>{`${envelope.name} · Budget Ledger`}</title>
       <h1>{envelope.name}</h1>
+      <p className="muted">{monthName(month)}</p>
       {envelope.note && <p>{envelope.note}</p>}
       <dl className="card">
         <dt>From last month</dt>

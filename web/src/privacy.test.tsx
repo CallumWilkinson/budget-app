@@ -236,7 +236,7 @@ describe('the counter of what is sent', () => {
 
     // When
     open('accounts');
-    await screen.findByText('Sign out');
+    await screen.findByRole('navigation');
 
     // Then
     expect(await appears(/^Sent to the internet/)).toBe(false);

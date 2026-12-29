@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import { send } from './api';
 import { Field } from './Field';
@@ -6,7 +7,7 @@ export function PasswordPage() {
   return (
     <main>
       <title>Change password · Budget Ledger</title>
-      <a href="#/accounts">‹ Accounts</a>
+      <Back />
       <h1>Change password</h1>
       <ActionForm
         button="Change password"

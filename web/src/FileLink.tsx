@@ -9,6 +9,7 @@ interface Props {
   name: string;
   /** Saves the server's file, instead of letting the phone open it. */
   download?: boolean;
+  className?: string;
   children: ReactNode;
 }
 
@@ -17,13 +18,17 @@ export function FileLink(props: Props) {
   return isBrowserEdition() ? (
     <FileButton {...props} />
   ) : (
-    <a href={`/api/${props.path}`} download={props.download}>
+    <a
+      className={props.className}
+      href={`/api/${props.path}`}
+      download={props.download}
+    >
       {props.children}
     </a>
   );
 }
 
-function FileButton({ path, name, children }: Props) {
+function FileButton({ path, name, className = 'link', children }: Props) {
   const { mutate, error } = useMutation({
     mutationFn: async () => {
       const { type, text } = await getFile(path);
@@ -36,7 +41,7 @@ function FileButton({ path, name, children }: Props) {
       {error && <p role="alert">{error.message}</p>}
       <button
         type="button"
-        className="link"
+        className={className}
         onClick={() => {
           mutate();
         }}

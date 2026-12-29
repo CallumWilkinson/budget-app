@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { ActionForm } from './ActionForm';
@@ -19,7 +20,7 @@ export function ShopsPage() {
   return (
     <main>
       <title>Sort your shops · Budget Ledger</title>
-      <a href="#/spending">‹ Spending</a>
+      <Back />
       <h1>Sort your shops</h1>
       <p>
         Choose where a shop belongs. What you spent there moves, and your next

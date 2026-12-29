@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import type { Entry } from './api';
 import { EntryForm } from './EntryForm';
 import { Load } from './Load';
@@ -11,6 +12,7 @@ export function FixPage(entry: Props) {
   return (
     <main>
       <title>Fix an entry · Budget Ledger</title>
+      <Back />
       <h1>Fix an entry</h1>
       <StartFrom {...entry} isFix />
     </main>
@@ -21,6 +23,7 @@ export function AgainPage(entry: Props) {
   return (
     <main>
       <title>Add it again · Budget Ledger</title>
+      <Back />
       <h1>Add it again</h1>
       <StartFrom {...entry} isFix={false} />
     </main>
