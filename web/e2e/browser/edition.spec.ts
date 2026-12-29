@@ -495,3 +495,24 @@ for (const { name, shows } of pages) {
     expect(violations).toEqual([]);
   });
 }
+
+test('Given the app is open, When an entry as long as a bank writes them is saved, Then the page is no wider than the phone', async ({
+  page,
+}) => {
+  // Given
+  await openApp(page);
+
+  // When
+  await spend(
+    page,
+    '40.00',
+    'DIRECT DEBIT 998441 GREATER WESTERN COMMUNITY CHILDCARE CENTRE INVOICE 12',
+  );
+  await page.getByRole('link', { name: /CHILDCARE/ }).waitFor();
+
+  // Then
+  await expect(page.locator('html')).toHaveJSProperty(
+    'scrollWidth',
+    page.viewportSize()?.width,
+  );
+});
