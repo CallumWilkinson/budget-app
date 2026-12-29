@@ -19,10 +19,10 @@ export function BuiltPage() {
       <Back />
       <h1>How this app was engineered with AI agents</h1>
       <p>
-        Callum Wilkinson chose the architecture, the testing rules and the
-        quality bar. AI agents (Claude Code) wrote the code to that design.
-        Instead of relying on somebody reading every line, each change has to
-        pass automatic checks, and a second agent reviews it.
+        Callum Wilkinson, a self-taught developer, chose the architecture, the
+        testing rules and the quality bar. AI agents (Claude Code) wrote the
+        code to that design. Instead of relying on somebody reading every line,
+        each change has to pass automatic checks, and a second agent reviews it.
       </p>
       <Stories />
       <section className="group">

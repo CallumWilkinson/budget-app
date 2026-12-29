@@ -88,9 +88,9 @@ export function HowPage() {
 
       <h2>Who made it</h2>
       <p>
-        Callum Wilkinson chose the architecture, the testing rules and the
-        quality bar. AI agents (Claude Code) wrote the code to that design, and
-        every change has to pass the checks first.
+        Callum Wilkinson, a self-taught developer, chose the architecture, the
+        testing rules and the quality bar. AI agents (Claude Code) wrote the
+        code to that design, and every change has to pass the checks first.
       </p>
       <div className="more">
         <a href="#/built">How it was built</a>

@@ -31,7 +31,7 @@ It is event-sourced envelope budgeting in C# (.NET 10) and React, in Australian 
 
 ![Four phone screens: where the money went, this month's envelopes, everything under More, and the budget in dark mode](docs/screens.png)
 
-It also shows how to engineer an app with AI agents. Callum Wilkinson chose the architecture, the testing rules and the quality bar, and Claude Code writes the code to that design. In place of line-by-line review, every pull request must pass automated gates before it can merge, and a second AI agent reviews the changes that agents write. **[See how it was built](https://callumwilkinson.github.io/budget-app/#/built)**, or read [the full story](docs/how-it-was-built.md) and [the brief](docs/spec.md).
+It also shows how to engineer an app with AI agents. Callum Wilkinson, a self-taught developer, chose the architecture, the testing rules and the quality bar, and Claude Code writes the code to that design. In place of line-by-line review, every pull request must pass automated gates before it can merge, and a second AI agent reviews the changes that agents write. **[See how it was built](https://callumwilkinson.github.io/budget-app/#/built)**, or read [the full story](docs/how-it-was-built.md) and [the brief](docs/spec.md).
 
 ## What it does
 

@@ -1,6 +1,6 @@
 # How it was built
 
-Callum Wilkinson chose the architecture, the testing rules and the quality bar for Budget Ledger, and decides what it does. AI agents (Claude Code) wrote the code to that design. Callum doesn't review it line by line: the design puts automated gates and independent reviews in that place. This page explains how that works, and where it still falls short. There is a [shorter version to tap through](https://callumwilkinson.github.io/budget-app/#/built) too.
+Callum Wilkinson, a self-taught developer, chose the architecture, the testing rules and the quality bar for Budget Ledger, and decides what it does. AI agents (Claude Code) wrote the code to that design. Callum doesn't review it line by line: the design puts automated gates and independent reviews in that place. This page explains how that works, and where it still falls short. There is a [shorter version to tap through](https://callumwilkinson.github.io/budget-app/#/built) too.
 
 ## The idea: check the result, not the author
 
