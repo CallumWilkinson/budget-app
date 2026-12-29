@@ -3,13 +3,13 @@ using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
 
-public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
+public sealed class PublicAddressTests(PostgresApiFactory factory) : PublicAddressTestBase(factory)
 {
     [Fact]
     public async Task Given_AnAddressThatUsedItsTries_When_ItSignsInAgain_Then_ItIsToldToWait()
     {
         // Given
-        await using var app = StartOnFly(signInsPerMinute: 2);
+        await using var app = StartApp(signInsPerMinute: 2);
         using var visitor = VisitFrom("203.0.113.1", app);
         await TryToSignInAsync(visitor);
         await TryToSignInAsync(visitor);
@@ -27,7 +27,7 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
     public async Task Given_AnAddressThatUsedItsTries_When_AnotherHomeSignsIn_Then_ItIsNotHeldUp(string first, string second)
     {
         // Given
-        await using var app = StartOnFly(signInsPerMinute: 1);
+        await using var app = StartApp(signInsPerMinute: 1);
         using var visitor = VisitFrom(first, app);
         await TryToSignInAsync(visitor);
         using var another = VisitFrom(second, app);
@@ -45,7 +45,7 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
     public async Task Given_AnAddressThatUsedItsTries_When_TheSameHomeUsesAnotherForm_Then_ItIsToldToWait(string first, string second)
     {
         // Given
-        await using var app = StartOnFly(signInsPerMinute: 1);
+        await using var app = StartApp(signInsPerMinute: 1);
         using var visitor = VisitFrom(first, app);
         await TryToSignInAsync(visitor);
         using var sameHome = VisitFrom(second, app);
@@ -58,13 +58,14 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
     }
 
     [Fact]
-    public async Task Given_AnAppThatIsNotOnFly_When_AVisitorInventsAnAddress_Then_ItIsNotBelieved()
+    public async Task Given_AnAddressThatUsedItsTries_When_TheVisitorInventsAnother_Then_ItIsNotBelieved()
     {
         // Given
-        await using var app = StartElsewhere(signInsPerMinute: 1);
+        await using var app = StartApp(signInsPerMinute: 1);
         using var visitor = VisitFrom("203.0.113.1", app);
         await TryToSignInAsync(visitor);
-        using var sameVisitor = VisitFrom("203.0.113.2", app);
+        using var sameVisitor = VisitFrom("203.0.113.1", app);
+        ClaimToBeAt(sameVisitor, "203.0.113.2");
 
         // When
         var answer = await TryToSignInAsync(sameVisitor);
@@ -77,7 +78,7 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
     public async Task Given_AnHttpsVisitor_When_TheySignUp_Then_TheirCookieIsOnlySentOverHttps()
     {
         // Given
-        await using var app = StartOnFly();
+        await using var app = StartApp();
         using var visitor = VisitFrom("203.0.113.1", app);
 
         // When
@@ -91,10 +92,10 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
     public async Task Given_ASignedInVisitor_When_TheAppMovesToAnotherMachine_Then_TheyAreStillSignedIn()
     {
         // Given
-        await using var oldMachine = StartOnFly();
+        await using var oldMachine = StartApp();
         using var before = VisitFrom("203.0.113.1", oldMachine);
         var cookie = await SignUpForCookieAsync(before);
-        await using var newMachine = StartOnFly();
+        await using var newMachine = StartApp();
         using var after = VisitFrom("203.0.113.1", newMachine);
 
         // When
@@ -121,7 +122,7 @@ public sealed class FlyTests(PostgresApiFactory factory) : FlyTestBase(factory)
     public async Task Given_AnyVisitor_When_TheAppAnswers_Then_BrowsersAreToldToBeStrict()
     {
         // Given
-        await using var app = StartOnFly();
+        await using var app = StartApp();
         using var visitor = VisitFrom("203.0.113.1", app);
 
         // When

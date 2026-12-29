@@ -424,6 +424,133 @@ describe('bills', () => {
     });
   });
 
+  it('Given regular income, When it is changed to a transfer, Then the money still arrives in the same account', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET accounts': [...accounts, savings],
+      'GET bills': [pay],
+    });
+    open('bill/b3/2026-12-31');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('A transfer'));
+    await fill('From account', 'a2');
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      accountId: 'a2',
+      toAccountId: 'a1',
+    });
+  });
+
+  it('Given regular income, When it becomes a transfer, Then only where it comes from is still to choose', async () => {
+    // Given
+    serve({
+      ...answers,
+      'GET accounts': [...accounts, savings],
+      'GET bills': [pay],
+    });
+    open('bill/b3/2026-12-31');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('A transfer'));
+
+    // Then
+    expect(
+      ['From account', 'To account'].map(
+        (label) => screen.getByLabelText<HTMLSelectElement>(label).value,
+      ),
+    ).toEqual(['', 'a1']);
+  });
+
+  it('Given a regular transfer, When it is changed to income, Then the money still arrives in the same account', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET accounts': [...accounts, savings],
+      'GET bills': [save],
+    });
+    open('bill/b4/2026-12-31');
+
+    // When
+    fireEvent.click(await screen.findByLabelText('Income'));
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      accountId: 'a2',
+      toAccountId: null,
+    });
+  });
+
+  it('Given regular income, When its account changes before it becomes a transfer, Then the new account is where it goes', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET accounts': [...accounts, savings],
+      'GET bills': [pay],
+    });
+    open('bill/b3/2026-12-31');
+
+    // When
+    await fill('Paid into account', 'a2');
+    fireEvent.click(screen.getByLabelText('A transfer'));
+    await fill('From account', 'a1');
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      accountId: 'a1',
+      toAccountId: 'a2',
+    });
+  });
+
+  it('Given a regular transfer, When its kind is changed and changed back, Then the account that was picked is kept', async () => {
+    // Given
+    const sent = serve({
+      ...answers,
+      'GET accounts': [...accounts, savings],
+      'GET bills': [save],
+    });
+    open('bill/b4/2026-12-31');
+
+    // When
+    await fill('From account', 'a2');
+    fireEvent.click(screen.getByLabelText('Income'));
+    fireEvent.click(screen.getByLabelText('A transfer'));
+    await fill('To account', 'a1');
+    await press('Save');
+
+    // Then
+    expect((await saved(sent))[0]?.body).toMatchObject({
+      accountId: 'a2',
+      toAccountId: 'a1',
+    });
+  });
+
+  it('Given somebody picked accounts, When what they add is saved, Then the next form starts without them', async () => {
+    // Given
+    serve({ ...answers, 'GET accounts': [...accounts, savings] });
+    open('bills');
+    fireEvent.click(await screen.findByLabelText('A transfer'));
+    await fill('Name', 'Save');
+    await fill('Amount, or your best guess', '30');
+    await fill('From account', 'a1');
+    await fill('To account', 'a2');
+    await fill('Next due', '2027-01-05');
+
+    // When
+    await press('Add');
+
+    // Then
+    expect(
+      (await screen.findByLabelText<HTMLSelectElement>('Paid from account'))
+        .value,
+    ).toBe('');
+  });
+
   it('Given a regular transfer, When it is opened, Then its page says where the money goes and what to tap', async () => {
     // Given
     serve({ ...answers, 'GET bills': [save] });

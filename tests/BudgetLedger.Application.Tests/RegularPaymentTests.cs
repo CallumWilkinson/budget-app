@@ -110,6 +110,22 @@ public sealed class RegularPaymentTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_APaymentThatBecameARegularTransfer_When_RegularPaymentsAreFound_Then_ItIsNotOfferedAgain()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 100m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var fun = await CreateEnvelopeAsync("Fun");
+        await Bills.AddAsync(Household, "To savings", account, null, Money.FromDollars(20m), FirstOfMarch, BillFrequency.Weekly, savings, CancellationToken.None);
+
+        // When
+        var regular = await FindRegularPaymentsAsync([.. Weekly(date => Paid("To savings", account, fun, 20m, date))]);
+
+        // Then
+        regular.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_EntriesThatAreNotOnePayment_When_RegularPaymentsAreFound_Then_NoneShow()
     {
         // Given

@@ -215,7 +215,7 @@ describe('importing a bank’s file', () => {
       ['Sat, 5 Dec', 'Groceries'],
       ['Sat, 5 Dec', 'Income'],
       ['Sat, 5 Dec', 'Choose an envelope'],
-      ['Sat, 5 Dec · From before this account was opened', 'Leave out'],
+      ['Sat, 5 Dec · From before the account was opened', 'Leave out'],
       ['Sat, 5 Dec · Looks like it’s already there', 'Leave out'],
       ['Sat, 5 Dec · May be part of when you matched the bank', 'Leave out'],
     ]);

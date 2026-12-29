@@ -23,7 +23,7 @@ public sealed class BillCalendar(ILedgerStore ledgers, TimeProvider clock)
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
             "PRODID:-//Budget Ledger//Bills//EN",
-            .. ledger.Bills.SelectMany(bill => Event(bill, made)),
+            .. ledger.Bills.Where(ledger.HasOpenAccounts).SelectMany(bill => Event(bill, made)),
             "END:VCALENDAR",
         ];
 

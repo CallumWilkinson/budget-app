@@ -1,13 +1,20 @@
+using System.Net;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 /// <summary>
-/// Runs the API as it runs on Fly.io, where a proxy passes on each visitor's address.
+/// Runs the API as if visitors from different internet addresses open it over HTTPS.
 /// </summary>
 /// <param name="factory">The API and database under test.</param>
-public abstract class FlyTestBase(PostgresApiFactory factory) : HouseholdTestBase(factory)
+public abstract class PublicAddressTestBase(PostgresApiFactory factory) : HouseholdTestBase(factory)
 {
+    private const string _addressHeader = "Test-Address";
+
     private readonly PostgresApiFactory _factory = factory;
 
     /// <summary>
@@ -15,22 +22,21 @@ public abstract class FlyTestBase(PostgresApiFactory factory) : HouseholdTestBas
     /// </summary>
     /// <param name="signInsPerMinute">How many sign-ins one address gets.</param>
     /// <returns>The copy.</returns>
-    protected WebApplicationFactory<Program> StartOnFly(int signInsPerMinute = 100) =>
+    protected WebApplicationFactory<Program> StartApp(int signInsPerMinute = 100) =>
         _factory.WithWebHostBuilder(builder => builder
-            .UseSetting("FLY_APP_NAME", "budget")
-            .UseSetting("SignInsPerMinute", $"{signInsPerMinute}"));
-
-    protected WebApplicationFactory<Program> StartElsewhere(int signInsPerMinute) =>
-        _factory.WithWebHostBuilder(builder => builder.UseSetting("SignInsPerMinute", $"{signInsPerMinute}"));
+            .UseSetting("SignInsPerMinute", $"{signInsPerMinute}")
+            .ConfigureTestServices(services => services.AddSingleton<IStartupFilter, VisitorAddresses>()));
 
     protected static HttpClient VisitFrom(string address, WebApplicationFactory<Program> app)
     {
-        var browser = app.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
-        browser.DefaultRequestHeaders.Add("Fly-Client-IP", address);
-        browser.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        var browser = app.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, BaseAddress = new Uri("https://localhost") });
+        browser.DefaultRequestHeaders.Add(_addressHeader, address);
 
         return browser;
     }
+
+    protected static void ClaimToBeAt(HttpClient browser, string address) =>
+        browser.DefaultRequestHeaders.Add("X-Forwarded-For", address);
 
     protected static async Task<string> SignUpForCookieAsync(HttpClient browser)
     {
@@ -54,6 +60,23 @@ public abstract class FlyTestBase(PostgresApiFactory factory) : HouseholdTestBas
     }
 
     private static string HeaderOf(HttpResponseMessage response, string name) => string.Join(',', response.Headers.GetValues(name));
+
+    /// <summary>
+    /// The test server has no network, so this gives each request the address that its visitor should have.
+    /// </summary>
+    private sealed class VisitorAddresses : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, following) =>
+            {
+                context.Connection.RemoteIpAddress = IPAddress.Parse(context.Request.Headers[_addressHeader].Single()!);
+
+                return following(context);
+            });
+            next(app);
+        };
+    }
 
     protected sealed record BrowserRules(string Content, string ContentType, string Referrer);
 }

@@ -71,14 +71,14 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .ToList();
 
         MarkSimilar(preview, alreadyThere.Where(entry => entry.Key.Day >= similarFrom.DayNumber && entry.Key.Day <= similarTo.DayNumber).ToDictionary());
-        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid));
+        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid), (bill, date) => InOtherAccount(bill, date, ledger, recorded, accountId));
 
         return preview;
 
         bool CanBePaid(Bill bill) =>
             bill.ChangeTo(accountId) != Money.Zero
             && (bill.EnvelopeId is not { } envelopeId || activeEnvelopes.Contains(envelopeId))
-            && !ledger.Accounts.Any(each => each.IsClosed && (each.Id == bill.AccountId || each.Id == bill.ToAccountId));
+            && ledger.HasOpenAccounts(bill);
 
         ImportStatus StatusOf(BankRow row)
         {
@@ -114,7 +114,32 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         }
     }
 
-    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills)
+    /// <summary>A transfer also changes its other account, which may already include the money.</summary>
+    /// <param name="bill">The bill, regular income or regular transfer.</param>
+    /// <param name="date">When the bank says it happened.</param>
+    /// <param name="ledger">The household's ledger.</param>
+    /// <param name="recorded">Every entry so far.</param>
+    /// <param name="accountId">The account the file is for.</param>
+    private static ImportStatus InOtherAccount(Bill bill, DateOnly date, Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId)
+    {
+        var other = ledger.Accounts.SingleOrDefault(account => account.Id != accountId && bill.ChangeTo(account.Id) != Money.Zero);
+
+        if (other is null)
+        {
+            return ImportStatus.New;
+        }
+
+        if (date < other.OpenedOn)
+        {
+            return ImportStatus.BeforeOpening;
+        }
+
+        return recorded.Any(entry => entry.Kind is EntryKind.Correction && entry.AccountId == other.Id && entry.Date >= date)
+            ? ImportStatus.BeforeCorrection
+            : ImportStatus.New;
+    }
+
+    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills, Func<Bill, DateOnly, ImportStatus> inOtherAccount)
     {
         var next = bills.ToDictionary(bill => bill.Id);
 
@@ -141,11 +166,14 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 // The one due first, so that bills for the same amount keep their order.
                 var likely = next.Values
                     .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
-                    .MinBy(bill => bill.Due);
+                    .OrderBy(bill => bill.Due)
+                    .ThenBy(bill => inOtherAccount(bill, row.Date))
+                    .FirstOrDefault();
 
                 if (likely is not null)
                 {
-                    preview[index] = row with { BillId = likely.Id };
+                    var status = inOtherAccount(likely, row.Date);
+                    preview[index] = status is ImportStatus.New ? row with { BillId = likely.Id } : row with { Status = status };
                     next[likely.Id] = likely with { Settled = likely.Settled + 1 };
 
                     return true;

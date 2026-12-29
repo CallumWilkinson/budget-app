@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.HttpOverrides;
-
 namespace BudgetLedger.Api;
 
 /// <summary>
@@ -7,28 +5,6 @@ namespace BudgetLedger.Api;
 /// </summary>
 public static class WebPages
 {
-    /// <summary>
-    /// Fly.io's proxy receives every request first, so the visitor's address and "https" arrive in headers.
-    /// They are only believed on Fly.io, because anywhere else a visitor could write them.
-    /// </summary>
-    /// <param name="app">The app.</param>
-    public static void UseFlyProxy(this WebApplication app)
-    {
-        if (app.Configuration["FLY_APP_NAME"] is null)
-        {
-            return;
-        }
-
-        var options = new ForwardedHeadersOptions
-        {
-            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-            ForwardedForHeaderName = "Fly-Client-IP",
-        };
-        options.KnownIPNetworks.Clear();
-        options.KnownProxies.Clear();
-        app.UseForwardedHeaders(options);
-    }
-
     public static void UseWebPages(this WebApplication app)
     {
         app.Use((context, next) =>

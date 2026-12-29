@@ -53,10 +53,10 @@ public sealed class FindRegularPayments(IEntryReader entries, ILedgerStore ledge
         ledger.Accounts.Any(account => account.Id == payment.AccountId && !account.IsClosed)
         && (payment.EnvelopeId is null || ledger.Envelopes.Any(envelope => envelope.Id == payment.EnvelopeId && !envelope.IsArchived))
         && !ledger.Bills.Concat(ledger.StoppedBills).Any(bill =>
-            bill.AccountId == payment.AccountId
-            && bill.ToAccountId is null
-            && bill.ComesIn == payment.EnvelopeId is null
-            && ((bill.Amount == payment.Amount && bill.Every == payment.Every) || string.Equals(Letters(bill.Name), Letters(payment.Name), StringComparison.Ordinal)));
+            Math.Sign(bill.ChangeTo(payment.AccountId).Cents) == (payment.EnvelopeId is null ? 1 : -1)
+            && (string.Equals(Letters(bill.Name), Letters(payment.Name), StringComparison.Ordinal)
+                // Another transfer can happen to be for the same amount, so only its name says that it is this one.
+                || (bill.ToAccountId is null && bill.Amount == payment.Amount && bill.Every == payment.Every)));
 
     private static int DaysApart(DateOnly one, DateOnly other) => Math.Abs(one.DayNumber - other.DayNumber);
 
