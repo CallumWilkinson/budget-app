@@ -59,7 +59,7 @@ describe('the tab of a page', () => {
     more: [
       ...['more', 'accounts', 'account', 'backup', 'share', 'password'],
       ...['bills', 'bill', 'ahead', 'year', 'split', 'check-file', 'import'],
-      ...['history', 'changes', 'put-away', 'private', 'how', 'built'],
+      ...['history', 'changes', 'put-away', 'private', 'why', 'how', 'built'],
     ],
     none: ['home'],
   };

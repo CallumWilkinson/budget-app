@@ -8,7 +8,7 @@ const pagesOf: Record<string, string[]> = {
   more: [
     ...['more', 'accounts', 'account', 'backup', 'share', 'password'],
     ...['bills', 'bill', 'ahead', 'year', 'split', 'check-file', 'import'],
-    ...['history', 'changes', 'put-away', 'private', 'how', 'built'],
+    ...['history', 'changes', 'put-away', 'private', 'why', 'how', 'built'],
   ],
   // The page that welcomes new visitors comes before the tabs.
   none: ['home'],

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import type { Budget } from './api';
 import { Back } from './Back';
 import { thisMonth } from './dates';
@@ -7,61 +6,21 @@ import { PrivacyPicture } from './PrivacyPicture';
 
 const code = 'https://github.com/CallumWilkinson/budget-app';
 
-/** Takes the place of the first page, or the back button would return to it and be sent on again. */
-function ToSpending() {
-  useEffect(() => {
-    window.location.replace('#/spending');
-  }, []);
-
-  return null;
-}
-
-/** The first page for a new visitor. Somebody with their own money goes straight to it, unless they ask for this page. */
-export function PrivacyPage({ isFirst }: { isFirst: boolean }) {
+export function PrivacyPage() {
   return (
     <main>
-      <title>Budget Ledger · Keep it to yourself</title>
-      {!isFirst && <Back />}
+      <title>How your data stays private · Budget Ledger</title>
+      <Back />
+      <h1>How your data stays private</h1>
       {/* Waits for the budget, because the whole app has arrived by then and works with the internet off. */}
-      <Load<Budget> path={`budget/${thisMonth()}`}>
-        {({ isExample }) =>
-          isFirst && !isExample ? <ToSpending /> : <Story />
-        }
-      </Load>
+      <Load<Budget> path={`budget/${thisMonth()}`}>{() => <Proof />}</Load>
     </main>
   );
 }
 
-function Story() {
+function Proof() {
   return (
     <>
-      <h1>See where your money goes. Keep it to yourself.</h1>
-      <p>
-        Add a file from your bank and see what you spend it on. There is no
-        account to make, and your transactions never leave your computer.
-      </p>
-      <a className="button" href="#/spending">
-        Go to the app
-      </a>
-      <a className="button quiet" href="#/how">
-        How it works
-      </a>
-      <a className="button quiet" href="#/built">
-        How it was built
-      </a>
-      <h2>Why I built this</h2>
-      <p>
-        There are plenty of budgeting apps, and many want you to link your bank
-        account. I never felt comfortable giving a company I don’t know a view
-        of everything I spend.
-      </p>
-      <p>
-        So I built one that doesn’t ask. You download a file from your bank,
-        open it here, and see where your money went. Your transactions never
-        leave your computer, there’s no account to make, and after your first
-        visit it works with the internet unplugged.
-      </p>
-      <p>It’s free and open source, so anyone can check how it works.</p>
       <PrivacyPicture />
       <h2>Check it yourself</h2>
       <p>

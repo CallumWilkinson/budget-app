@@ -97,7 +97,7 @@ describe('how it was built', () => {
     expect(screen.queryByText(verdict)).toBeNull();
   });
 
-  it('Given all five stories, When Callum is guessed for each, Then only the last one was Callum', async () => {
+  it('Given all five stories, When the human reviewer is guessed for each, Then only the last one was', async () => {
     // Given
     serve({});
     open('built');
@@ -105,7 +105,7 @@ describe('how it was built', () => {
 
     // When
     for (const button of buttons) {
-      await press('Callum');
+      await press('Human reviewer');
       verdicts.push(result());
       await press(button);
     }
@@ -116,7 +116,7 @@ describe('how it was built', () => {
       { verdict: 'No, it was: A second AI, reviewing it', link: pull(73) },
       { verdict: 'No, it was: Automatic checks', link: pull(45) },
       { verdict: 'No, it was: A second AI, reviewing it', link: pull(50) },
-      { verdict: 'Yes: Callum', link: undefined },
+      { verdict: 'Yes: Human reviewer', link: undefined },
     ]);
   });
 

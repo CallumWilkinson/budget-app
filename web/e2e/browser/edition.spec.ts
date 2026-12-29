@@ -115,7 +115,7 @@ test('Given a first visit, When the internet is turned off and a bank file is ad
 }) => {
   // Given
   await page.goto('/');
-  await page.getByText('Turn off your internet').waitFor();
+  await page.getByRole('link', { name: 'Go to the app' }).waitFor();
 
   // When
   await context.setOffline(true);
@@ -433,6 +433,8 @@ const pages = [
   { name: 'bank-file', shows: 'CSV file' },
   { name: 'shops', shows: 'Choose where a shop belongs' },
   { name: 'backup', shows: 'Your copy' },
+  { name: 'home', shows: 'Go to the app' },
+  { name: 'why', shows: 'Why I built this' },
   { name: 'private', shows: 'Check it yourself' },
   { name: 'how', shows: 'What the app saves' },
   { name: 'built', shows: 'Guess who stopped it' },

@@ -28,6 +28,7 @@ describe('the More page', () => {
       '#/backup',
       ...advanced,
       '#/private',
+      '#/why',
       '#/how',
       '#/built',
     ]);
