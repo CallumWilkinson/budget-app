@@ -592,6 +592,40 @@ public sealed class ImportTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_ATransferAlreadyCountedByTheOtherAccount_When_ANearbyLineIsForTheSameAmount_Then_NeitherIsForTheTransfer()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February.AddDays(1) };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Transfer\n03/02/2026,-5.00,Lunch", correction);
+
+        // Then
+        rows.Select(row => row.BillId).Should().OnlyContain(billId => billId == null);
+    }
+
+    [Fact]
+    public async Task Given_ABillDueTheDayAfterATransferThatCannotHappen_When_BothLinesArePreviewed_Then_OnlyTheSecondIsForTheBill()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var groceries = await CreateEnvelopeAsync("Groceries");
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var phone = await Bills.AddAsync(Household, "Phone", everyday, groceries, FiveDollars, February.AddDays(1), BillFrequency.Monthly, null, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Transfer\n02/02/2026,-5.00,Phone", correction);
+
+        // Then
+        rows.OrderBy(row => row.Date).Select(row => row.BillId).Should().Equal(null, phone);
+    }
+
+    [Fact]
     public async Task Given_ABillThatSomebodyJustPaid_When_ItsLineIsImported_Then_ItIsRefused()
     {
         // Given
