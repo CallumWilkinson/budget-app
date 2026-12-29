@@ -16,6 +16,8 @@ public static class Requests
 
     public sealed record ActualBalance(Money Balance);
 
+    public sealed record StartingBalance(Money Balance, DateOnly LastDay);
+
     public sealed record NewBill(string Name, Guid AccountId, Guid? EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every, Guid? ToAccountId);
 
     public sealed record ChangedBill(DateOnly Due, string Name, Guid AccountId, Guid? EnvelopeId, Money Amount, DateOnly FirstDue, BillFrequency Every, Guid? ToAccountId);

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { goTo } from './route';
-import { appears, fill, open, press, rows, saved, serve } from './test-setup';
+import { fill, open, press, rows, saved, serve } from './test-setup';
 
 const groceries = {
   id: 'e1',
@@ -79,7 +79,7 @@ describe('the month’s budget', () => {
     open('budget');
 
     // Then
-    expect(await appears(/Overspent|ready to assign/)).toBe(false);
+    expect(await screen.findByText('Overspent')).not.toBeVisible();
   });
 
   it('Given a card’s bank file, When what it owes is typed, Then the budget starts from that', async () => {
@@ -97,7 +97,7 @@ describe('the month’s budget', () => {
       {
         method: 'POST',
         path: 'accounts/a1/start',
-        body: { balance: -25050 },
+        body: { balance: -25050, lastDay: '2026-12-20' },
       },
     ]);
   });

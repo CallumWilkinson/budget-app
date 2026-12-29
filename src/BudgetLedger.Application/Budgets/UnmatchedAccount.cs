@@ -5,5 +5,5 @@ namespace BudgetLedger.Application.Budgets;
 /// </summary>
 /// <param name="Id">Identifies the account.</param>
 /// <param name="Name">What the household calls it.</param>
-/// <param name="LastDay">The day of its last entry, when the bank's balance would match.</param>
+/// <param name="LastDay">The day of its newest entry or correction, when the bank's balance would match.</param>
 public sealed record UnmatchedAccount(Guid Id, string Name, DateOnly LastDay);

@@ -21,7 +21,7 @@ internal sealed class AccountRoutes(ILedgerStore ledgers, IEntryReader entries, 
         ("POST", ["accounts"]) => Open(request.Body<NewAccount>()),
         ("PUT", ["accounts", var id, "name"]) => Reply.WithNothing(_commands.RenameAsync(Household.Id, LocalRequest.Id(id), request.Body<Named>().Name, CancellationToken.None)),
         ("PUT", ["accounts", var id, "balance"]) => Reply.WithNothing(_commands.CorrectBalanceAsync(Household.Id, LocalRequest.Id(id), request.Body<ActualBalance>().Balance, CancellationToken.None)),
-        ("POST", ["accounts", var id, "start"]) => Reply.WithNothing(_commands.StartFromAsync(Household.Id, LocalRequest.Id(id), request.Body<ActualBalance>().Balance, CancellationToken.None)),
+        ("POST", ["accounts", var id, "start"]) => Start(LocalRequest.Id(id), request.Body<StartingBalance>()),
         ("POST", ["accounts", var id, "close"]) => Reply.WithNothing(_commands.CloseAsync(Household.Id, LocalRequest.Id(id), CancellationToken.None)),
         ("POST", ["accounts", var id, "reopen"]) => Reply.WithNothing(_commands.ReopenAsync(Household.Id, LocalRequest.Id(id), CancellationToken.None)),
         ("POST", ["accounts", var id, "import", "preview"]) => Preview(LocalRequest.Id(id), request.Body<BankCsv>()),
@@ -32,6 +32,9 @@ internal sealed class AccountRoutes(ILedgerStore ledgers, IEntryReader entries, 
 
     private Task<Reply> Open(NewAccount account) =>
         Reply.WithId(_commands.OpenAsync(Household.Id, account.Name, account.OpeningBalance, account.OpenedOn, CancellationToken.None));
+
+    private Task<Reply> Start(Guid accountId, StartingBalance start) =>
+        Reply.WithNothing(_commands.StartFromAsync(Household.Id, accountId, start.Balance, start.LastDay, CancellationToken.None));
 
     private Task<Reply> Preview(Guid accountId, BankCsv file) =>
         Reply.With(_preview.ExecuteAsync(Household.Id, accountId, file.Csv, file.MoneyOutIsPlus, CancellationToken.None));

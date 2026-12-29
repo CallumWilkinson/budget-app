@@ -36,7 +36,7 @@ public sealed class StartBudgetTests : ApplicationTestBase
         var account = (await ListAccountsAsync()).Single().Id;
 
         // When
-        await Accounts.StartFromAsync(Household, account, Money.FromDollars(740m), CancellationToken.None);
+        await Accounts.StartFromAsync(Household, account, Money.FromDollars(740m), new(2026, 2, 10), CancellationToken.None);
 
         // Then
         (await GetMonthBudgetAsync(February)).Should().BeEquivalentTo(new
@@ -53,7 +53,7 @@ public sealed class StartBudgetTests : ApplicationTestBase
         // Given
         await SortFileAsync(_file);
         var account = (await ListAccountsAsync()).Single().Id;
-        await Accounts.StartFromAsync(Household, account, Money.FromDollars(740m), CancellationToken.None);
+        await Accounts.StartFromAsync(Household, account, Money.FromDollars(740m), new(2026, 2, 10), CancellationToken.None);
 
         // When
         await SortFileAsync($"{_file}\n12/02/2026,-40.00,ALDI 45");
@@ -76,7 +76,7 @@ public sealed class StartBudgetTests : ApplicationTestBase
     }
 
     [Fact]
-    public async Task Given_AnAccountMatchedWithTheBankFirst_When_TheBudgetIsRead_Then_ItStillAsks()
+    public async Task Given_AnAccountMatchedWithTheBankFirst_When_TheBudgetIsRead_Then_ItAsksForTheBalanceAfterThat()
     {
         // Given
         await SortFileAsync(_file);
@@ -87,7 +87,7 @@ public sealed class StartBudgetTests : ApplicationTestBase
         var budget = await GetMonthBudgetAsync(February);
 
         // Then
-        budget.StartFrom!.LastDay.Should().Be(new DateOnly(2026, 2, 10));
+        budget.StartFrom!.LastDay.Should().Be(new DateOnly(2026, 3, 1));
     }
 
     [Fact]
@@ -102,5 +102,32 @@ public sealed class StartBudgetTests : ApplicationTestBase
 
         // Then
         budget.StartFrom.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_AnAccountAddedByHand_When_TheBudgetIsStartedFromIt_Then_ItIsRefused()
+    {
+        // Given
+        var account = await OpenAccountAsync("Everyday", 500m);
+        await SortFileAsync("05/02/2026,-50.00,ALDI 45", account);
+
+        // When
+        var start = () => Accounts.StartFromAsync(Household, account, Money.FromDollars(740m), new(2026, 2, 5), CancellationToken.None);
+
+        // Then
+        await start.Should().ThrowAsync<RefusedException>().WithMessage("That account was opened with its balance.");
+    }
+
+    [Fact]
+    public async Task Given_ABankFileFromBefore2000_When_TheBudgetIsRead_Then_ItAsksForTheBalanceToo()
+    {
+        // Given
+        await SortFileAsync("20/12/1999,-30.00,ALDI 45");
+
+        // When
+        var budget = await GetMonthBudgetAsync(February);
+
+        // Then
+        budget.StartFrom!.LastDay.Should().Be(new DateOnly(1999, 12, 20));
     }
 }

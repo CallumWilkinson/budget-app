@@ -25,6 +25,7 @@ namespace BudgetLedger.Local;
 [JsonSerializable(typeof(Named))]
 [JsonSerializable(typeof(NewAccount))]
 [JsonSerializable(typeof(ActualBalance))]
+[JsonSerializable(typeof(StartingBalance))]
 [JsonSerializable(typeof(NewBill))]
 [JsonSerializable(typeof(ChangedBill))]
 [JsonSerializable(typeof(Payment))]

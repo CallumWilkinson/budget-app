@@ -40,7 +40,13 @@ export function BudgetPage({ month }: { month: string }) {
             <Load<Budget> path={`budget/${month}`}>
               {(budget) =>
                 budget.startFrom ? (
-                  <Start {...budget.startFrom} />
+                  <>
+                    <Start {...budget.startFrom} />
+                    <details>
+                      <summary>Not now, show the budget</summary>
+                      <MonthBudget month={month} budget={budget} />
+                    </details>
+                  </>
                 ) : (
                   <MonthBudget month={month} budget={budget} />
                 )
@@ -76,6 +82,7 @@ function Start({
         action={(read) =>
           send(`accounts/${id}/start`, {
             balance: parseBalance(read('amount'), read('owes')),
+            lastDay,
           })
         }
       >
