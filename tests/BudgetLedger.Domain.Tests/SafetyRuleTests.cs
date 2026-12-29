@@ -174,7 +174,7 @@ public sealed class SafetyRuleTests : LedgerTestBase
                 ledger.PayBill(entryId, RentBill, ledger.Bills.Single().Due, action.Amount, date, Today);
                 break;
             case ActionKind.StartFrom:
-                ledger.StartFrom(entryId, account, action.Amount, ledger.LastDay(account), Today);
+                ledger.StartFrom(entryId, account, action.Amount, ledger.EntryDays(account).DefaultIfEmpty().Max(), Today);
                 break;
             case ActionKind.CoverOverspending:
                 ledger.CoverOverspending(date, Today);

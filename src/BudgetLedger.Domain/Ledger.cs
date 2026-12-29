@@ -288,10 +288,6 @@ public sealed class Ledger
             .Where(posting => posting.AccountId == accountId && posting.EntryId is { } entryId && !_corrections.ContainsKey(entryId))
             .Select(posting => posting.Date);
 
-    /// <summary>The day of the newest entry or correction in an account, or the day it was opened when there is none.</summary>
-    /// <param name="accountId">The account to look at.</param>
-    public DateOnly LastDay(Guid accountId) => _postings.Where(posting => posting.AccountId == accountId).Max(posting => posting.Date);
-
     /// <summary>
     /// Starts a budget from an account whose entries came from the bank without a balance. What was there before them is
     /// worked out from what the bank says is there after them. Then each month's spending is covered, as far as the money goes.
@@ -299,7 +295,7 @@ public sealed class Ledger
     /// <param name="entryId">Identifies the correction for what was there before.</param>
     /// <param name="accountId">The account.</param>
     /// <param name="balance">What the bank says is there at the end of the last day.</param>
-    /// <param name="lastDay">The last day that somebody saw when they gave the balance.</param>
+    /// <param name="lastDay">The day of the last entry when somebody was asked for the balance.</param>
     /// <param name="today">Today's date for the household.</param>
     public void StartFrom(Guid entryId, Guid accountId, Money balance, DateOnly lastDay, DateOnly today)
     {
@@ -308,7 +304,7 @@ public sealed class Ledger
         CheckBalance(balance);
         RefuseWhen(IsStarted(accountId), $"{account.Name} already has its balance.");
         RefuseWhen(!EntryDays(accountId).Any(), $"{account.Name} has no entries yet.");
-        RefuseWhen(LastDay(accountId) != lastDay, $"{account.Name} has changed since. Check which day the balance is for.");
+        RefuseWhen(EntryDays(accountId).Max() != lastDay, $"{account.Name} has changed since. Check which day the balance is for.");
         var firstDay = EntryDays(accountId).Min();
 
         // They only made up for what was missing, which this now replaces.

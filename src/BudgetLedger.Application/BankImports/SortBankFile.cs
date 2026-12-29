@@ -108,9 +108,9 @@ public sealed class SortBankFile(IEntryReader entries, ILedgerStore ledgers, Tim
         return new ImportRow(row.Id, row.Date, row.Amount, row.Description, envelope, Bill: bill);
     }
 
-    /// <summary>Whether a bank file made an account, going by the day it was opened, which nobody chooses.</summary>
+    /// <summary>Whether a bank file made an account, going by the day it was opened, which nobody is likely to choose.</summary>
     /// <param name="account">The account.</param>
-    internal static bool Made(Account account) => account.OpenedOn <= LongAgo;
+    internal static bool Made(Account account) => account.OpenedOn == LongAgo;
 
     /// <summary>The envelope with a category's name, which this makes when there is none.</summary>
     /// <param name="ledger">The household's ledger.</param>

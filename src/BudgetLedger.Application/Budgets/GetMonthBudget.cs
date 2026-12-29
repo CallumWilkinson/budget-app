@@ -29,7 +29,7 @@ public sealed class GetMonthBudget(ILedgerStore ledgers)
     private static UnmatchedAccount? StartFrom(Ledger ledger) =>
         ledger.Accounts
             .Where(account => !account.IsClosed && SortBankFile.Made(account) && !ledger.IsStarted(account.Id) && ledger.EntryDays(account.Id).Any())
-            .Select(account => new UnmatchedAccount(account.Id, account.Name, ledger.LastDay(account.Id)))
+            .Select(account => new UnmatchedAccount(account.Id, account.Name, ledger.EntryDays(account.Id).Max()))
             .FirstOrDefault();
 
     private static Money Total(IEnumerable<Money> amounts) => amounts.Aggregate(Money.Zero, (total, amount) => total + amount);
