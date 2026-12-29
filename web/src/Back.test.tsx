@@ -14,7 +14,7 @@ describe('the back link of a page that was opened directly', () => {
     { page: 'envelope/e1/2026-11', to: '#/budget/2026-11' },
     { page: 'share-out/2026-11', to: '#/budget/2026-11' },
     { page: 'account/a1', to: '#/accounts' },
-    { page: 'import/a1', to: '#/account/a1' },
+    { page: 'import/a1', to: '#/check-file' },
     { page: 'bank-file', to: '#/spending' },
     { page: 'fix/2026-12/s1', to: '#/activity' },
     { page: 'bills', to: '#/more' },

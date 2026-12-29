@@ -65,7 +65,7 @@ export function ImportPage({ accountId }: { accountId: string }) {
   return (
     <main>
       <title>Import · Budget Ledger</title>
-      <Back orElse={`account/${accountId}`} />
+      <Back orElse="check-file" />
       <h1>Import from your bank</h1>
       {found ? (
         <Load<Account[]> path="accounts">

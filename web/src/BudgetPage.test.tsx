@@ -45,7 +45,29 @@ function budget(changes: object) {
   };
 }
 
+function greenButtons(): (string | null)[] {
+  return [
+    ...document.querySelectorAll(
+      'main .button:not(.link), main button:not(.link)',
+    ),
+  ]
+    .filter((each) => !each.closest('details'))
+    .map((each) => each.textContent);
+}
+
 describe('the month’s budget', () => {
+  it('Given an empty budget, When it opens, Then adding a bank file is the only green button', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('budget');
+    await screen.findByText('Start with a bank file');
+
+    // Then
+    expect(greenButtons()).toEqual(['Add a bank file']);
+  });
+
   it('Given an empty budget, When example money is asked for, Then that is sent', async () => {
     // Given
     const sent = serve({ 'GET accounts': [] });
@@ -665,17 +687,22 @@ describe('the month’s budget', () => {
       await screen.findByText('Share it out');
 
       // Then
-      expect(
-        [
-          ...document.querySelectorAll(
-            'main .button:not(.link), main button:not(.link)',
-          ),
-        ]
-          .filter((each) => !each.closest('details'))
-          .map((each) => each.textContent),
-      ).toEqual([green]);
+      expect(greenButtons()).toEqual([green]);
     });
   }
+
+  it('Given one envelope and not enough for its goal, When the budget opens, Then no button is green', async () => {
+    // Given
+    const changes = { envelopes: [groceries], neededForGoals: 10001 };
+    serve(budget(changes));
+
+    // When
+    open('budget');
+    await screen.findByText('Assign $100.01 for every goal');
+
+    // Then
+    expect(greenButtons()).toEqual([]);
+  });
 
   it('Given envelopes, When the budget opens, Then each shows what is left and overspending stands out', async () => {
     // Given

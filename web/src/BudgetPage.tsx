@@ -33,6 +33,7 @@ export function BudgetPage({ month }: { month: string }) {
               </p>
               <ActionForm
                 button="Try it with example money"
+                isQuiet
                 action={() => send('examples')}
               />
             </section>
@@ -106,7 +107,8 @@ function MonthBudget({ month, budget }: { month: string; budget: Budget }) {
   const canCover =
     month === thisMonth() && overspent > 0 && overspent <= budget.canAssign;
   const isSame = budget.sameAsLastMonth > 0 && !hasGoals;
-  // The most useful one that there is money for gets the green button, and the others are links.
+  // The most useful one that there is money for gets the green button, and the others are links. None is green when
+  // there isn't enough for any.
   const next = canCover
     ? 'cover'
     : hasGoals && budget.neededForGoals <= budget.canAssign
