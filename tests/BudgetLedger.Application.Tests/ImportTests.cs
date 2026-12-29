@@ -574,6 +574,24 @@ public sealed class ImportTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_ABillAndATransferThatCannotHappenForTheSameAmount_When_ALineIsPreviewed_Then_ItIsForTheBill()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var groceries = await CreateEnvelopeAsync("Groceries");
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var phone = await Bills.AddAsync(Household, "Phone", everyday, groceries, FiveDollars, February.AddDays(1), BillFrequency.Monthly, null, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Phone", correction);
+
+        // Then
+        rows.Single().BillId.Should().Be(phone);
+    }
+
+    [Fact]
     public async Task Given_ABillThatSomebodyJustPaid_When_ItsLineIsImported_Then_ItIsRefused()
     {
         // Given

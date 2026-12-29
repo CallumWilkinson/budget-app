@@ -133,12 +133,13 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         var oldestFirst = Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList();
 
         // Lines on the day a bill is due come before the ones near it, which may only happen to be for the same amount.
-        while (PayNext(daysFromDue: 0) || PayNext(_daysFromDue))
+        while (PayNext(daysFromDue: 0, canBePaid: true) || PayNext(_daysFromDue, canBePaid: true)
+            || PayNext(daysFromDue: 0, canBePaid: false) || PayNext(_daysFromDue, canBePaid: false))
         {
             // Each one that is paid can bring the next due date to another line.
         }
 
-        bool PayNext(int daysFromDue)
+        bool PayNext(int daysFromDue, bool canBePaid)
         {
             foreach (var index in oldestFirst)
             {
@@ -151,14 +152,12 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
 
                 // The one due first, so that bills for the same amount keep their order.
                 var likely = next.Values
-                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
-                    .OrderByDescending(bill => canBePaidOn(bill, row.Date))
-                    .ThenBy(bill => bill.Due)
-                    .FirstOrDefault();
+                    .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue && canBePaidOn(bill, row.Date) == canBePaid)
+                    .MinBy(bill => bill.Due);
 
                 if (likely is not null)
                 {
-                    if (canBePaidOn(likely, row.Date))
+                    if (canBePaid)
                     {
                         preview[index] = row with { BillId = likely.Id };
                     }
