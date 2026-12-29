@@ -52,6 +52,11 @@ public sealed class Ledger
         return ledger;
     }
 
+    /// <summary>Whether a bill can still be paid, which a closed account on either side prevents.</summary>
+    /// <param name="bill">One of the household's bills.</param>
+    public bool HasOpenAccounts(Bill bill) =>
+        !_accounts.Values.Any(account => account.IsClosed && (account.Id == bill.AccountId || account.Id == bill.ToAccountId));
+
     public Money AccountBalance(Guid accountId) => Total(_postings.Where(posting => posting.AccountId == accountId));
 
     /// <summary>What an envelope holds at the end of a month, with everything carried over from earlier months.</summary>

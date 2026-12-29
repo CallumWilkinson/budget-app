@@ -521,6 +521,112 @@ public sealed class ImportTests : ApplicationTestBase
         rows.Single().BillId.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("31/01/2026", ImportStatus.BeforeOpening, false)]
+    [InlineData("01/02/2026", ImportStatus.New, true)]
+    public async Task Given_ATransferToANewAccount_When_ItsLineIsPreviewed_Then_ItIsOnlyForTheTransferOnceTheAccountIsOpen(string date, ImportStatus status, bool isForTransfer)
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await Accounts.OpenAsync(Household, "Savings", Money.Zero, February, CancellationToken.None);
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+
+        // When
+        var rows = await PreviewImportAsync(everyday, $"{date},-5.00,Transfer");
+
+        // Then
+        rows.Select(row => (row.Status, row.BillId.HasValue)).Should().Equal((status, isForTransfer));
+    }
+
+    [Theory]
+    [InlineData("31/01/2026", ImportStatus.BeforeCorrection, false)]
+    [InlineData("01/02/2026", ImportStatus.BeforeCorrection, false)]
+    [InlineData("02/02/2026", ImportStatus.New, true)]
+    public async Task Given_TheOtherAccountWasMatchedWithTheBank_When_ATransfersLineIsPreviewed_Then_ItIsOnlyForTheTransferAfterThatDay(string date, ImportStatus status, bool isForTransfer)
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, $"{date},-5.00,Transfer", correction);
+
+        // Then
+        rows.Select(row => (row.Status, row.BillId.HasValue)).Should().Equal((status, isForTransfer));
+    }
+
+    [Fact]
+    public async Task Given_TheOtherAccountWasMatchedWithTheBank_When_LinesBeforeAndAfterArePreviewed_Then_TheLaterOnesAreStillForTheTransfer()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Weekly, savings, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Transfer\n08/02/2026,-5.00,Transfer\n15/02/2026,-5.00,Transfer", correction);
+
+        // Then
+        rows.OrderBy(row => row.Date).Select(row => row.BillId.HasValue).Should().Equal(false, true, true);
+    }
+
+    [Fact]
+    public async Task Given_ABillAndATransferThatCannotHappenForTheSameAmount_When_ALineIsPreviewed_Then_ItIsForTheBill()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var groceries = await CreateEnvelopeAsync("Groceries");
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var phone = await Bills.AddAsync(Household, "Phone", everyday, groceries, FiveDollars, February, BillFrequency.Monthly, null, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Phone", correction);
+
+        // Then
+        rows.Single().BillId.Should().Be(phone);
+    }
+
+    [Theory]
+    [InlineData("01/02/2026")]
+    [InlineData("02/02/2026")]
+    public async Task Given_ATransferAlreadyCountedByTheOtherAccount_When_ANearbyLineIsForTheSameAmount_Then_NeitherIsForTheTransfer(string date)
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February.AddDays(1) };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, $"{date},-5.00,Transfer\n03/02/2026,-5.00,Lunch", correction);
+
+        // Then
+        rows.Select(row => row.BillId).Should().OnlyContain(billId => billId == null);
+    }
+
+    [Fact]
+    public async Task Given_ABillDueTheDayAfterATransferThatCannotHappen_When_BothLinesArePreviewed_Then_OnlyTheSecondIsForTheBill()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        var groceries = await CreateEnvelopeAsync("Groceries");
+        await Bills.AddAsync(Household, "Save", everyday, null, FiveDollars, February, BillFrequency.Monthly, savings, CancellationToken.None);
+        var phone = await Bills.AddAsync(Household, "Phone", everyday, groceries, FiveDollars, February.AddDays(1), BillFrequency.Monthly, null, CancellationToken.None);
+        var correction = NewEntry(EntryKind.Correction, "Matched the bank", savings) with { Date = February };
+
+        // When
+        var rows = await PreviewImportAsync(everyday, "01/02/2026,-5.00,Transfer\n02/02/2026,-5.00,Phone", correction);
+
+        // Then
+        rows.OrderBy(row => row.Date).Select(row => row.BillId).Should().Equal(null, phone);
+    }
+
     [Fact]
     public async Task Given_ABillThatSomebodyJustPaid_When_ItsLineIsImported_Then_ItIsRefused()
     {

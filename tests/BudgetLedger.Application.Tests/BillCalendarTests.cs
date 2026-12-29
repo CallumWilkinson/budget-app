@@ -85,6 +85,22 @@ public sealed class BillCalendarTests : ApplicationTestBase
         calendar.Should().Contain("SUMMARY:Save $200.00 is due");
     }
 
+    [Fact]
+    public async Task Given_ATransferToAClosedAccount_When_TheCalendarIsMade_Then_ItIsLeftOut()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(200m), FirstOfMarch, BillFrequency.Monthly, savings, CancellationToken.None);
+        await Accounts.CloseAsync(Household, savings, CancellationToken.None);
+
+        // When
+        var calendar = await GetCalendarAsync();
+
+        // Then
+        calendar.Should().NotContain("BEGIN:VEVENT");
+    }
+
     [Theory]
     [InlineData(BillFrequency.Fortnightly, "2026-01-31", "RRULE:FREQ=WEEKLY;INTERVAL=2")]
     [InlineData(BillFrequency.Monthly, "2026-01-28", "RRULE:FREQ=MONTHLY")]

@@ -130,7 +130,7 @@ function Outcome({ added, alreadyThere, tooEarly, lastDay }: SortedFile) {
         {added === 0 ? 'Nothing was added.' : `Added ${lines(added)}.`}
         {alreadyThere > 0 && ` ${lines(alreadyThere)} already there.`}
         {tooEarly > 0 &&
-          ` ${lines(tooEarly)} left out, from before this account was opened or matched with the bank.`}
+          ` ${lines(tooEarly)} left out, from before an account was opened or matched with the bank.`}
       </p>
       <a className="button" href={`#/spending/${lastDay.slice(0, 7)}`}>
         See where the money went
