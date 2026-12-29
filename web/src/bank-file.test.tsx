@@ -204,7 +204,7 @@ describe('adding a bank file', () => {
     },
     {
       file: { added: 1, tooEarly: 2 },
-      says: 'Added 1 line. 2 lines left out, from before this account was opened or matched with the bank.',
+      says: 'Added 1 line. 2 lines left out, from before an account was opened or matched with the bank.',
     },
   ]) {
     it(`Given a file that wasn’t all new, When it is dropped in, Then the page says "${says}"`, async () => {

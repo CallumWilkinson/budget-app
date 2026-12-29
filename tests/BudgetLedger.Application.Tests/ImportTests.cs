@@ -522,9 +522,9 @@ public sealed class ImportTests : ApplicationTestBase
     }
 
     [Theory]
-    [InlineData("31/01/2026", false)]
-    [InlineData("01/02/2026", true)]
-    public async Task Given_ATransferToANewAccount_When_ItsLineIsPreviewed_Then_ItIsOnlyForTheTransferOnceTheAccountIsOpen(string date, bool isForTransfer)
+    [InlineData("31/01/2026", ImportStatus.BeforeOpening, false)]
+    [InlineData("01/02/2026", ImportStatus.New, true)]
+    public async Task Given_ATransferToANewAccount_When_ItsLineIsPreviewed_Then_ItIsOnlyForTheTransferOnceTheAccountIsOpen(string date, ImportStatus status, bool isForTransfer)
     {
         // Given
         var everyday = await OpenAccountAsync("Everyday", 0m);
@@ -535,14 +535,14 @@ public sealed class ImportTests : ApplicationTestBase
         var rows = await PreviewImportAsync(everyday, $"{date},-5.00,Transfer");
 
         // Then
-        rows.Single().BillId.HasValue.Should().Be(isForTransfer);
+        rows.Select(row => (row.Status, row.BillId.HasValue)).Should().Equal((status, isForTransfer));
     }
 
     [Theory]
-    [InlineData("31/01/2026", false)]
-    [InlineData("01/02/2026", false)]
-    [InlineData("02/02/2026", true)]
-    public async Task Given_TheOtherAccountWasMatchedWithTheBank_When_ATransfersLineIsPreviewed_Then_ItIsOnlyForTheTransferAfterThatDay(string date, bool isForTransfer)
+    [InlineData("31/01/2026", ImportStatus.BeforeCorrection, false)]
+    [InlineData("01/02/2026", ImportStatus.BeforeCorrection, false)]
+    [InlineData("02/02/2026", ImportStatus.New, true)]
+    public async Task Given_TheOtherAccountWasMatchedWithTheBank_When_ATransfersLineIsPreviewed_Then_ItIsOnlyForTheTransferAfterThatDay(string date, ImportStatus status, bool isForTransfer)
     {
         // Given
         var everyday = await OpenAccountAsync("Everyday", 0m);
@@ -554,7 +554,7 @@ public sealed class ImportTests : ApplicationTestBase
         var rows = await PreviewImportAsync(everyday, $"{date},-5.00,Transfer", correction);
 
         // Then
-        rows.Single().BillId.HasValue.Should().Be(isForTransfer);
+        rows.Select(row => (row.Status, row.BillId.HasValue)).Should().Equal((status, isForTransfer));
     }
 
     [Fact]

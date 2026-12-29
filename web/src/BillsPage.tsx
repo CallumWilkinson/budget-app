@@ -56,7 +56,7 @@ export function BillsPage() {
                 button="Add"
                 save={async (bill) => {
                   await send('bills', bill);
-                  setAdded(added + 1);
+                  setAdded((count) => count + 1);
                 }}
               />
             </details>

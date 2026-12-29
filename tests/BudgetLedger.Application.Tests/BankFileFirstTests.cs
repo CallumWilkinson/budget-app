@@ -598,4 +598,20 @@ public sealed class BankFileFirstTests : ApplicationTestBase
         // Then
         reason.Should().Be("Something else was saved at the same moment. Try again.");
     }
+
+    [Fact]
+    public async Task Given_ATransferThatTheOtherAccountAlreadyHas_When_TheFileIsSorted_Then_ItsLineIsLeftOutAndNotSpending()
+    {
+        // Given
+        var everyday = await OpenAccountAsync("Everyday", 0m);
+        var savings = await OpenAccountAsync("Savings", 0m);
+        await Bills.AddAsync(Household, "Save", everyday, null, Money.FromDollars(5m), new DateOnly(2026, 2, 1), BillFrequency.Monthly, savings, CancellationToken.None);
+        await Accounts.CorrectBalanceAsync(Household, savings, Money.FromDollars(5m), CancellationToken.None);
+
+        // When
+        var sorted = await SortFileAsync("01/02/2026,-5.00,Transfer", everyday);
+
+        // Then
+        (sorted.Added, sorted.TooEarly).Should().Be((0, 1));
+    }
 }

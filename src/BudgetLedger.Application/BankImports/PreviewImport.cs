@@ -71,7 +71,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             .ToList();
 
         MarkSimilar(preview, alreadyThere.Where(entry => entry.Key.Day >= similarFrom.DayNumber && entry.Key.Day <= similarTo.DayNumber).ToDictionary());
-        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid), (bill, date) => OtherAccountTakes(bill, date, ledger, recorded, accountId));
+        MarkBills(preview, accountId, ledger.Bills.Where(CanBePaid), (bill, date) => InOtherAccount(bill, date, ledger, recorded, accountId));
 
         return preview;
 
@@ -114,20 +114,34 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
         }
     }
 
-    private static bool OtherAccountTakes(Bill bill, DateOnly date, Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId)
+    /// <summary>A transfer also changes its other account, which may already include the money.</summary>
+    /// <param name="bill">The bill, regular income or regular transfer.</param>
+    /// <param name="date">When the bank says it happened.</param>
+    /// <param name="ledger">The household's ledger.</param>
+    /// <param name="recorded">Every entry so far.</param>
+    /// <param name="accountId">The account the file is for.</param>
+    private static ImportStatus InOtherAccount(Bill bill, DateOnly date, Ledger ledger, IReadOnlyList<Entry> recorded, Guid accountId)
     {
         var other = ledger.Accounts.SingleOrDefault(account => account.Id != accountId && bill.ChangeTo(account.Id) != Money.Zero);
 
-        // A transfer also changes its other account. That one may have been opened later, or already have the money
-        // because somebody made it match the bank since.
-        return other is null
-            || (date >= other.OpenedOn && !recorded.Any(entry => entry.Kind is EntryKind.Correction && entry.AccountId == other.Id && entry.Date >= date));
+        if (other is null)
+        {
+            return ImportStatus.New;
+        }
+
+        if (date < other.OpenedOn)
+        {
+            return ImportStatus.BeforeOpening;
+        }
+
+        return recorded.Any(entry => entry.Kind is EntryKind.Correction && entry.AccountId == other.Id && entry.Date >= date)
+            ? ImportStatus.BeforeCorrection
+            : ImportStatus.New;
     }
 
-    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills, Func<Bill, DateOnly, bool> canBePaidOn)
+    private static void MarkBills(List<ImportPreviewRow> preview, Guid accountId, IEnumerable<Bill> bills, Func<Bill, DateOnly, ImportStatus> inOtherAccount)
     {
         var next = bills.ToDictionary(bill => bill.Id);
-        var alreadyCounted = new HashSet<int>();
 
         // Oldest first, because a line can pay the bill that is due after the one an earlier line paid.
         var oldestFirst = Enumerable.Range(0, preview.Count).OrderBy(index => preview[index].Date).ToList();
@@ -144,7 +158,7 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
             {
                 var row = preview[index];
 
-                if (row is not { Status: ImportStatus.New, SimilarOn: null, BillId: null } || alreadyCounted.Contains(index))
+                if (row is not { Status: ImportStatus.New, SimilarOn: null, BillId: null })
                 {
                     continue;
                 }
@@ -152,22 +166,14 @@ public sealed class PreviewImport(IEntryReader entries, ILedgerStore ledgers, Ti
                 // The one due first, so that bills for the same amount keep their order.
                 var likely = next.Values
                     .Where(bill => row.Amount == bill.ChangeTo(accountId) && Math.Abs(row.Date.DayNumber - bill.Due.DayNumber) <= daysFromDue)
-                    .OrderByDescending(bill => canBePaidOn(bill, row.Date))
-                    .ThenBy(bill => bill.Due)
+                    .OrderBy(bill => bill.Due)
+                    .ThenBy(bill => inOtherAccount(bill, row.Date))
                     .FirstOrDefault();
 
                 if (likely is not null)
                 {
-                    if (canBePaidOn(likely, row.Date))
-                    {
-                        preview[index] = row with { BillId = likely.Id };
-                    }
-                    else
-                    {
-                        // A transfer that can't be recorded on this day. It still uses up its line, or another line would be taken for it.
-                        alreadyCounted.Add(index);
-                    }
-
+                    var status = inOtherAccount(likely, row.Date);
+                    preview[index] = status is ImportStatus.New ? row with { BillId = likely.Id } : row with { Status = status };
                     next[likely.Id] = likely with { Settled = likely.Settled + 1 };
 
                     return true;
