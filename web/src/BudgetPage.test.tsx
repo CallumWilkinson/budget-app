@@ -225,7 +225,7 @@ describe('the month’s budget', () => {
 
     // When
     goTo('share-out/2026-11');
-    await screen.findByRole('link', { name: '‹ November 2026' });
+    await screen.findByText('Share out money for November 2026');
 
     // Then
     expect(screen.getByLabelText('Groceries, has $34.50')).toHaveValue('');
@@ -1322,7 +1322,7 @@ describe('one envelope', () => {
 
     // Then
     expect(
-      await screen.findByText('This envelope isn’t in use this month.'),
+      await screen.findByText('This envelope isn’t in use in December 2026.'),
     ).toBeInTheDocument();
   });
 });

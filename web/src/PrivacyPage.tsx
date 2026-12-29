@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { Budget } from './api';
+import { Back } from './Back';
 import { thisMonth } from './dates';
 import { Load } from './Load';
 import { PrivacyPicture } from './PrivacyPicture';
@@ -20,6 +21,7 @@ export function PrivacyPage({ isFirst }: { isFirst: boolean }) {
   return (
     <main>
       <title>Budget Ledger · Keep it to yourself</title>
+      {!isFirst && <Back />}
       {/* Waits for the budget, because the whole app has arrived by then and works with the internet off. */}
       <Load<Budget> path={`budget/${thisMonth()}`}>
         {({ isExample }) =>

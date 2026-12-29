@@ -128,18 +128,4 @@ describe('splitting a purchase', () => {
       ].map((option) => option.textContent),
     ).toEqual(['Choose an envelope', 'Food', 'Home']);
   });
-
-  it('Given the Add page, When it opens, Then it leads to splitting a purchase', async () => {
-    // Given
-    serve(answers);
-
-    // When
-    open('add');
-
-    // Then
-    expect(await screen.findByText(/^Split a/)).toHaveAttribute(
-      'href',
-      '#/split',
-    );
-  });
 });

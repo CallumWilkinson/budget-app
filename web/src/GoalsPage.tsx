@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import type { Budget, Envelope } from './api';
 import { monthName, thisMonth } from './dates';
 import { Load } from './Load';
@@ -8,7 +9,7 @@ export function GoalsPage() {
   return (
     <main>
       <title>Goals · Budget Ledger</title>
-      <a href="#/budget">‹ Budget</a>
+      <Back />
       <h1>Goals</h1>
       <Load<Budget> path={`budget/${thisMonth()}`}>
         {({ envelopes }) => {

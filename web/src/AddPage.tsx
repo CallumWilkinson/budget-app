@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import type { Entry } from './api';
 import { addMonths, thisMonth } from './dates';
 import { EntryForm } from './EntryForm';
@@ -10,8 +11,9 @@ export function AddPage() {
 
   return (
     <main>
-      <title>Add · Budget Ledger</title>
-      <h1>Add</h1>
+      <title>Add an entry · Budget Ledger</title>
+      <Back />
+      <h1>Add an entry</h1>
       <Load<Entry[]> path={`entries/${month}`}>
         {(newest) => (
           <Load<Entry[]> path={`entries/${addMonths(month, -1)}`}>
@@ -20,9 +22,6 @@ export function AddPage() {
         )}
       </Load>
       <EntryForm />
-      <p>
-        <a href="#/split">Split a purchase between envelopes</a>
-      </p>
     </main>
   );
 }

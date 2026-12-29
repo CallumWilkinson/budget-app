@@ -513,22 +513,6 @@ describe('spending report', () => {
     ]);
   });
 
-  it('Given a month, When a whole year is asked for, Then it is the year that ends with that month', async () => {
-    // Given
-    serve({
-      'GET spending/2026-06': { months: [], balances: [], envelopes: [] },
-    });
-
-    // When
-    open('spending/2026-06');
-
-    // Then
-    expect(await screen.findByText('See a whole year')).toHaveAttribute(
-      'href',
-      '#/year/2026-06',
-    );
-  });
-
   it('Given no spending, When it is reported, Then it says so', async () => {
     // Given
     serve({ 'GET spending/2026-12': { months, balances: [], envelopes: [] } });

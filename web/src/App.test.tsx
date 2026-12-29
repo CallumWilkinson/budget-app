@@ -104,6 +104,7 @@ describe('signing in', () => {
     open('accounts');
     await screen.findByText('Everyday');
     serve({ 'GET auth/me': refusal(401), 'GET accounts': refusal(401) });
+    window.location.hash = '#/more';
     await press('Sign out');
     await screen.findByLabelText('Password');
     serve({ 'GET accounts': refusal(500) });
@@ -112,6 +113,8 @@ describe('signing in', () => {
     await fill('Email', 'somebody.else@example.com');
     await fill('Password', 'correct horse battery');
     await press('Sign in');
+    await screen.findByRole('heading', { name: 'More' });
+    window.location.hash = '#/accounts';
     await screen.findByRole('heading', { name: 'Accounts' });
 
     // Then
@@ -120,8 +123,8 @@ describe('signing in', () => {
 
   it('Given somebody signed in, When they sign out, Then the server is told', async () => {
     // Given
-    const sent = serve({ 'GET accounts': [] });
-    open('accounts');
+    const sent = serve({});
+    open('more');
 
     // When
     await press('Sign out');
@@ -165,7 +168,7 @@ describe('signing in', () => {
     await press('Change password');
 
     // When
-    window.location.hash = '#/accounts';
+    window.location.hash = '#/more';
 
     // Then
     expect(
@@ -222,6 +225,7 @@ describe('signing in', () => {
     await screen.findByText('Everyday');
     const lost = new Error('Network down');
     serve({ 'GET auth/me': lost, 'GET accounts': lost });
+    window.location.hash = '#/more';
 
     // When
     await press('Sign out');
@@ -311,7 +315,7 @@ describe('getting around', () => {
 
     // Then
     expect(
-      await screen.findByRole('link', { current: 'page' }),
+      await screen.findByRole('link', { current: true }),
     ).toHaveAccessibleName('Budget');
   });
 
@@ -341,7 +345,7 @@ describe('getting around', () => {
     );
   });
 
-  it('Given any page, When it opens, Then the five tabs lead to the main pages', async () => {
+  it('Given any page, When it opens, Then the four tabs lead to the main pages', async () => {
     // Given
     serve({ 'GET accounts': [] });
 
@@ -358,9 +362,8 @@ describe('getting around', () => {
     ).toEqual([
       ['Spending', '#/spending'],
       ['Budget', '#/budget'],
-      ['Accounts', '#/accounts'],
-      ['Add', '#/add'],
       ['Activity', '#/activity'],
+      ['More', '#/more'],
     ]);
   });
 

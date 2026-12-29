@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { ActionForm } from './ActionForm';
 import {
   frequencies,
@@ -23,7 +24,7 @@ interface Props {
 export function BillPage({ id, due }: Props) {
   return (
     <main>
-      <a href="#/bills">‹ Bills and pay</a>
+      <Back />
       <Load<Bill[]> path="bills">
         {(bills) => {
           const bill = bills.find((each) => each.id === id && each.due === due);

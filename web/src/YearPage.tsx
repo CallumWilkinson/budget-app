@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import type { YearReport } from './api';
 import { addMonths, monthName, thisMonth } from './dates';
 import { Load } from './Load';
@@ -9,7 +10,7 @@ export function YearPage({ month }: { month: string }) {
   return (
     <main>
       <title>{`Year to ${monthName(month)} · Budget Ledger`}</title>
-      <a href={`#/spending/${month}`}>‹ One month</a>
+      <Back />
       <MonthHeading page="year" month={month} step={12} />
       <p>
         The year from the start of {monthName(addMonths(month, -11))} to the end

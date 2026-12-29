@@ -20,16 +20,40 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+/** Opens a page that the More tab lists, by the start of its name. */
+export async function openFromMore(page: Page, name: string): Promise<void> {
+  await page.getByRole('link', { name: 'More', exact: true }).click();
+  await page.getByRole('link', { name: new RegExp(`^${name}`) }).click();
+  await page
+    .getByRole('heading', { name: 'More', exact: true })
+    .waitFor({ state: 'hidden' });
+}
+
 export async function openAccount(
   page: Page,
   name: string,
   balance: string,
+  isOwed = false,
 ): Promise<void> {
-  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await openFromMore(page, 'Accounts');
+  await page.getByText('in all accounts').waitFor();
+  await unfold(page, 'New account');
   await page.getByLabel('Name').fill(name);
+
+  if (isOwed) {
+    await page.getByLabel('This account').selectOption('yes');
+  }
+
   await page.getByLabel('How much').fill(balance);
   await page.getByRole('button', { name: 'Add account' }).click();
   await page.getByRole('listitem').filter({ hasText: name }).waitFor();
+}
+
+/** Opens a form for something new, which is folded away once there is one. */
+async function unfold(page: Page, name: string): Promise<void> {
+  if (!(await page.getByLabel('Name').isVisible())) {
+    await page.getByText(name).click();
+  }
 }
 
 export async function createEnvelope(
@@ -39,14 +63,8 @@ export async function createEnvelope(
 ): Promise<void> {
   await page.getByRole('link', { name: 'Budget', exact: true }).click();
   await page.getByText('ready to assign').waitFor();
-  const field = page.getByLabel('Name');
-
-  // The form is folded away once there is an envelope.
-  if (!(await field.isVisible())) {
-    await page.getByText('New envelope').click();
-  }
-
-  await field.fill(name);
+  await unfold(page, 'New envelope');
+  await page.getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Create envelope' }).click();
   await page.getByRole('link', { name }).click();
   await page.getByLabel('Amount to put in').fill(amount);
@@ -60,7 +78,8 @@ export async function spend(
   amount: string,
   description: string,
 ): Promise<void> {
-  await page.getByRole('link', { name: 'Add', exact: true }).click();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
+  await page.getByRole('link', { name: 'Add an entry' }).click();
   await page.getByLabel('Amount', { exact: true }).fill(amount);
   await page.getByLabel('Envelope').selectOption(envelope);
   await page.getByLabel('Description').fill(description);

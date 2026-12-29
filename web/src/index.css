@@ -234,6 +234,25 @@ dd:last-child {
   text-decoration: none;
 }
 
+.menu small {
+  grid-column: 1 / -1;
+}
+
+.menu .row::after {
+  content: '›' / '';
+  grid-area: 1 / 2;
+}
+
+/* A row that does something here instead of leading to another page. */
+button.row {
+  width: 100%;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  place-items: center start;
+  text-align: left;
+}
+
 .row > span,
 .entry span {
   overflow-wrap: anywhere;

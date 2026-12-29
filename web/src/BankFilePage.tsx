@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { ask, Problem, type Account, type Budget } from './api';
@@ -21,7 +22,7 @@ export function BankFilePage() {
   return (
     <main>
       <title>Add a bank file · Budget Ledger</title>
-      <a href="#/spending">‹ Spending</a>
+      <Back />
       <h1>Add a bank file</h1>
       <p>
         In your bank’s app or website, download your last three months of

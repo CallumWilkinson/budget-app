@@ -35,6 +35,8 @@ It also shows how to engineer an app with AI agents. Callum Wilkinson chose the 
 
 ## What it does
 
+What you need every week is under three tabs: Spending, Budget and Activity. More lists everything else, with a line on what each one is for.
+
 - **Budget:** share your money out between envelopes, in groups, with notes and with the ones you use most at the top if you like, move it between them, and see what is ready to assign. Start with the usual envelopes in one tap. Share out your pay on one screen. Fill a new month the same as the last one, or set goals (so much every month, or an amount by a certain month), see how far along each one is, and put in what they all need with one tap. Cover overspending with another.
 - **Record:** add spending (and see what its envelope has left), income, refunds and transfers, or split one purchase between envelopes. Fix or undo a mistake, start a new entry from one you had before, or find some from any month and see what they came to.
 - **Bills:** list what you pay regularly, your pay, and what you move to savings. The budget reminds you a week before each one is due, when an envelope has too little for its bills, and when an account will run out. It spots what you pay regularly and offers to add it, and the list says what your bills cost in an average month and how much is still to pay and to come in this month. Save up for a big one with one tap. Put them all in your phone's calendar, with a reminder the day before. Look two months ahead to see how low each account will get.

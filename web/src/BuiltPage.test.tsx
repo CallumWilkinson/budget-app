@@ -176,14 +176,14 @@ describe('how it was built', () => {
     expect(await screen.findByText('Guess who stopped it')).toBeVisible();
   });
 
-  it('Given the Accounts page, When a visitor wants to know how it was built, Then that page opens', async () => {
+  it('Given the More page, When a visitor wants to know how it was built, Then that page opens', async () => {
     // Given
-    serve({ 'GET accounts': [] });
-    open('accounts');
+    serve({});
+    open('more');
 
     // When
     fireEvent.click(
-      await screen.findByRole('link', { name: 'How it was built' }),
+      await screen.findByRole('link', { name: /^How it was built/ }),
     );
 
     // Then

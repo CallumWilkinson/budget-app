@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import type { AccountAhead } from './api';
 import { dayName } from './dates';
 import { Load } from './Load';
@@ -7,7 +8,7 @@ export function AheadPage() {
   return (
     <main>
       <title>Coming up · Budget Ledger</title>
-      <a href="#/bills">‹ Bills and pay</a>
+      <Back />
       <h1>Coming up</h1>
       <p>
         What your bills and pay do to each account in the next two months, if

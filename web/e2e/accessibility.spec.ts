@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { createEnvelope, openAccount, signUp, spend } from './household.ts';
+import {
+  createEnvelope,
+  openAccount,
+  openFromMore,
+  signUp,
+  spend,
+} from './household.ts';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`Given ${colorScheme} mode, When every screen is checked, Then axe finds no accessibility problems`, async ({
@@ -26,31 +32,30 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await check('Empty budget');
     await openAccount(page, 'Everyday', '1000.00');
     await check('Accounts');
-    await page.getByRole('link', { name: 'How this app works' }).click();
+    await page.getByRole('link', { name: '‹ Back' }).click();
+    await page.getByRole('heading', { name: 'More' }).waitFor();
+    await check('More');
+    await openFromMore(page, 'How it works');
     await page.getByText('What the app saves').waitFor();
     await check('How it works');
-    await page.goBack();
-    await page.getByRole('link', { name: 'Share this budget' }).click();
+    await openFromMore(page, 'Share this budget');
     await page.getByRole('button', { name: 'Make an invite link' }).click();
     await page.getByLabel('Invite link').waitFor();
     await check('Share');
-    await page.getByRole('link', { name: '‹ Accounts' }).click();
-    await page.getByRole('link', { name: 'Change password' }).click();
+    await openFromMore(page, 'Change password');
     await page.getByLabel('Current password').waitFor();
     await check('Change password');
-    await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await openFromMore(page, 'Accounts');
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('button', { name: 'Close account' }).waitFor();
     await check('Account');
-    await page.getByRole('link', { name: '‹ Accounts' }).click();
-    await page.getByText('New account').click();
-    await page.getByLabel('This account').selectOption('yes');
-    await openAccount(page, 'Card', '900.00');
+    await page.getByRole('link', { name: '‹ Back' }).click();
+    await openAccount(page, 'Card', '900.00', true);
     await page.getByRole('link', { name: /^Card/ }).click();
     await page.getByLabel('Paid each month').fill('100');
     await page.getByLabel('Interest a year').fill('19.9');
     await check('Card');
-    await page.getByRole('link', { name: '‹ Accounts' }).click();
+    await page.getByRole('link', { name: '‹ Back' }).click();
     await page.getByRole('link', { name: /^Everyday/ }).click();
     await page.getByRole('link', { name: 'Import from your bank' }).click();
     await page.getByLabel('CSV file').setInputFiles({
@@ -90,8 +95,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: /^‹/ }).click();
     await page.getByRole('link', { name: 'Goals' }).click();
     await check('Goals');
-    await page.getByRole('link', { name: '‹ Budget' }).click();
-    await page.getByRole('link', { name: 'Bills and pay' }).click();
+    await openFromMore(page, 'Bills and pay');
     await page.getByLabel('Name').fill('Rent');
     await page.getByLabel('Amount, or your best guess').fill('500');
     await page.getByLabel('Paid from envelope').selectOption('Groceries');
@@ -104,19 +108,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('link', { name: 'See the next two months' }).click();
     await page.getByText(/^The lowest it gets/).waitFor();
     await check('Coming up');
-    await page.getByRole('link', { name: '‹ Bills and pay' }).click();
+    await page.getByRole('link', { name: '‹ Back' }).click();
     await page.getByRole('link', { name: /^Rent/ }).click();
     await page.getByText('Skip or stop').click();
     await check('Bill');
-    await page.getByRole('link', { name: 'Budget', exact: true }).click();
-    await page.getByRole('link', { name: 'Where the money went' }).click();
+    await page.getByRole('link', { name: 'Spending', exact: true }).click();
     await page.getByRole('heading', { name: 'Spent each month' }).waitFor();
     await check('Spending');
-    await page.getByRole('link', { name: 'See a whole year' }).click();
+    await openFromMore(page, 'A whole year');
     await page.getByText('Last financial year').waitFor();
     await check('Year');
-    await page.getByRole('link', { name: 'Budget', exact: true }).click();
-    await page.getByRole('link', { name: 'Look back to a date' }).click();
+    await openFromMore(page, 'Look back to a day');
     await page.getByText('Unassigned money').waitFor();
     await check('Look back');
     await page.getByRole('link', { name: /^See everything/ }).click();

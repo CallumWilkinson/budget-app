@@ -1,3 +1,4 @@
+import { Back } from './Back';
 import { useState } from 'react';
 import { ActionForm } from './ActionForm';
 import { backUp, deleteAll, Problem, restore } from './api';
@@ -12,7 +13,7 @@ export function BackupPage() {
   return (
     <main>
       <title>Backup · Budget Ledger</title>
-      <a href="#/accounts">‹ Accounts</a>
+      <Back />
       <h1>Backup</h1>
       <p>
         Your budget is only in this browser. Clearing the browser’s data deletes

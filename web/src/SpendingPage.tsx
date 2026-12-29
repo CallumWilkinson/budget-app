@@ -56,10 +56,7 @@ export function SpendingPage({ month }: { month: string }) {
           </>
         )}
       </Load>
-      <div className="more">
-        <a href="#/bank-file">Add a bank file</a>
-        <a href={`#/year/${month}`}>See a whole year</a>
-      </div>
+      <a href="#/bank-file">Add a bank file</a>
     </main>
   );
 }
