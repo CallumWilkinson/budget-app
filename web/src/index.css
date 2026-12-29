@@ -344,7 +344,8 @@ button,
   cursor: pointer;
 }
 
-/* Things people rarely want (signing out, closing, archiving and undoing), and answers to choose from. */
+/* What isn't the main thing to do on a page, such as signing out, closing and undoing, and answers to choose from. */
+.button.quiet,
 details + form button,
 details p + form button,
 .guards button,

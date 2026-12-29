@@ -11,7 +11,7 @@ const bankFile = [
 async function openApp(page: Page): Promise<void> {
   // Without a page in the address, because the browser wouldn't load the app again for one.
   await page.goto('/');
-  await page.getByRole('link', { name: 'Spending', exact: true }).click();
+  await page.getByRole('link', { name: /^(Go to the app|Spending)$/ }).click();
   await page.getByText('Went out').waitFor();
 }
 
@@ -103,7 +103,7 @@ test('Given a first visit, When the app opens, Then it shows example money witho
   await page.goto('/');
 
   // When
-  await page.getByRole('link', { name: 'Look around first' }).click();
+  await page.getByRole('link', { name: 'Go to the app' }).click();
 
   // Then
   await expect(page.getByRole('link', { name: 'Groceries' })).toBeVisible();

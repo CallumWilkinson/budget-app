@@ -38,11 +38,15 @@ function Story() {
         Add a file from your bank and see what you spend it on. There is no
         account to make, and your transactions never leave your computer.
       </p>
-      <a className="button" href="#/bank-file">
-        Use my bank file
+      <a className="button" href="#/spending">
+        Go to the app
       </a>
-      <a href="#/spending">Look around first</a>
-      <PrivacyPicture />
+      <a className="button quiet" href="#/how">
+        How it works
+      </a>
+      <a className="button quiet" href="#/built">
+        How it was built
+      </a>
       <h2>Why I built this</h2>
       <p>
         There are plenty of budgeting apps, and many want you to link your bank
@@ -56,10 +60,12 @@ function Story() {
         visit it works with the internet unplugged.
       </p>
       <p>It’s free and open source, so anyone can check how it works.</p>
+      <PrivacyPicture />
       <h2>Check it yourself</h2>
       <p>
-        <strong>Turn off your internet,</strong> then add your bank file. It
-        still works, because the whole app is already here.
+        <strong>Turn off your internet,</strong> then{' '}
+        <a href="#/bank-file">add your bank file</a>. It still works, because
+        the whole app is already here.
       </p>
       <p>
         <strong>Watch the counter</strong> at the bottom of every page. It
@@ -97,7 +103,6 @@ function Story() {
           </li>
         </ul>
       </details>
-      <a href="#/built">How it was built</a>
     </>
   );
 }
