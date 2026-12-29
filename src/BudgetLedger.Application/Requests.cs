@@ -42,10 +42,6 @@ public static class Requests
 
     public sealed record NewEnvelopes(IReadOnlyList<NewEnvelope?> Envelopes);
 
-    public sealed record Note(string Text);
-
-    public sealed record Pin(bool IsPinned);
-
     public sealed record NewGoal(Money Goal, DateOnly? By);
 
     public sealed record BankCsv(string Csv, bool MoneyOutIsPlus = false);

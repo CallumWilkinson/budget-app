@@ -102,7 +102,7 @@ describe('the More page', () => {
     ...['fix/2026-12/s1', 'again/2026-12/s1', 'accounts', 'account/a1'],
     ...['backup', 'share', 'password', 'bills', 'bill/b1/2026-12-01', 'ahead'],
     ...['year', 'split', 'check-file', 'import/a1', 'history', 'changes'],
-    ...['put-away', 'how', 'built', 'goals'],
+    ...['put-away', 'how', 'built'],
   ];
 
   for (const page of others) {

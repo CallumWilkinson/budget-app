@@ -40,9 +40,9 @@ window.addEventListener('hashchange', () => {
   trail.push(address);
 });
 
-/** The address that somebody came here from, or the page's tab when they opened it directly. */
-export function cameFrom(): string {
-  return trail.at(-2) ?? tabOf(pageOf(addressNow()));
+/** The address that somebody came here from, if they didn't open the page directly. */
+export function cameFrom(): string | undefined {
+  return trail.at(-2);
 }
 
 function addressNow(): string {

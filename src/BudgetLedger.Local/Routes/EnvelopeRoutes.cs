@@ -15,8 +15,6 @@ internal sealed class EnvelopeRoutes(ILedgerStore ledgers, TimeProvider clock) :
         ("PUT", ["envelopes", var id, "name"]) => Reply.WithNothing(_commands.RenameAsync(Household.Id, LocalRequest.Id(id), request.Body<Named>().Name, CancellationToken.None)),
         ("PUT", ["envelopes", var id, "goal"]) => SetGoal(LocalRequest.Id(id), request.Body<NewGoal>()),
         ("PUT", ["envelopes", var id, "group"]) => Reply.WithNothing(_commands.GroupAsync(Household.Id, LocalRequest.Id(id), request.Body<Named>().Name, CancellationToken.None)),
-        ("PUT", ["envelopes", var id, "note"]) => Reply.WithNothing(_commands.NoteAsync(Household.Id, LocalRequest.Id(id), request.Body<Note>().Text, CancellationToken.None)),
-        ("PUT", ["envelopes", var id, "pin"]) => Reply.WithNothing(_commands.PinAsync(Household.Id, LocalRequest.Id(id), request.Body<Pin>().IsPinned, CancellationToken.None)),
         ("POST", ["envelopes", var id, "archive"]) => Reply.WithNothing(_commands.ArchiveAsync(Household.Id, LocalRequest.Id(id), CancellationToken.None)),
         ("POST", ["envelopes", var id, "restore"]) => Reply.WithNothing(_commands.RestoreAsync(Household.Id, LocalRequest.Id(id), CancellationToken.None)),
         _ => throw new UnknownAddressException(),

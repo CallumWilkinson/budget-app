@@ -97,19 +97,6 @@ function choose(description: string, value: string) {
 }
 
 describe('importing a bank’s file', () => {
-  it('Given an account, When it opens, Then it leads to importing into it', async () => {
-    // Given
-    serve(answers);
-
-    // When
-    open('account/a1');
-
-    // Then
-    expect(
-      await screen.findByRole('link', { name: 'Import from your bank' }),
-    ).toHaveAttribute('href', '#/import/a1');
-  });
-
   it('Given a file, When it is read, Then its text is sent to be checked', async () => {
     // Given
     const sent = serve({

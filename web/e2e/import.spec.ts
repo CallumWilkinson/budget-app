@@ -18,9 +18,8 @@ test('Given a bank’s file from today, When it is imported, Then the spending c
   await createEnvelope(page, 'Groceries', '250.00');
 
   // When
-  await openFromMore(page, 'Accounts');
+  await openFromMore(page, 'Check a bank file');
   await page.getByRole('link', { name: /^Everyday/ }).click();
-  await page.getByRole('link', { name: 'Import from your bank' }).click();
   await page.getByLabel('CSV file').setInputFiles({
     name: 'bank.csv',
     mimeType: 'text/csv',

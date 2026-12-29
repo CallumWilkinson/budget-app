@@ -59,9 +59,8 @@ async function restoreCopy(page: Page, copy: string): Promise<void> {
 }
 
 async function previewBankFile(page: Page): Promise<void> {
-  await openFromMore(page, 'Accounts');
+  await openFromMore(page, 'Check a bank file');
   await page.getByRole('link', { name: 'Everyday' }).click();
-  await page.getByRole('link', { name: /import/i }).click();
   await page.locator('input[type=file]').setInputFiles({
     name: 'bank.csv',
     mimeType: 'text/csv',

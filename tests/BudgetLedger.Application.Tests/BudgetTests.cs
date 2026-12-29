@@ -185,34 +185,8 @@ public sealed class BudgetTests : ApplicationTestBase
             CanAssign: new Money(8500),
             SameAsLastMonth: Money.Zero,
             NeededForGoals: Money.Zero,
-            [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false, Goal: Money.Zero, GoalBy: null, Needs: Money.Zero, Group: "", Note: "", IsPinned: false)],
+            [new EnvelopeBudget(groceries, "Groceries", CarriedOver: new Money(1000), Assigned: new Money(500), Spent: new Money(300), Left: new Money(1200), CanTake: new Money(1000), IsArchived: false, Goal: Money.Zero, GoalBy: null, Needs: Money.Zero, Group: "")],
             IsExample: false, StartFrom: null));
-    }
-
-    [Fact]
-    public async Task Given_AnEnvelope_When_ANoteIsWritten_Then_TheBudgetShowsIt()
-    {
-        // Given
-        var car = await CreateEnvelopeAsync("Car");
-
-        // When
-        await Envelopes.NoteAsync(Household, car, "Service due in May", CancellationToken.None);
-
-        // Then
-        (await GetMonthBudgetAsync(February)).Envelopes.Single().Note.Should().Be("Service due in May");
-    }
-
-    [Fact]
-    public async Task Given_AnEnvelope_When_ItIsPinned_Then_TheBudgetShowsThatItIs()
-    {
-        // Given
-        var car = await CreateEnvelopeAsync("Car");
-
-        // When
-        await Envelopes.PinAsync(Household, car, isPinned: true, CancellationToken.None);
-
-        // Then
-        (await GetMonthBudgetAsync(February)).Envelopes.Single().IsPinned.Should().BeTrue();
     }
 
     [Fact]

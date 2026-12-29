@@ -73,7 +73,7 @@ describe('the edition without a server', () => {
     // Given
     serve({
       'GET budget/2026-12': { isExample: false },
-      'GET spending/2026-12': { months: [], balances: [], envelopes: [] },
+      'GET spending/2026-12': { months: [], envelopes: [] },
     });
 
     // When

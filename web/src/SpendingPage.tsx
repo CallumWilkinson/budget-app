@@ -5,7 +5,7 @@ import { Load } from './Load';
 import { formatMoney } from './money';
 import { MonthBars } from './MonthBars';
 import { MonthHeading } from './MonthHeading';
-import { spentOn, usualSpending } from './usual';
+import { spentOn } from './usual';
 
 export function SpendingPage({ month }: { month: string }) {
   return (
@@ -14,7 +14,7 @@ export function SpendingPage({ month }: { month: string }) {
       <MonthHeading page="spending" month={month} />
       <ExampleNote />
       <Load<SpendingReport> path={`spending/${month}`}>
-        {({ income, spent, months, balances, envelopes }) => (
+        {({ income, spent, months, envelopes }) => (
           <>
             <Kept income={income} spent={spent} />
             {month === thisMonth() && (
@@ -22,11 +22,6 @@ export function SpendingPage({ month }: { month: string }) {
                 {(entries) => <ByNowLastMonth entries={entries} />}
               </Load>
             )}
-            <MonthBars
-              title="Spent each month"
-              page="spending"
-              months={months}
-            />
             {envelopes.length === 0 ? (
               <p>Nothing was spent this month or the one before.</p>
             ) : (
@@ -41,18 +36,14 @@ export function SpendingPage({ month }: { month: string }) {
                 </a>
               </>
             )}
+            <MonthBars
+              title="Spent each month"
+              page="spending"
+              months={months}
+            />
             <Load<Entry[]> path={`entries/${month}`}>
               {(entries) => <Places entries={entries} />}
             </Load>
-            <MonthBars
-              title="In all accounts after each month"
-              page="spending"
-              months={balances}
-            />
-            <LastsFor
-              money={balances.at(-1)?.total ?? 0}
-              usual={usualSpending(months.slice(0, -1))}
-            />
           </>
         )}
       </Load>
@@ -93,28 +84,6 @@ function ByNowLastMonth({ entries }: { entries: Entry[] }) {
       <p>By this day last month, {formatMoney(spent)} had gone out.</p>
     )
   );
-}
-
-/** How long the money in all accounts pays for what the household usually spends. */
-function LastsFor({ money, usual }: { money: number; usual: number }) {
-  const months = money / usual;
-  const weeks = Math.floor((money * 52) / (usual * 12));
-
-  return (
-    usual > 0 &&
-    weeks > 0 && (
-      <p>
-        You usually spend about {formatMoney(usual)} a month. With nothing more
-        coming in, this money lasts about{' '}
-        {months < 2 ? count(weeks, 'week') : count(Math.floor(months), 'month')}
-        .
-      </p>
-    )
-  );
-}
-
-function count(amount: number, what: string): string {
-  return `${String(amount)} ${what}${amount === 1 ? '' : 's'}`;
 }
 
 const mostPlaces = 5;

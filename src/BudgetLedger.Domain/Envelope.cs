@@ -9,6 +9,4 @@ namespace BudgetLedger.Domain;
 /// <param name="Goal">What the household wants to put in, or $0 for no goal.</param>
 /// <param name="GoalBy">The first day of a month, when the goal is to hold that much by its end instead of putting it in every month.</param>
 /// <param name="Group">What it is shown under, such as "Home", or blank for no group.</param>
-/// <param name="Note">Anything the household wants to remember about it.</param>
-/// <param name="IsPinned">Whether it is listed before the others.</param>
-public sealed record Envelope(Guid Id, string Name, bool IsArchived = false, Money Goal = default, DateOnly? GoalBy = null, string Group = "", string Note = "", bool IsPinned = false);
+public sealed record Envelope(Guid Id, string Name, bool IsArchived = false, Money Goal = default, DateOnly? GoalBy = null, string Group = "");
