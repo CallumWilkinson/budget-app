@@ -123,7 +123,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByText('Added the bill Rent').waitFor();
     await check('What changed');
     await page.goto('/#/built');
-    await page.getByLabel('Callum').click();
+    await page.getByRole('button', { name: 'Callum' }).click();
     await check('How it was built');
 
     // Then

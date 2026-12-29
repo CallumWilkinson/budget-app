@@ -3,6 +3,11 @@ import { open, openBrowserEdition, press, serve } from './test-setup';
 
 const checks = 'Automatic checks';
 const reviewer = 'A second AI, reviewing it';
+/** What moves on from each story, in order. */
+const buttons = [
+  ...Array<string>(4).fill('Next story'),
+  'Back to the first story',
+];
 const verdict = /^(Yes|No, it was): /;
 
 describe('how it was built', () => {
@@ -25,12 +30,12 @@ describe('how it was built', () => {
     // Given
     serve({});
     open('built');
-    await guess(reviewer);
+    await press(reviewer);
     const spoken = screen.getByText(verdict).closest('[aria-live=polite]');
     const wrong = screen.getByText(verdict);
 
     // When
-    await guess(checks);
+    await press(checks);
 
     // Then
     expect([
@@ -57,7 +62,7 @@ describe('how it was built', () => {
     open('built');
 
     // When
-    await guess(checks);
+    await press(checks);
 
     // Then
     expect(result()).toEqual({
@@ -72,7 +77,7 @@ describe('how it was built', () => {
     open('built');
 
     // When
-    await guess(reviewer);
+    await press(reviewer);
 
     // Then
     expect(result().verdict).toBe('No, it was: Automatic checks');
@@ -82,10 +87,10 @@ describe('how it was built', () => {
     // Given
     serve({});
     open('built');
-    await guess(checks);
+    await press(checks);
 
     // When
-    await press('Next story (1 of 5)');
+    await press('Next story');
     await screen.findByText(/a goal of \$600/);
 
     // Then
@@ -99,10 +104,10 @@ describe('how it was built', () => {
     const verdicts = [];
 
     // When
-    for (const story of [1, 2, 3, 4, 5]) {
-      await guess('Callum');
+    for (const button of buttons) {
+      await press('Callum');
       verdicts.push(result());
-      await press(`Next story (${String(story)} of 5)`);
+      await press(button);
     }
 
     // Then
@@ -113,6 +118,48 @@ describe('how it was built', () => {
       { verdict: 'No, it was: A second AI, reviewing it', link: pull(50) },
       { verdict: 'Yes: Callum', link: undefined },
     ]);
+  });
+
+  it('Given the first story, When the next one opens, Then it says which one it is', async () => {
+    // Given
+    serve({});
+    open('built');
+
+    // When
+    await press('Next story');
+
+    // Then
+    expect(await screen.findByText('Story 2 of 5')).toBeVisible();
+  });
+
+  it('Given a story, When somebody guesses, Then only that answer is marked as chosen', async () => {
+    // Given
+    serve({});
+    open('built');
+
+    // When
+    await press(reviewer);
+
+    // Then
+    expect(
+      screen
+        .getAllByRole('button', { pressed: true })
+        .map((button) => button.textContent),
+    ).toEqual([reviewer]);
+  });
+
+  it('Given this page, When a visitor wants to know how the app works, Then that page opens', async () => {
+    // Given
+    serve({});
+    open('built');
+
+    // When
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'How this app works' }),
+    );
+
+    // Then
+    expect(await screen.findByText('What the app saves')).toBeVisible();
   });
 
   it('Given the first page, When a visitor wants to know how it was built, Then that page opens', async () => {
@@ -186,8 +233,8 @@ describe('how it was built', () => {
     open('built');
 
     // When
-    for (const story of [1, 2, 3, 4, 5]) {
-      await press(`Next story (${String(story)} of 5)`);
+    for (const button of buttons) {
+      await press(button);
     }
 
     // Then
@@ -197,10 +244,6 @@ describe('how it was built', () => {
 
 function pull(number: number): string {
   return `https://github.com/callumwilkinson/budget-app/pull/${String(number)}`;
-}
-
-async function guess(who: string): Promise<void> {
-  fireEvent.click(await screen.findByLabelText(who));
 }
 
 /** What the page says about a guess. */

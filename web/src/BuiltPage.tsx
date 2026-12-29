@@ -15,7 +15,7 @@ export function BuiltPage() {
   return (
     <main>
       <title>How it was built · Budget Ledger</title>
-      <a href="#/how">‹ How this app works</a>
+      <a href="#/spending">‹ Back to the app</a>
       <h1>How this app was engineered with AI agents</h1>
       <p>
         Callum Wilkinson chose the architecture, the testing rules and the
@@ -144,6 +144,7 @@ export function BuiltPage() {
         </ul>
       </section>
       <p className="more">
+        <a href="#/how">How this app works</a>
         <a href={`${repository}/blob/main/docs/how-it-was-built.md`}>
           The full story
         </a>
@@ -206,14 +207,20 @@ function Stories() {
       <h2>Guess who stopped it</h2>
       <p>Five true stories from this project.</p>
       {/* Read out by screen readers: each answer, and the next story. */}
-      <div aria-live="polite">{stories[at]}</div>
+      <div className="group" aria-live="polite">
+        {/* The key makes it new for each story, so that screen readers read all of it and not just the number. */}
+        <p key={at} className="muted">
+          Story {at + 1} of {stories.length}
+        </p>
+        {stories[at]}
+      </div>
       <button
         type="button"
         onClick={() => {
           setAt((at + 1) % stories.length);
         }}
       >
-        Next story ({at + 1} of {stories.length})
+        {at + 1 < stories.length ? 'Next story' : 'Back to the first story'}
       </button>
     </section>
   );
@@ -239,17 +246,16 @@ function Story({
       <fieldset className="kinds guards">
         <legend>Who stopped it?</legend>
         {(Object.keys(guards) as Guard[]).map((guard) => (
-          <label key={guard}>
-            <input
-              type="radio"
-              name="guard"
-              checked={guess === guard}
-              onChange={() => {
-                setGuess(guard);
-              }}
-            />
+          <button
+            key={guard}
+            type="button"
+            aria-pressed={guess === guard}
+            onClick={() => {
+              setGuess(guard);
+            }}
+          >
             {guards[guard]}
-          </label>
+          </button>
         ))}
       </fieldset>
       {/* The key makes a changed answer new, so that screen readers read all of it again. */}
