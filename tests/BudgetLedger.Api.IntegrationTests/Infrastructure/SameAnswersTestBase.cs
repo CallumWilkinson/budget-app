@@ -135,6 +135,12 @@ public abstract partial class SameAnswersTestBase(PostgresApiFactory factory) : 
 
         await talk.DoAsync("POST", "bank-file", "bank-file", new { csv = "05/02/2026,-12.00,ALDI 45\n06/02/2026,-7.00,ZYXW 12", accountId = home.Everyday });
         await talk.LookAsync("shops");
+
+        // Opened on the day that a bank file opens an account, so the budget asks for its balance.
+        var card = await talk.AddAsync("accounts", new { name = "Card", openingBalance = 0, openedOn = "2000-01-01" });
+        await talk.DoAsync("POST", "bank-file", "bank-file", new { csv = "07/02/2026,-30.00,ALDI 45", accountId = card });
+        await talk.LookAsync("budget/{month}", "budget/2026-02");
+        await talk.DoAsync("POST", "accounts/{id:guid}/start", $"accounts/{card}/start", new { balance = -45_00, lastDay = "2026-02-07" });
         await talk.DoAsync("PUT", "shops", "shops", new { shop = "ZYXW", category = "Pets" });
 
         // Only an empty envelope or account can be put away.

@@ -127,6 +127,6 @@ public sealed class ExampleTests : ApplicationTestBase
         await ClearExamplesAsync();
 
         // Then
-        (await GetMonthBudgetAsync(FirstOfMarch)).Should().BeEquivalentTo(new MonthBudget(Money.Zero, Money.Zero, Money.Zero, Money.Zero, [], IsExample: false));
+        (await GetMonthBudgetAsync(FirstOfMarch)).Should().BeEquivalentTo(new MonthBudget(Money.Zero, Money.Zero, Money.Zero, Money.Zero, [], IsExample: false, StartFrom: null));
     }
 }

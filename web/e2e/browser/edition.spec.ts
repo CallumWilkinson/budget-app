@@ -334,6 +334,29 @@ test('Given a first visit, When three months from a bank are dropped in, Then th
   );
 });
 
+test('Given a bank file, When the balance after it is typed, Then that much is ready to assign', async ({
+  page,
+}) => {
+  // Given
+  await openApp(page);
+  await addBankFile(
+    page,
+    '05/10/2026,-40.00,WOOLWORTHS 3187 RICHMOND',
+    '05/11/2026,-60.00,WOOLWORTHS 3187 RICHMOND',
+    '06/11/2026,1000.00,SALARY ACME',
+  );
+
+  // When
+  await page.getByRole('link', { name: 'Budget', exact: true }).click();
+  await page.getByLabel('How much').fill('2500');
+  await page.getByRole('button', { name: 'Start my budget' }).click();
+
+  // Then
+  await expect(page.getByRole('main')).toContainText(
+    /\$2,500\.00\s*ready to assign/,
+  );
+});
+
 test('Given a shop in the wrong place, When it is moved, Then the next file’s spending there follows', async ({
   page,
 }) => {

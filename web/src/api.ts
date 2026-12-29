@@ -37,6 +37,8 @@ export interface Budget {
   neededForGoals: number;
   /** Whether it is made-up money, which can be cleared. */
   isExample: boolean;
+  /** An account that a bank file made, while nobody has said what is in it. */
+  startFrom: { id: string; name: string; lastDay: string } | null;
   envelopes: Envelope[];
 }
 

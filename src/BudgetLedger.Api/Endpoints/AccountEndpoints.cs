@@ -24,6 +24,9 @@ public static class AccountEndpoints
         accounts.MapPut("/{id:guid}/balance", (Guid id, ActualBalance actual, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
             commands.CorrectBalanceAsync(user.HouseholdId(), id, actual.Balance, cancellationToken));
 
+        accounts.MapPost("/{id:guid}/start", (Guid id, StartingBalance start, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
+            commands.StartFromAsync(user.HouseholdId(), id, start.Balance, start.LastDay, cancellationToken));
+
         accounts.MapPost("/{id:guid}/close", (Guid id, ClaimsPrincipal user, AccountCommands commands, CancellationToken cancellationToken) =>
             commands.CloseAsync(user.HouseholdId(), id, cancellationToken));
 
