@@ -117,7 +117,7 @@ public static class BankFile
         return new Columns(date, description, money.DefaultIfEmpty(-1).First(), null);
     }
 
-    private static bool HasSigns(List<string[]> rows, int column) => rows.Any(cells => Cell(cells, column) is ['-' or '+' or '(', ..]);
+    private static bool HasSigns(List<string[]> rows, int column) => rows.Any(cells => Bare(Cell(cells, column)) is ['-' or '+' or '(', ..]);
 
     private static BankRow ReadRow(string[] cells, Columns columns)
     {
@@ -156,15 +156,18 @@ public static class BankFile
 
     private static Money? ReadMoney(string text)
     {
-        var plain = text.Replace("$", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
         const NumberStyles Styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands | NumberStyles.AllowParentheses;
 
-        return decimal.TryParse(plain, Styles, CultureInfo.InvariantCulture, out var dollars)
+        return decimal.TryParse(Bare(text), Styles, CultureInfo.InvariantCulture, out var dollars)
             && Math.Abs(dollars) <= Ledger.LargestAmount.Cents / 100m
             && decimal.Round(dollars, 2) == dollars
                 ? Money.FromDollars(dollars)
                 : null;
     }
+
+    /// <summary>An amount without its dollar sign and spaces, because some banks put the minus after them.</summary>
+    /// <param name="amount">What the bank wrote.</param>
+    private static string Bare(string amount) => amount.Replace("$", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal);
 
     /// <summary>Banks pad descriptions with runs of spaces, and some are longer than the ledger accepts.</summary>
     /// <param name="description">What the bank wrote.</param>

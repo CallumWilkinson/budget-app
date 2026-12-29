@@ -95,6 +95,24 @@ public sealed class BankFileTests
     }
 
     [Theory]
+    [InlineData("Date,Description,Amount\n05/03/2026,Aldi,$-12.50\n05/03/2026,Pay,$2000.00")]
+    [InlineData("Date,Description,Amount\n05/03/2026,Aldi,$ (12.50)\n05/03/2026,Pay,$2000.00")]
+    [InlineData("05/03/2026,$-12.50,Aldi\n05/03/2026,$2000.00,Pay")]
+    public void Given_AmountsWithTheMinusAfterTheDollarSign_When_Read_Then_TheyAreMoneyOut(string csv)
+    {
+        // Given
+        var file = csv;
+
+        // When
+        var rows = BankFile.Read(file);
+
+        // Then
+        rows.Should().Equal(
+            new BankRow(FifthOfMarch, Money.FromDollars(-12.50m), "Aldi"),
+            new BankRow(FifthOfMarch, Money.FromDollars(2000m), "Pay"));
+    }
+
+    [Theory]
     [InlineData("05/03/2026")]
     [InlineData("5/3/26")]
     [InlineData("2026-03-05")]
