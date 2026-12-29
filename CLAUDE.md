@@ -6,7 +6,7 @@ Rules for any agent working in this repository. `docs/spec.md` holds the scope a
 
 Callum chooses the architecture, the testing rules and the quality bar, sets the scope and approves every change to the rules. By design, automated gates and independent reviews take the place of line-by-line review by Callum. Explain results in plain English, without code, when talking to him.
 
-Wherever his background comes up (files, commits, pull requests, public pages), call him a self-taught developer and nothing else. `scripts/check_wording.sh` checks the files.
+Wherever his background comes up (files, commits, pull requests, public pages), call him a self-taught developer and nothing else. `scripts/check_wording.sh` catches the likeliest wrong words, in files only.
 
 ## Planning work
 

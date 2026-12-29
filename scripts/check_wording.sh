@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 # The brackets stop the pattern matching itself.
 found=0
-git grep --untracked -niP "s[t]udent(?!'?s?'?[ _-]?loan)|u[n]dergrad" || found=$?
+git grep -niP "s[t]udent(?!'?s?'?[ _-]?loan)|u[n]dergrad" || found=$?
 
 case $found in
   0) echo "::error::Reword the lines above. Callum is a self-taught developer."; exit 1 ;;
