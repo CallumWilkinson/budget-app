@@ -29,7 +29,7 @@ function Welcome() {
     <>
       <h1>A truly private budgeting app</h1>
       <p>
-        Upload a transaction history from your bank. Your data never leaves your
+        Add a transaction history from your bank. Your data never leaves your
         device.
       </p>
       <a className="button big" href="#/spending">

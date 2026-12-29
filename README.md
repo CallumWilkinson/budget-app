@@ -1,6 +1,6 @@
 # budget-ledger
 
-**A truly private budgeting app.** Upload a transaction history from your bank and see what you spend it on. There is no account to make, and your data never leaves your device.
+**A truly private budgeting app.** Add a transaction history from your bank and see what you spend it on. There is no account to make, and your data never leaves your device.
 
 **[Try it in your browser](https://callumwilkinson.github.io/budget-app/).** It has example money to look around with, works without the internet after the first visit, and keeps what you enter in that browser only.
 
