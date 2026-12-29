@@ -360,8 +360,15 @@ button,
   background: var(--brand);
   font: inherit;
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* The one thing to do on the first page. */
+.big {
+  min-height: 5rem;
+  font-size: 1.5rem;
 }
 
 /* What isn't the main thing to do on a page, such as signing out, closing and undoing, and answers to choose from. */

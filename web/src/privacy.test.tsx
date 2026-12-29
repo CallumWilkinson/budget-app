@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { appears, open, openBrowserEdition, serve } from './test-setup';
 
 const emptySpending = { months: [], envelopes: [] };
@@ -45,12 +45,15 @@ describe('the front page', () => {
     );
   });
 
-  it('Given example money, When the app opens, Then it says why it was built', async () => {
+  it('Given the first page, When a visitor wants to know why it was built, Then that page opens', async () => {
     // Given
     serve({ 'GET budget/2026-12': { isExample: true } });
+    openBrowserEdition();
 
     // When
-    openBrowserEdition();
+    fireEvent.click(
+      await screen.findByRole('link', { name: 'Why I built this' }),
+    );
 
     // Then
     expect(
@@ -58,7 +61,7 @@ describe('the front page', () => {
     ).toBeVisible();
   });
 
-  it('Given example money, When the app opens, Then three buttons lead to the app and the pages about it', async () => {
+  it('Given example money, When the app opens, Then four buttons lead to the app and the pages about it', async () => {
     // Given
     serve({ 'GET budget/2026-12': { isExample: true } });
 
@@ -68,10 +71,15 @@ describe('the front page', () => {
 
     // Then
     expect(
-      ['Go to the app', 'How it works', 'How it was built'].map((name) =>
-        screen.getByRole('link', { name }).getAttribute('href'),
-      ),
-    ).toEqual(['#/spending', '#/how', '#/built']);
+      within(screen.getByRole('main'))
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Go to the app', '#/spending'],
+      ['Why I built this', '#/why'],
+      ['How it works', '#/how'],
+      ['How it was built', '#/built'],
+    ]);
   });
 
   it('Given example money, When the app opens, Then the app’s tabs wait until it is used', async () => {
@@ -147,17 +155,22 @@ describe('the front page', () => {
     );
   });
 
-  it('Given a server that keeps the budget, When somebody asks for the page about privacy, Then it opens the budget', async () => {
-    // Given
-    serve({ 'GET accounts': [], 'GET budget/2026-12': { envelopes: [] } });
+  for (const { page, name } of [
+    { page: 'private', name: 'the page about privacy' },
+    { page: 'why', name: 'why it was built' },
+  ]) {
+    it(`Given a server that keeps the budget, When somebody asks for ${name}, Then it opens the budget`, async () => {
+      // Given
+      serve({ 'GET accounts': [], 'GET budget/2026-12': { envelopes: [] } });
 
-    // When
-    open('private');
-    await screen.findByRole('navigation');
+      // When
+      open(page);
+      await screen.findByRole('navigation');
 
-    // Then
-    expect(await appears(/never leave your computer/)).toBe(false);
-  });
+      // Then
+      expect(await appears(/never leave your computer/)).toBe(false);
+    });
+  }
 });
 
 describe('the counter of what is sent', () => {

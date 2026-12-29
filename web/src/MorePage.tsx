@@ -73,9 +73,14 @@ export function MorePage({
         <h2>About this app</h2>
         <ul className="rows menu">
           {!onSignedOut && (
-            <Item to="private" name="How your data stays private">
-              And how to check it yourself
-            </Item>
+            <>
+              <Item to="private" name="How your data stays private">
+                And how to check it yourself
+              </Item>
+              <Item to="why" name="Why I built this">
+                And why it doesn’t ask to link your bank
+              </Item>
+            </>
           )}
           <Item to="how" name="How it works">
             Try it on a small model

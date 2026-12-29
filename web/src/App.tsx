@@ -3,7 +3,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AccountPage } from './AccountPage';
 import { AccountsPage } from './AccountsPage';
 import { ActivityPage } from './ActivityPage';
@@ -23,6 +23,7 @@ import { EnvelopePage } from './EnvelopePage';
 import { FindPage } from './FindPage';
 import { AgainPage, FixPage } from './FixPage';
 import { HistoryPage } from './HistoryPage';
+import { HomePage } from './HomePage';
 import { HowPage } from './HowPage';
 import { ChooseAccount, ImportPage } from './ImportPage';
 import { MorePage } from './MorePage';
@@ -38,6 +39,7 @@ import { ShopsPage } from './ShopsPage';
 import { SignIn } from './SignIn';
 import { SpendingPage } from './SpendingPage';
 import { SplitPage } from './SplitPage';
+import { WhyPage } from './WhyPage';
 import { YearPage } from './YearPage';
 
 const tabs = [
@@ -46,6 +48,13 @@ const tabs = [
   { page: 'activity', name: 'Activity' },
   { page: 'more', name: 'More' },
 ];
+
+/** What is only true without a server, where the budget stays on the visitor's computer. */
+const browserPages: Record<string, ReactNode> = {
+  home: <HomePage />,
+  private: <PrivacyPage />,
+  why: <WhyPage />,
+};
 
 /** Tells the app's other tabs, which would otherwise keep showing money until they are next used. */
 const signedOut = new BroadcastChannel('signed-out');
@@ -211,8 +220,9 @@ function Page({
       return <HistoryPage day={first ?? today()} />;
     case 'home':
     case 'private':
+    case 'why':
       return isBrowserEdition() ? (
-        <PrivacyPage isFirst={page === 'home'} />
+        browserPages[page]
       ) : (
         <BudgetPage month={thisMonth()} />
       );

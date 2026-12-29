@@ -6,7 +6,7 @@ const repository = 'https://github.com/callumwilkinson/budget-app';
 const guards = {
   checks: 'Automatic checks',
   reviewer: 'A second AI, reviewing it',
-  callum: 'Callum',
+  human: 'Human reviewer',
 };
 
 type Guard = keyof typeof guards;
@@ -195,7 +195,7 @@ function Stories() {
     </Story>,
     <Story
       key="server"
-      stoppedBy="callum"
+      stoppedBy="human"
       answer="The code for it was ready and every check had passed. Callum chose to run the whole app inside each visitor’s browser instead, so nobody else holds their transactions."
     >
       The plan is to put the app on a server, which would store strangers’ bank
