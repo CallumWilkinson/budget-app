@@ -367,6 +367,18 @@ describe('getting around', () => {
     ]);
   });
 
+  it('Given any page, When it opens, Then the menu has the same four tabs', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open();
+    const tabs = await screen.findByRole('navigation', { name: 'Main' });
+
+    // Then
+    expect(document.querySelector('#menu')?.innerHTML).toBe(tabs.innerHTML);
+  });
+
   it('Given December, When the arrows are read, Then they lead to the months either side', async () => {
     // Given
     serve({ 'GET accounts': [] });

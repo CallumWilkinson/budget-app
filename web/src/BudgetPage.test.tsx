@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { goTo } from './route';
 import { fill, open, press, rows, saved, serve } from './test-setup';
 
@@ -1275,7 +1275,9 @@ describe('one envelope', () => {
     await screen.findByText('This envelope is archived.');
 
     // Then
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('main')).queryByRole('button'),
+    ).not.toBeInTheDocument();
   });
 
   it('Given an envelope that isn’t in this month, When opened, Then it says so', async () => {

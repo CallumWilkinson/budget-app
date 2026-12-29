@@ -415,7 +415,7 @@ describe('sorting shops', () => {
 
 describe('the way to a bank file', () => {
   for (const { isExample } of [{ isExample: true }, { isExample: false }]) {
-    it(`Given example money is ${String(isExample)}, When spending shows, Then it invites your own file only then`, async () => {
+    it(`Given example money is ${String(isExample)}, When spending shows, Then it says so only then`, async () => {
       // Given
       serve(answers([], isExample));
 
@@ -423,7 +423,21 @@ describe('the way to a bank file', () => {
       open('spending/2026-11');
 
       // Then
-      expect(await appears('Use my bank file')).toBe(isExample);
+      expect(await appears(/^This is example money/)).toBe(isExample);
+    });
+
+    it(`Given example money is ${String(isExample)}, When spending shows, Then adding your own is the last thing on the page`, async () => {
+      // Given
+      serve(answers([], isExample));
+
+      // When
+      open('spending/2026-11');
+      await screen.findByText('Went out');
+
+      // Then
+      expect(screen.getByRole('main').lastElementChild).toHaveTextContent(
+        'Add my bank transaction history',
+      );
     });
   }
 });

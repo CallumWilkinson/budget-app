@@ -109,6 +109,46 @@ test('Given a first visit, When the app opens, Then it shows example money witho
   await expect(page.getByRole('link', { name: 'Groceries' })).toBeVisible();
 });
 
+for (const { from, to } of [
+  { from: 'another page', to: 'Budget' },
+  { from: 'the same page', to: 'Spending' },
+]) {
+  test(`Given the menu is open on ${from}, When ${to} is tapped in it, Then that page shows without the menu`, async ({
+    page,
+  }) => {
+    // Given
+    await openApp(page);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    const menu = page.getByRole('navigation', { name: 'Menu' });
+
+    // When
+    await menu.getByRole('link', { name: to }).click();
+    await menu.waitFor({ state: 'hidden' });
+
+    // Then
+    await expect(
+      page.getByRole('link', { name: to, exact: true }),
+    ).toHaveAttribute('aria-current', 'true');
+  });
+}
+
+test('Given the menu is open, When the browser goes back, Then the menu is gone', async ({
+  page,
+}) => {
+  // Given
+  await openApp(page);
+  await page.getByRole('link', { name: 'Budget', exact: true }).click();
+  await page.getByText('ready to assign').waitFor();
+  await page.getByRole('button', { name: 'Menu' }).click();
+
+  // When
+  await page.goBack();
+  await page.getByText('Went out').waitFor();
+
+  // Then
+  await expect(page.getByRole('navigation', { name: 'Menu' })).toBeHidden();
+});
+
 test('Given a first visit, When the internet is turned off and a bank file is added, Then it still shows where the money went', async ({
   page,
   context,
