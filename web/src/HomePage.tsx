@@ -7,7 +7,7 @@ import { Load } from './Load';
 export function HomePage() {
   return (
     <main>
-      <title>Budget Ledger · Keep it to yourself</title>
+      <title>A truly private budgeting app · Budget Ledger</title>
       <Load<Budget> path={`budget/${thisMonth()}`}>
         {({ isExample }) => (isExample ? <Welcome /> : <ToSpending />)}
       </Load>
@@ -27,9 +27,10 @@ function ToSpending() {
 function Welcome() {
   return (
     <>
-      <h1>See where your money goes. Keep it to yourself.</h1>
+      <h1>A truly private budgeting app</h1>
       <p>
-        Add a file from your bank. Your transactions never leave your computer.
+        Add a transaction history from your bank. Your data never leaves your
+        device.
       </p>
       <a className="button big" href="#/spending">
         Go to the app
@@ -41,7 +42,7 @@ function Welcome() {
         How it works
       </a>
       <a className="button quiet" href="#/built">
-        How it was built
+        AI workflow used to build this app
       </a>
     </>
   );

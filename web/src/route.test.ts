@@ -59,9 +59,9 @@ describe('the tab of a page', () => {
     more: [
       ...['more', 'accounts', 'account', 'backup', 'share', 'password'],
       ...['bills', 'bill', 'ahead', 'year', 'split', 'check-file', 'import'],
-      ...['history', 'changes', 'put-away', 'private', 'why', 'how', 'built'],
+      ...['history', 'changes', 'put-away'],
     ],
-    none: ['home'],
+    home: ['home', 'private', 'why', 'how', 'built'],
   };
 
   for (const [tab, pages] of Object.entries(tabs)) {

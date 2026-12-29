@@ -93,7 +93,7 @@ export function HowPage() {
         code to that design, and every change has to pass the checks first.
       </p>
       <div className="more">
-        <a href="#/built">How it was built</a>
+        <a href="#/built">AI workflow used to build this app</a>
         <a href={code}>See the code on GitHub</a>
       </div>
     </main>

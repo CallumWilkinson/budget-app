@@ -85,8 +85,8 @@ export function MorePage({
           <Item to="how" name="How it works">
             Try it on a small model
           </Item>
-          <Item to="built" name="How it was built">
-            With AI agents, and checks that stop their mistakes
+          <Item to="built" name="AI workflow used to build this app">
+            And the checks that stop the AI’s mistakes
           </Item>
         </ul>
       </section>

@@ -67,7 +67,7 @@ function ExampleNote() {
       <section className="card">
         <p>This is example money. Add your own at the bottom of this page.</p>
         <a href="#/how">How this app works</a>
-        <a href="#/built">How it was built</a>
+        <a href="#/built">AI workflow used to build this app</a>
       </section>
     )
   );

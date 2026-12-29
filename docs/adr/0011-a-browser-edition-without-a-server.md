@@ -28,7 +28,7 @@ Things we tried or considered instead:
 
 ## Consequences
 
-- We say "your transactions never leave your computer", not "nothing is ever sent": GitHub sees that somebody opened the page, as every web host does.
+- We say "your transactions never leave your computer", or "your data never leaves your device" on the first page and in the README (Callum's wording, 2026-12-29), not "nothing is ever sent": GitHub sees that somebody opened the page, as every web host does.
 - Clearing the browser's data deletes the budget, and nobody else has a copy. The Backup page says so.
 - Everybody who can use the computer's account can read the budget. It isn't encrypted.
 - Sharing a budget and signing in need the server edition, which still runs with Docker.

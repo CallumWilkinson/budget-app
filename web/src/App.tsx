@@ -125,7 +125,10 @@ function SignedIn({
   onSignedOut?: () => void;
 }) {
   const [queries] = useState(() => createQueries(onRefused));
-  const route = useRoute();
+  const asked = useRoute();
+  // A server shows the budget in place of what is only true without one.
+  const isBudget = !isBrowserEdition() && String(asked[0]) in browserPages;
+  const route = isBudget ? ['budget'] : asked;
   const address = route.join('/');
 
   useEffect(() => {
@@ -144,8 +147,8 @@ function SignedIn({
   );
 }
 
-/** The landing page has its own buttons instead of tabs, unless it can't open. */
-function useHasTabs(page: string | undefined): boolean {
+/** The pages about the app have none. The first one is the exception when it can't open, because then nothing else does. */
+function useHasTabs(page = ''): boolean {
   const path = `budget/${thisMonth()}`;
   const isLanding = isBrowserEdition() && page === 'home';
   const { isError } = useQuery({
@@ -154,7 +157,11 @@ function useHasTabs(page: string | undefined): boolean {
     enabled: isLanding,
   });
 
-  return !isLanding || isError;
+  if (isLanding) {
+    return isError;
+  }
+
+  return tabOf(page) !== 'home';
 }
 
 /** The same tabs again, in a menu at the top right. */
@@ -256,11 +263,7 @@ function Page({
     case 'home':
     case 'private':
     case 'why':
-      return isBrowserEdition() ? (
-        browserPages[page]
-      ) : (
-        <BudgetPage month={thisMonth()} />
-      );
+      return browserPages[page];
     case 'how':
       return <HowPage />;
     case 'password':

@@ -38,6 +38,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await openFromMore(page, 'How it works');
     await page.getByText('What the app saves').waitFor();
     await check('How it works');
+    await page.getByRole('link', { name: '‹ Back' }).click();
     await openFromMore(page, 'Share this budget');
     await page.getByRole('button', { name: 'Make an invite link' }).click();
     await page.getByLabel('Invite link').waitFor();

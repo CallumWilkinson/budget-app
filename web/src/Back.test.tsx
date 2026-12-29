@@ -18,6 +18,7 @@ describe('the back link of a page that was opened directly', () => {
     { page: 'bank-file', to: '#/spending' },
     { page: 'fix/2026-12/s1', to: '#/activity' },
     { page: 'bills', to: '#/more' },
+    { page: 'built', to: '#/home' },
   ];
 
   for (const { page, to } of pages) {
