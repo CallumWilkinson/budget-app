@@ -5,7 +5,7 @@ export function HowPage() {
   const code = 'https://github.com/callumwilkinson/budget-app';
 
   return (
-    <main className="how">
+    <main>
       <title>How it works · Budget Ledger</title>
       <a href="#/spending">‹ Back to the app</a>
       <h1>How this app works</h1>

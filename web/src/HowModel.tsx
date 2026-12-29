@@ -138,7 +138,7 @@ export function HowModel() {
             );
           }}
         >
-          Undo last entry
+          Undo last pay or purchase
         </button>
       </div>
       <p role="status">{said}</p>

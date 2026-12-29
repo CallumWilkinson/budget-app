@@ -75,8 +75,8 @@ describe('how it works', () => {
     await press('Spend $30 on groceries');
 
     // When
-    await press('Undo last entry');
-    await press('Undo last entry');
+    await press('Undo last pay or purchase');
+    await press('Undo last pay or purchase');
 
     // Then
     expect([shown(), history().slice(3)]).toEqual([
@@ -97,7 +97,9 @@ describe('how it works', () => {
 
   it('Given pay and one purchase, When both are undone, Then only what was shared out is left and undo is off', () => {
     // Given
-    const undo = screen.getByRole('button', { name: 'Undo last entry' });
+    const undo = screen.getByRole('button', {
+      name: 'Undo last pay or purchase',
+    });
 
     // When
     fireEvent.click(undo);
