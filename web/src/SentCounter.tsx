@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /** The app's own files: the code, which the build puts in two folders, and the icons that browsers ask for themselves. */
 const appFile =
-  /^((assets\/index-[\w-]{8}|_framework\/[\w.]+)\.(js|css|wasm|dat)|(favicon|icon-\d+|manifest)\.(svg|png|webmanifest))$/;
+  /^((assets\/index-[\w-]{8}|_framework\/[\w.]+)\.(js|css|wasm|dat)|favicon\.svg|icon-(180|192|512)\.png|manifest\.webmanifest)$/;
 
 /** Stays on screen in the browser edition, so that anybody can see that using it sends nothing. */
 export function SentCounter() {

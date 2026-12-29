@@ -116,6 +116,8 @@ describe('the counter of what is sent', () => {
     'usage/12.50',
     'usage/favicon.svg',
     'favicon.svg?spent=12.50',
+    'icon-1250.png',
+    'icon-192.svg',
     'bakery/assets/index-Ckrk7Ykh.css',
     'assets/index-Ckrk7Ykh.css?spent=12.50',
     'https://example.com/_framework/dotnet.js',
