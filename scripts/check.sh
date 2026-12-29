@@ -11,12 +11,13 @@ cd "$(dirname "$0")/.."
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
 conventions() {
-  step "Test conventions (BDD names, Given/When/Then, one assertion per test), gate wiring and opt-outs"
+  step "Test conventions (BDD names, Given/When/Then, one assertion per test), gate wiring, opt-outs and wording"
   python3 -m unittest discover --start-directory scripts # the checkers' own examples
   python3 scripts/check_test_conventions.py
   scripts/check_gate_wiring.sh
   python3 scripts/check_project_files.py
   python3 scripts/check_escape_hatches.py
+  scripts/check_wording.sh
 }
 
 secrets() {
