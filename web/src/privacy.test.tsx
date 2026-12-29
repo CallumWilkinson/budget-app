@@ -58,6 +58,55 @@ describe('the front page', () => {
     ).toBeVisible();
   });
 
+  it('Given example money, When the app opens, Then three buttons lead to the app and the pages about it', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': { isExample: true } });
+
+    // When
+    openBrowserEdition();
+    await screen.findByRole('link', { name: 'Go to the app' });
+
+    // Then
+    expect(
+      ['Go to the app', 'How it works', 'How it was built'].map((name) =>
+        screen.getByRole('link', { name }).getAttribute('href'),
+      ),
+    ).toEqual(['#/spending', '#/how', '#/built']);
+  });
+
+  it('Given example money, When the app opens, Then the app’s tabs wait until it is used', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': { isExample: true } });
+
+    // When
+    openBrowserEdition();
+
+    // Then
+    expect(await appears('Activity')).toBe(false);
+  });
+
+  it('Given the browser edition, When the counter is followed, Then the app’s tabs are there', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': { isExample: true } });
+
+    // When
+    openBrowserEdition('private');
+
+    // Then
+    expect(await screen.findByRole('navigation')).toBeVisible();
+  });
+
+  it('Given a server that keeps the budget, When the address of the first page is opened, Then the app’s tabs are there', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'GET budget/2026-12': { envelopes: [] } });
+
+    // When
+    open('home');
+
+    // Then
+    expect(await screen.findByRole('navigation')).toBeVisible();
+  });
+
   it('Given somebody’s own money, When the app opens, Then it goes to where the money went', async () => {
     // Given
     serve({
