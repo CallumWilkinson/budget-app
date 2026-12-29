@@ -50,7 +50,7 @@ const tabs = [
 ];
 
 /** What is only true without a server, where the budget stays on the visitor's computer. */
-const browserPages: Record<string, ReactNode> = {
+const browserPages: Record<'home' | 'private' | 'why', ReactNode> = {
   home: <HomePage />,
   private: <PrivacyPage />,
   why: <WhyPage />,

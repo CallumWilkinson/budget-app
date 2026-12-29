@@ -61,6 +61,19 @@ describe('the front page', () => {
     ).toBeVisible();
   });
 
+  it('Given the story, When a visitor wants proof, Then its link leads to how to check it', async () => {
+    // Given
+    serve({});
+
+    // When
+    openBrowserEdition('why');
+
+    // Then
+    expect(
+      await screen.findByRole('link', { name: 'Check it yourself' }),
+    ).toHaveAttribute('href', '#/private');
+  });
+
   it('Given example money, When the app opens, Then four buttons lead to the app and the pages about it', async () => {
     // Given
     serve({ 'GET budget/2026-12': { isExample: true } });
