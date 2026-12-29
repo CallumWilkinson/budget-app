@@ -107,6 +107,35 @@ public sealed class StartBudgetTests : ApplicationTestBase
     }
 
     [Fact]
+    public async Task Given_ANewerEntryInAnotherAccount_When_TheBudgetIsRead_Then_ItAsksAboutTheBankFilesOwnLastDay()
+    {
+        // Given
+        await SortFileAsync(_file);
+        var savings = await OpenAccountAsync("Savings", 500m);
+        await SortFileAsync("14/02/2026,+5.00,INTEREST", savings);
+
+        // When
+        var budget = await GetMonthBudgetAsync(February);
+
+        // Then
+        budget.StartFrom!.LastDay.Should().Be(new DateOnly(2026, 2, 10));
+    }
+
+    [Fact]
+    public async Task Given_AnAccountOpenedByHandBefore2000_When_TheBudgetIsRead_Then_ItAsksForNothing()
+    {
+        // Given
+        await Accounts.OpenAsync(Household, "Old savings", Money.FromDollars(500m), new(1995, 1, 1), CancellationToken.None);
+        await SortFileAsync("05/02/2026,-50.00,ALDI 45", (await ListAccountsAsync()).Single().Id);
+
+        // When
+        var budget = await GetMonthBudgetAsync(February);
+
+        // Then
+        budget.StartFrom.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_AnAccountAddedByHand_When_ItsEnvelopeIsOverspent_Then_ItAsksForNothing()
     {
         // Given
