@@ -11,4 +11,5 @@ namespace BudgetLedger.Application.Budgets;
 /// <param name="NeededForGoals">What it would take to bring every envelope to its goal.</param>
 /// <param name="Envelopes">Every envelope in use that month, in name order.</param>
 /// <param name="IsExample">Whether it is a made-up household's money, which can be cleared.</param>
-public sealed record MonthBudget(Money Unassigned, Money CanAssign, Money SameAsLastMonth, Money NeededForGoals, IReadOnlyList<EnvelopeBudget> Envelopes, bool IsExample);
+/// <param name="StartFrom">The account that a bank file made, while nobody has said what is in it.</param>
+public sealed record MonthBudget(Money Unassigned, Money CanAssign, Money SameAsLastMonth, Money NeededForGoals, IReadOnlyList<EnvelopeBudget> Envelopes, bool IsExample, UnmatchedAccount? StartFrom);

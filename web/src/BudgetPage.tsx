@@ -1,11 +1,11 @@
 import { ActionForm } from './ActionForm';
 import { BillsDue } from './BillsDue';
 import { send, type Account, type Budget, type Envelope } from './api';
-import { monthName, thisMonth } from './dates';
-import { Field } from './Field';
+import { dayName, monthName, thisMonth } from './dates';
+import { BalanceFields, Field } from './Field';
 import { groupNames } from './groups';
 import { Load } from './Load';
-import { formatMoney } from './money';
+import { formatMoney, parseBalance } from './money';
 import { MonthHeading } from './MonthHeading';
 import { UsualEnvelopes } from './UsualEnvelopes';
 
@@ -38,12 +38,61 @@ export function BudgetPage({ month }: { month: string }) {
             </section>
           ) : (
             <Load<Budget> path={`budget/${month}`}>
-              {(budget) => <MonthBudget month={month} budget={budget} />}
+              {(budget) =>
+                budget.startFrom ? (
+                  <>
+                    <Start {...budget.startFrom} />
+                    <details>
+                      <summary>Not now, show the budget</summary>
+                      <MonthBudget month={month} budget={budget} />
+                    </details>
+                  </>
+                ) : (
+                  <MonthBudget month={month} budget={budget} />
+                )
+              }
             </Load>
           )
         }
       </Load>
     </main>
+  );
+}
+
+/** A bank file says what was spent, but not what there is, so everything would look overspent. */
+function Start({
+  id,
+  name,
+  lastDay,
+}: {
+  id: string;
+  name: string;
+  lastDay: string;
+}) {
+  return (
+    <section className="card">
+      <h2>Start your budget</h2>
+      <p>
+        Your bank file shows what you spent, but not what you had. What did your
+        bank say was in {name} at the end of {dayName(lastDay)}? That is the
+        last day you have here.
+      </p>
+      <ActionForm
+        button="Start my budget"
+        action={(read) =>
+          send(`accounts/${id}/start`, {
+            balance: parseBalance(read('amount'), read('owes')),
+            lastDay,
+          })
+        }
+      >
+        <BalanceFields />
+      </ActionForm>
+      <p className="muted">
+        What you already spent is then covered, and the rest is yours to share
+        out.
+      </p>
+    </section>
   );
 }
 
