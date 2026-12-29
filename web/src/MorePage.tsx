@@ -86,7 +86,7 @@ export function MorePage({
             Try it on a small model
           </Item>
           <Item to="built" name="AI workflow used to build this app">
-            And the checks that stop its mistakes
+            And the checks that stop the AI’s mistakes
           </Item>
         </ul>
       </section>
