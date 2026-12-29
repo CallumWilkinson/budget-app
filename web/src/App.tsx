@@ -144,8 +144,8 @@ function SignedIn({
   );
 }
 
-/** The landing page has its own buttons instead of tabs, unless it can't open. */
-function useHasTabs(page: string | undefined): boolean {
+/** The pages about the app have none. The first one is the exception when it can't open, because then nothing else does. */
+function useHasTabs(page = ''): boolean {
   const path = `budget/${thisMonth()}`;
   const isLanding = isBrowserEdition() && page === 'home';
   const { isError } = useQuery({
@@ -154,7 +154,14 @@ function useHasTabs(page: string | undefined): boolean {
     enabled: isLanding,
   });
 
-  return !isLanding || isError;
+  if (isLanding) {
+    return isError;
+  }
+
+  // A server shows the budget in place of some of them.
+  const isBudget = !isBrowserEdition() && page in browserPages;
+
+  return isBudget || tabOf(page) !== 'home';
 }
 
 /** The same tabs again, in a menu at the top right. */

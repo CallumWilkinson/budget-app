@@ -8,10 +8,10 @@ const pagesOf: Record<string, string[]> = {
   more: [
     ...['more', 'accounts', 'account', 'backup', 'share', 'password'],
     ...['bills', 'bill', 'ahead', 'year', 'split', 'check-file', 'import'],
-    ...['history', 'changes', 'put-away', 'private', 'why', 'how', 'built'],
+    ...['history', 'changes', 'put-away'],
   ],
-  // The page that welcomes new visitors comes before the tabs.
-  none: ['home'],
+  // The first page and the ones that tell about the app, which have no tabs.
+  home: ['home', 'private', 'why', 'how', 'built'],
 };
 
 export function tabOf(page = ''): string {

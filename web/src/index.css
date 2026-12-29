@@ -502,6 +502,11 @@ footer {
   background: var(--card);
 }
 
+/* A page about the app, in the edition without the counter. */
+footer:empty {
+  display: none;
+}
+
 .sent {
   display: block;
   padding: 0.25rem;

@@ -41,7 +41,7 @@ describe('the front page', () => {
 
     // Then
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
-      'See where your money goes. Keep it to yourself.',
+      'A truly private budgeting app',
     );
   });
 
@@ -91,7 +91,7 @@ describe('the front page', () => {
       ['Go to the app', '#/spending'],
       ['Why I built this', '#/why'],
       ['How it works', '#/how'],
-      ['How it was built', '#/built'],
+      ['AI workflow used to build this app', '#/built'],
     ]);
   });
 
@@ -118,16 +118,34 @@ describe('the front page', () => {
     expect(await screen.findByRole('navigation')).toBeVisible();
   });
 
-  it('Given the browser edition, When the counter is followed, Then the app’s tabs are there', async () => {
+  it('Given a server that keeps the budget, When a page about the app opens, Then the app’s tabs aren’t there', async () => {
     // Given
-    serve({ 'GET budget/2026-12': { isExample: true } });
+    serve({});
 
     // When
-    openBrowserEdition('private');
+    open('how');
+    await screen.findByText('‹ Back');
 
     // Then
-    expect(await screen.findByRole('navigation')).toBeVisible();
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
+
+  for (const page of ['private', 'why', 'how', 'built']) {
+    it(`Given the page ${page} about the app, When it opens, Then it has a way back instead of the app’s tabs and menu`, async () => {
+      // Given
+      serve({ 'GET budget/2026-12': { isExample: true } });
+
+      // When
+      openBrowserEdition(page);
+      await screen.findByText('‹ Back');
+
+      // Then
+      expect([
+        screen.queryByRole('navigation'),
+        screen.queryByRole('button', { name: 'Menu' }),
+      ]).toEqual([null, null]);
+    });
+  }
 
   it('Given a server that keeps the budget, When the address of the first page is opened, Then the app’s tabs are there', async () => {
     // Given
@@ -181,7 +199,7 @@ describe('the front page', () => {
       await screen.findByRole('navigation');
 
       // Then
-      expect(await appears(/never leave your computer/)).toBe(false);
+      expect(await appears(/^(How your data stays|Why I built)/)).toBe(false);
     });
   }
 });

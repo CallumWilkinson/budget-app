@@ -15,7 +15,7 @@ type Guard = keyof typeof guards;
 export function BuiltPage() {
   return (
     <main>
-      <title>How it was built · Budget Ledger</title>
+      <title>AI workflow used to build this app · Budget Ledger</title>
       <Back />
       <h1>How this app was engineered with AI agents</h1>
       <p>

@@ -169,7 +169,9 @@ describe('how it was built', () => {
 
     // When
     fireEvent.click(
-      await screen.findByRole('link', { name: 'How it was built' }),
+      await screen.findByRole('link', {
+        name: 'AI workflow used to build this app',
+      }),
     );
 
     // Then
@@ -183,7 +185,9 @@ describe('how it was built', () => {
 
     // When
     fireEvent.click(
-      await screen.findByRole('link', { name: /^How it was built/ }),
+      await screen.findByRole('link', {
+        name: /^AI workflow used to build this app/,
+      }),
     );
 
     // Then
@@ -197,7 +201,9 @@ describe('how it was built', () => {
 
     // When
     fireEvent.click(
-      await screen.findByRole('link', { name: 'How it was built' }),
+      await screen.findByRole('link', {
+        name: 'AI workflow used to build this app',
+      }),
     );
 
     // Then
@@ -220,7 +226,9 @@ describe('how it was built', () => {
 
     // When
     fireEvent.click(
-      await screen.findByRole('link', { name: 'How it was built' }),
+      await screen.findByRole('link', {
+        name: 'AI workflow used to build this app',
+      }),
     );
 
     // Then
