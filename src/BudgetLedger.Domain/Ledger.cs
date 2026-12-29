@@ -295,7 +295,7 @@ public sealed class Ledger
         }
 
         // Also when it is $0, because it shows that somebody gave the balance.
-        Record(new BalanceCorrected(entryId, accountId, balance - AccountBalance(accountId), firstDay.AddDays(-1)));
+        Record(new BalanceCorrected(entryId, accountId, balance, firstDay.AddDays(-1)));
 
         foreach (var month in MonthsFrom(firstDay).Where(month => month <= today).Order().ToList())
         {
