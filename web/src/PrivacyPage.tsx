@@ -43,6 +43,19 @@ function Story() {
       </a>
       <a href="#/spending">Look around first</a>
       <PrivacyPicture />
+      <h2>Why I built this</h2>
+      <p>
+        There are plenty of budgeting apps, and many want you to link your bank
+        account. I never felt comfortable giving a company I don’t know a view
+        of everything I spend.
+      </p>
+      <p>
+        So I built one that doesn’t ask. You download a file from your bank,
+        open it here, and see where your money went. Your transactions never
+        leave your computer, there’s no account to make, and after your first
+        visit it works with the internet unplugged.
+      </p>
+      <p>It’s free and open source, so anyone can check how it works.</p>
       <h2>Check it yourself</h2>
       <p>
         <strong>Turn off your internet,</strong> then add your bank file. It
@@ -68,7 +81,8 @@ function Story() {
             sees anything sent while a bank file is added.
           </li>
           <li>
-            Anybody can <a href={code}>read the code</a>.
+            Anybody can <a href={code}>read the code</a>, or see{' '}
+            <a href="#/how">how the app works</a>.
           </li>
           <li>
             GitHub hosts this page, and{' '}
