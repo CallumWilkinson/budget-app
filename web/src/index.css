@@ -16,6 +16,11 @@
     sans-serif;
 }
 
+html {
+  /* Keeps what the keyboard moves to from hiding under the tabs. */
+  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
 * {
   box-sizing: border-box;
 }
@@ -39,7 +44,7 @@ main {
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: max(1rem, env(safe-area-inset-top)) 1rem
-    calc(5.5rem + env(safe-area-inset-bottom));
+    calc(7.5rem + env(safe-area-inset-bottom));
 }
 
 p {
@@ -448,17 +453,35 @@ details > .kinds {
   padding-bottom: 1rem;
 }
 
-nav {
+footer {
   position: fixed;
   inset: auto 0 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
   max-width: 30rem;
   margin: 0 auto;
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--line);
   background: var(--card);
+}
+
+.sent {
+  display: block;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sent.short {
+  color: var(--short);
+  font-weight: 700;
+}
+
+nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
 }
 
 nav a {
@@ -547,4 +570,66 @@ nav a[aria-current] {
 
 .bars [aria-current] > span {
   font-weight: 700;
+}
+
+.checks {
+  padding-left: 2rem;
+}
+
+.picture {
+  width: 100%;
+  /* Sizes in the drawing, where larger text would run over its boxes. */
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.picture text {
+  fill: var(--ink);
+  text-anchor: middle;
+}
+
+.picture .quiet,
+.picture .left {
+  text-anchor: start;
+}
+
+.picture .quiet,
+.picture .small {
+  fill: var(--muted);
+}
+
+.picture .small {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.picture rect {
+  fill: var(--card);
+  stroke: var(--line);
+}
+
+.picture path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.picture .leak {
+  stroke: var(--short);
+  stroke-width: 2;
+}
+
+.picture .home {
+  fill: color-mix(in srgb, var(--brand) 12%, var(--card));
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.picture .none {
+  stroke-dasharray: 4 4;
+}
+
+.picture .stop {
+  stroke: var(--brand);
+  stroke-width: 3;
 }

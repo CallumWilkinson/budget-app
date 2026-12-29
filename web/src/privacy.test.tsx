@@ -1,0 +1,164 @@
+import { act, screen } from '@testing-library/react';
+import { appears, open, openBrowserEdition, serve } from './test-setup';
+
+const emptySpending = { months: [], balances: [], envelopes: [] };
+
+/** Stands in for the browser's own list of what a page asked for. */
+function watchRequests(): (...addresses: string[]) => void {
+  let report: (list: { getEntries: () => { name: string }[] }) => void;
+
+  vi.stubGlobal(
+    'PerformanceObserver',
+    class {
+      constructor(callback: typeof report) {
+        report = callback;
+      }
+
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+
+  return (...addresses) => {
+    act(() => {
+      report({
+        getEntries: () =>
+          addresses.map((address) => ({
+            name: new URL(address, document.baseURI).href,
+          })),
+      });
+    });
+  };
+}
+
+describe('the front page', () => {
+  it('Given example money, When the app opens, Then it says that money matters stay here', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': { isExample: true } });
+
+    // When
+    openBrowserEdition();
+
+    // Then
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'See where your money goes. Keep it to yourself.',
+    );
+  });
+
+  it('Given somebody’s own money, When the app opens, Then it goes to where the money went', async () => {
+    // Given
+    serve({
+      'GET budget/2026-12': { isExample: false },
+      'GET spending/2026-12': emptySpending,
+    });
+
+    // When
+    openBrowserEdition();
+    await screen.findByText('Went out');
+
+    // Then
+    expect(window.location.hash).toBe('#/spending');
+  });
+
+  it('Given somebody’s own money, When the counter is followed, Then the page about privacy still opens', async () => {
+    // Given
+    serve({ 'GET budget/2026-12': { isExample: false } });
+
+    // When
+    openBrowserEdition('private');
+
+    // Then
+    expect(await screen.findByRole('img')).toHaveAccessibleName(
+      /they stay on your computer, and the internet gets nothing/,
+    );
+  });
+
+  it('Given a server that keeps the budget, When somebody asks for the page about privacy, Then it opens the budget', async () => {
+    // Given
+    serve({ 'GET accounts': [], 'GET budget/2026-12': { envelopes: [] } });
+
+    // When
+    open('private');
+    await screen.findByRole('navigation');
+
+    // Then
+    expect(await appears(/never leave your computer/)).toBe(false);
+  });
+});
+
+describe('the counter of what is sent', () => {
+  const ownFiles = [
+    'assets/index-Ckrk7Ykh.css',
+    '_framework/dotnet.native.brtyf2p7t5.wasm',
+  ];
+
+  it('Given the app fetches its own files, When they arrive, Then nothing counts as sent', async () => {
+    // Given
+    const request = watchRequests();
+    serve({ 'GET accounts': [] });
+    openBrowserEdition('accounts');
+
+    // When
+    request(...ownFiles);
+
+    // Then
+    expect(await screen.findByText('Sent to the internet: 0')).toHaveAttribute(
+      'class',
+      'sent',
+    );
+  });
+
+  const others = [
+    'usage',
+    'usage/12.50',
+    'favicon.svg',
+    'bakery/assets/index-Ckrk7Ykh.css',
+    'assets/index-Ckrk7Ykh.css?spent=12.50',
+    'https://example.com/_framework/dotnet.js',
+  ];
+
+  for (const address of others) {
+    it(`Given a page that asks for ${address}, When it does so twice, Then both are counted`, async () => {
+      // Given
+      const request = watchRequests();
+      serve({ 'GET accounts': [] });
+      openBrowserEdition('accounts');
+
+      // When
+      request(address, ...ownFiles);
+      request(address);
+
+      // Then
+      expect(
+        await screen.findByText('Sent to the internet: 2'),
+      ).toBeInTheDocument();
+    });
+  }
+
+  it('Given something was sent, When the counter shows it, Then it stands out', async () => {
+    // Given
+    const request = watchRequests();
+    serve({ 'GET accounts': [] });
+    openBrowserEdition('accounts');
+
+    // When
+    request('usage');
+
+    // Then
+    expect(await screen.findByText(/^Sent to the internet/)).toHaveClass(
+      'short',
+    );
+  });
+
+  it('Given a server that keeps the budget, When a page opens, Then there is no counter', async () => {
+    // Given
+    serve({ 'GET accounts': [] });
+
+    // When
+    open('accounts');
+    await screen.findByText('Sign out');
+
+    // Then
+    expect(await appears(/^Sent to the internet/)).toBe(false);
+  });
+});
