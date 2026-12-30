@@ -67,7 +67,7 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - Added 2026-12-23 (Callum): checks that ran nothing fail; tests that can't fail are refused; removing a test needs a written reason; this file and the architecture tests are frozen; an approval expires when the PR changes, and only Callum's own label counts; actionlint and zizmor check the workflow files (ADR 0006).
 - Added at the start of Milestone 1: CsCheck property tests on Domain, and a Trivy scan of the API and web images that fails on high or critical vulnerabilities with a published fix.
 - Added 2026-12-29 (Callum): a change to what the app does is tried in the running app before its PR (the `verify` skill), and the Claude PR review runs the built-in `/code-review high` instead of the plugin. In a trial both caught all four planted bugs, but only the built-in one found four real bugs in a merged PR that the plugin had passed.
-- Planned for Milestone 3: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped while the repository was private.
+- Added 2026-12-24: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped while the repository was private.
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 
 ## Milestones
