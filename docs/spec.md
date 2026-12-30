@@ -46,7 +46,7 @@ Use these to decide whether something belongs in the app and how it should behav
 - Milestone check-ins: Claude posts a plain-English plan before each milestone and waits for Callum's go-ahead.
 - Within a milestone, threads open small PRs that merge only when the `quality-gate`, `frozen-gates` and `commit-messages` CI checks pass. A ruleset on `main` enforces that, and Claude merges its own green PRs (ADR 0010).
 - At milestone end, Claude posts a phone-friendly summary with no code.
-- Project threads read `CLAUDE.md` but ignore `.claude/settings.json` hooks, so enforcement lives in GitHub Actions.
+- Project threads in the cloud read `CLAUDE.md` but ignore a repository's `.claude/settings.json` hooks, so enforcement lives in GitHub Actions.
 - Use one workflow skill pack at a time; packs such as pstack, superpowers and gstack have conflicting instructions.
 - The one skill pack is Ponytail (Callum, 2026-12-19): its instructions file is copied into `.claude/skills/ponytail/` so every Claude Code session in the repo loads it. Only that file is copied; the Claude PR review covers review.
 
@@ -66,8 +66,8 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 - Added 2026-12-21 (Callum): PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), checked as `commit-messages`; Dependabot's use `build` and `ci`.
 - Added 2026-12-23 (Callum): checks that ran nothing fail; tests that can't fail are refused; removing a test needs a written reason; this file and the architecture tests are frozen; an approval expires when the PR changes, and only Callum's own label counts; actionlint and zizmor check the workflow files (ADR 0006).
 - Added at the start of Milestone 1: CsCheck property tests on Domain, and a Trivy scan of the API and web images that fails on high or critical vulnerabilities with a published fix.
+- Added 2026-12-23: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped while the repository was private.
 - Added 2026-12-29 (Callum): a change to what the app does is tried in the running app before its PR (the `verify` skill), and the Claude PR review runs the built-in `/code-review high` instead of the plugin. In a trial both caught all four planted bugs, but only the built-in one found four real bugs in a merged PR that the plugin had passed.
-- Planned for Milestone 3: axe accessibility checks in Playwright. OpenSSF Scorecard was dropped while the repository was private.
 - C# tests use BDD naming (`Given_Context_When_Action_Then_ExpectedBehaviour`) with one Awesome Assertions assertion per test.
 
 ## Milestones

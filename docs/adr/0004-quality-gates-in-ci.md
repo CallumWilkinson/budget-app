@@ -5,7 +5,7 @@
 
 ## Context
 
-The owner doesn't review changes line by line. Claude Code Project threads ignore `.claude/settings.json` hooks, so local hooks can't enforce anything.
+The owner doesn't review changes line by line. Claude Code Project threads in the cloud ignore a repository's `.claude/settings.json` hooks, so those hooks can't enforce anything there. Hooks in a plugin turned on for the owner's claude.ai account can run in them ([how plugins load](https://code.claude.com/docs/en/plugins/loading), [where their hooks run](https://code.claude.com/docs/en/plugins/mods/overview)), but the gates don't depend on them, because they live outside this repository.
 
 ## Decision
 
