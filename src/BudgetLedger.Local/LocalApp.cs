@@ -1,6 +1,6 @@
 using System.Text.Json;
+using BudgetLedger.Application.Addresses;
 using BudgetLedger.Domain;
-using BudgetLedger.Local.Routes;
 
 namespace BudgetLedger.Local;
 
@@ -10,32 +10,15 @@ namespace BudgetLedger.Local;
 /// </summary>
 public sealed class LocalApp
 {
+    private const string _json = "application/json";
+
     private readonly LocalLedgerStore _store;
-    private readonly Dictionary<string, IRoutes> _routes;
+    private readonly IReadOnlyList<Address> _addresses;
 
     public LocalApp(TimeProvider clock)
     {
         _store = new LocalLedgerStore(clock);
-        var accounts = new AccountRoutes(_store, _store, clock);
-        var banks = new BankFileRoutes(_store, _store, clock);
-        var budget = new BudgetRoutes(_store, clock);
-        var reports = new ReportRoutes(_store, _store, clock);
-        _routes = new Dictionary<string, IRoutes>(StringComparer.Ordinal)
-        {
-            ["accounts"] = accounts,
-            ["put-away"] = accounts,
-            ["bank-file"] = banks,
-            ["shops"] = banks,
-            ["bills"] = new BillRoutes(_store, _store, clock),
-            ["budget"] = budget,
-            ["examples"] = budget,
-            ["entries"] = new EntryRoutes(_store, _store, clock),
-            ["envelopes"] = new EnvelopeRoutes(_store, clock),
-            ["spending"] = reports,
-            ["years"] = reports,
-            ["history"] = reports,
-            ["changes"] = reports,
-        };
+        _addresses = new AppAddresses(_store, _store, clock).All;
     }
 
     /// <summary>
@@ -69,12 +52,12 @@ public sealed class LocalApp
 
         try
         {
-            var request = LocalRequest.Read(method, address, json);
+            var request = LocalRequest.Read(method, address);
+            var found = request.FindIn(_addresses);
+            var body = found.Body is null ? null : LocalJson.Read(json, found.Body);
+            var (type, text) = Write(await found.Answer(request.AskedOf(found), body));
 
-            var routes = _routes.GetValueOrDefault(request.Path.FirstOrDefault("")) ?? throw new UnknownAddressException();
-            var answer = await routes.Answer(request);
-
-            return new LocalAnswer(200, answer.Type, answer.Body, [.. _store.After(before).Select(SavedEventJson.Write)]);
+            return new LocalAnswer(200, type, text, [.. _store.After(before).Select(SavedEventJson.Write)]);
         }
         catch (UnknownAddressException unknown)
         {
@@ -90,5 +73,12 @@ public sealed class LocalApp
         }
     }
 
-    private static LocalAnswer Refuse(int status, string reason) => new(status, Reply.Json, LocalJson.Write(new Refusal(reason)), []);
+    private static (string Type, string Text) Write(Reply reply) => reply switch
+    {
+        { File: { } file } => (file.Type, file.Text),
+        { Value: { } value } => (_json, LocalJson.Write(value, reply.ValueType)),
+        _ => (_json, ""),
+    };
+
+    private static LocalAnswer Refuse(int status, string reason) => new(status, _json, LocalJson.Write(new Refusal(reason), typeof(Refusal)), []);
 }

@@ -68,6 +68,19 @@ public sealed class AnswerTests : LocalTestBase
     }
 
     [Fact]
+    public async Task Given_ADayTypedWithoutZeros_When_TheBudgetOnThatDayIsAskedFor_Then_ItIsUnderstoodLikeOnTheServer()
+    {
+        // Given
+        var app = StartApp();
+
+        // When
+        var answer = await GetAsync(app, "history/2026-3-1");
+
+        // Then
+        answer.Status.Should().Be(200);
+    }
+
+    [Fact]
     public async Task Given_TwoEntriesOnOneDay_When_TheMonthIsListed_Then_TheNewestIsFirstAndOtherMonthsAreLeftOut()
     {
         // Given
