@@ -1,3 +1,4 @@
+using System.Net;
 using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
@@ -45,5 +46,18 @@ public sealed class SameAnswersTests(PostgresApiFactory factory) : SameAnswersTe
 
         // Then
         exchanges.Where(exchange => exchange.Status != 200).Select(exchange => exchange.Address).Should().Equal(refused);
+    }
+
+    [Fact]
+    public async Task Given_NobodySignedIn_When_EveryAddressIsAsked_Then_NoneAnswers()
+    {
+        // Given
+        using var stranger = NewBrowser();
+
+        // When
+        var statuses = await AskEveryAddressAsync(stranger);
+
+        // Then
+        statuses.Distinct().Should().Equal(HttpStatusCode.Unauthorized);
     }
 }

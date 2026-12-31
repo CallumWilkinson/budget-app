@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -60,6 +61,19 @@ public abstract partial class SameAnswersTestBase(PostgresApiFactory factory) : 
             .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("/api/", StringComparison.Ordinal) && endpoint.Metadata.GetMetadata<HttpMethodMetadata>() is not null)
             .Select(endpoint => $"{endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]} {endpoint.RoutePattern.RawText!["/api/".Length..].TrimEnd('/')}")
             .Where(address => !address.Contains(" auth/", StringComparison.Ordinal) && !address.Contains(" household/", StringComparison.Ordinal) && !address.Equals("GET info", StringComparison.Ordinal))];
+
+    /// <summary>Asks for every address once, with something in each gap. Returns the statuses.</summary>
+    /// <param name="browser">Who asks.</param>
+    protected Task<HttpStatusCode[]> AskEveryAddressAsync(HttpClient browser) =>
+        Task.WhenAll(ListAddresses().Select(async address =>
+        {
+            var parts = address.Split(' ');
+            using var request = new HttpRequestMessage(new HttpMethod(parts[0]), new Uri($"/api/{Gap().Replace(parts[1], Guid.Empty.ToString())}", UriKind.Relative));
+            request.Content = JsonContent.Create(new { });
+            using var response = await browser.SendAsync(request);
+
+            return response.StatusCode;
+        }));
 
     /// <summary>A few months of a household's life that uses every address at least once.</summary>
     /// <param name="ask">Who answers.</param>
@@ -174,6 +188,9 @@ public abstract partial class SameAnswersTestBase(PostgresApiFactory factory) : 
         await talk.DoAsync("POST", "examples", "", new { });
         await talk.DoAsync("POST", "examples/clear", "", new { });
     }
+
+    [GeneratedRegex("{[^}]+}", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Gap();
 
     private sealed record Home(Guid Everyday, Guid Savings, Guid Groceries, Guid Rent);
 
