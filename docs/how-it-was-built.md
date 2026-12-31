@@ -63,7 +63,7 @@ Each trick found now fails a check or needs Callum's approval. Two limits remain
 
 Nothing is ever overwritten. The app saves what happened, such as "$50 assigned to Groceries", and works out every balance by replaying those events. That is called event sourcing, and it makes two features cheap: undoing a mistake keeps an honest history, and **Look back** shows the budget as it stood on any day by stopping the replay there.
 
-The code is in four layers that only depend inwards. [The decision records](adr) explain each choice and what it costs.
+The code is in layers that only depend inwards. [The decision records](adr) explain each choice and what it costs.
 
 ## What didn't go smoothly
 
