@@ -76,6 +76,8 @@ class PretendFile {
 
   Read = () => Promise.resolve(this.text);
 
+  LastLine = () => Promise.resolve(this.text.split('\n').at(-2) ?? '');
+
   Add = (lines: string) => {
     this.text += lines;
 

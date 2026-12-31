@@ -3,6 +3,7 @@ import type { SavedEvents } from './savedEvents';
 /** The Windows app's own part (src/BudgetLedger.Windows/BudgetFile.cs), which keeps the budget in one file. */
 interface BudgetFile {
   Read: () => Promise<string>;
+  LastLine: () => Promise<string>;
   Add: (lines: string) => Promise<void>;
   Replace: (lines: string) => Promise<void>;
 }
@@ -15,12 +16,10 @@ interface WindowsApp {
 export function windowsFile(): SavedEvents {
   const file = (window as unknown as WindowsApp).chrome.webview.hostObjects
     .budgetFile;
-  const readAll = async () =>
-    (await file.Read()).split('\n').filter((line) => line !== '');
-
   return {
-    readAll,
-    lastLine: async () => (await readAll()).at(-1) ?? null,
+    readAll: async () =>
+      (await file.Read()).split('\n').filter((line) => line !== ''),
+    lastLine: async () => (await file.LastLine()) || null,
     add: (lines) => file.Add(asText(lines)),
     replaceAll: (lines) => file.Replace(asText(lines)),
   };

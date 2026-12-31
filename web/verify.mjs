@@ -13,7 +13,7 @@ const desktop = (n) => ps(`Add-Type -A System.Windows.Forms,System.Drawing; $b=[
 // 1. a folder that can't be used
 const bad = mkdtempSync(join(tmpdir(), 'v-')); mkdirSync(join(bad, 'Budget Ledger')); writeFileSync(join(bad, 'Budget Ledger', 'Browser'), 'a file where the folder should be');
 let app = spawn(exe, { env: { ...process.env, LOCALAPPDATA: bad } }); let code = 'still open'; app.on('exit', (c) => { code = c; });
-await sleep(5000); desktop('1-bad-folder'); ps("(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')"); await sleep(4000); console.log('STEP bad folder, exit code', code); try { execSync(`taskkill /f /pid ${app.pid}`, { stdio: 'ignore' }); } catch {}
+await sleep(5000); desktop('1-bad-folder'); ps("$w=New-Object -ComObject WScript.Shell; $w.AppActivate([char]87+'e couldn'+[char]39+'t create the data directory'); Start-Sleep 1; $w.SendKeys('{ENTER}'); Start-Sleep 4"); desktop('1b-after'); ps("(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')"); await sleep(4000); console.log('STEP bad folder, exit code', code); try { execSync(`taskkill /f /pid ${app.pid}`, { stdio: 'ignore' }); } catch {}
 // 2. a big budget
 const folder = mkdtempSync(join(tmpdir(), 'v-'));
 app = spawn(exe, { env: { ...process.env, LOCALAPPDATA: folder } });

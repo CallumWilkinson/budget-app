@@ -13,6 +13,10 @@ public sealed class BudgetFile(string path)
 {
     public string Read() => File.Exists(path) ? File.ReadAllText(path) : "";
 
+    /// <summary>The pages ask for this before everything they do, and handing them the whole file each time would be slow.</summary>
+    /// <returns>The newest line, or nothing when there is no budget yet.</returns>
+    public string LastLine() => File.Exists(path) ? File.ReadLines(path).LastOrDefault("") : "";
+
     public void Add(string lines) => Replace(Read() + lines);
 
     /// <summary>Writes a new file next to the old one and then swaps them, so that a power cut leaves one of the two whole.</summary>

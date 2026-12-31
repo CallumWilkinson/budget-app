@@ -32,9 +32,3 @@ jobs:
       - if: always()
         shell: bash
         run: cd web/shots && for f in *.png; do echo "SHOT $f"; base64 -w0 "$f" | fold -w 4000; echo; done
-      - if: always()
-        shell: bash
-        run: |
-          sed -i '/NavigationStarting/d' src/BudgetLedger.Windows/AppWindow.cs
-          scripts/build_windows.sh > /dev/null
-          cd web && npx playwright test --project windows -g "a link to a website"
