@@ -1,18 +1,23 @@
 // Frontend mutation testing. Frozen with the other quality gates after Milestone 0.
 import { globSync, statSync } from 'node:fs';
 
-// This is by far the slowest check, so CI shares the files out between machines: "0/5" is the first of five parts.
+// This is by far the slowest check, so CI shares the files out between machines: "0/8" is the first of eight parts.
 // Every part has to reach 80% by itself. Without a part, all files are mutated.
 const [part, parts] = (process.env.WEB_MUTATION_PART ?? '0/1')
   .split('/')
   .map(Number);
-// Dealt out from the largest file to the smallest, so that the parts take about as long as each other.
+// Nearly every test runs this file, so its mutants take as long as a whole part and get the first one to themselves.
+const slowest = 'src/route.ts';
+// The rest are dealt out from the largest file to the smallest, so that the parts take about as long as each other.
 const files = globSync('src/**/*.{ts,tsx}', {
   exclude: ['src/**/*.test.{ts,tsx}', 'src/test-setup.ts', 'src/main.tsx'],
 })
   .sort()
   .sort((a, b) => statSync(b).size - statSync(a).size);
-const otherParts = files.filter((_, index) => index % parts !== part);
+const rest = files.filter((file) => file !== slowest);
+const partOf = (file) =>
+  parts === 1 || file === slowest ? 0 : 1 + (rest.indexOf(file) % (parts - 1));
+const otherParts = files.filter((file) => partOf(file) !== part);
 // The patterns below would read a name like "[id].tsx" as other files, and leave those out of every part.
 const oddName = files.find((file) => !/^[\w./-]+$/.test(file));
 if (oddName)
