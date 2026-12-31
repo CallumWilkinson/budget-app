@@ -730,7 +730,7 @@ h3 {
 /* Side by side, or under each other where large text needs the room. */
 .pots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.75rem), 1fr));
   gap: 0.75rem;
   padding: 0;
   list-style: none;

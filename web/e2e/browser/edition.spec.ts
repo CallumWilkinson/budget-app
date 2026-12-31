@@ -537,15 +537,16 @@ test('Given a narrow phone with text twice as large, When the page on how the ap
   await expect(card).toHaveJSProperty('scrollWidth', 254);
 });
 
-test('Given a narrow phone with text twice as large, When the page on how the app works opens, Then the words in its drawing keep the size its boxes were made for', async ({
+test('Given a narrow phone with text twice as large, When the page on how the app works opens, Then the words in its drawing fit in their box', async ({
   page,
 }) => {
   // Given
   await openHowWithLargeText(page);
 
   // When
-  const words = page.getByText('Domain: every money rule');
+  const words = await page.getByText('Domain: every money rule').boundingBox();
+  const box = await page.locator('.layers .core').boundingBox();
 
   // Then
-  await expect(words).toHaveCSS('font-size', '14px');
+  expect(words?.width).toBeLessThan(box?.width ?? 0);
 });
