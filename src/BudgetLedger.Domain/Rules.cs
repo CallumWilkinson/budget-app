@@ -1,10 +1,12 @@
 namespace BudgetLedger.Domain;
 
 /// <summary>
-/// The checks that every part of the ledger shares.
+/// What every part of the ledger shares.
 /// </summary>
 internal static class Rules
 {
+    public static DateOnly FirstDayOf(DateOnly date) => new(date.Year, date.Month, 1);
+
     public static void RefuseWhen(bool broken, string reason)
     {
         if (broken)
