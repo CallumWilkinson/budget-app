@@ -107,6 +107,12 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
         response.EnsureSuccessStatusCode();
     }
 
+    protected static async Task MoveShopAsync(HttpClient browser, string shop, string category)
+    {
+        using var response = await browser.PutAsJsonAsync(new Uri("/api/shops", UriKind.Relative), new { shop, category });
+        response.EnsureSuccessStatusCode();
+    }
+
     protected static async Task CorrectBalanceAsync(HttpClient browser, Guid accountId, long cents)
     {
         using var response = await browser.PutAsJsonAsync(new Uri($"/api/accounts/{accountId}/balance", UriKind.Relative), new { balance = cents });
@@ -144,6 +150,22 @@ public abstract class HouseholdTestBase(PostgresApiFactory factory) : ApiTestBas
     protected static async Task<HttpStatusCode> GetStatusAsync(HttpClient browser, string path)
     {
         using var response = await browser.GetAsync(new Uri($"/api/{path}", UriKind.Relative));
+
+        return response.StatusCode;
+    }
+
+    /// <summary>Sends text as it is, also when it isn't what the API expects.</summary>
+    /// <param name="browser">Who sends it.</param>
+    /// <param name="method">The HTTP method.</param>
+    /// <param name="path">The address after /api/.</param>
+    /// <param name="type">What the text claims to be, or null to leave that out.</param>
+    /// <param name="body">The text.</param>
+    protected static async Task<HttpStatusCode> SendTextAsync(HttpClient browser, string method, string path, string? type, string body)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri($"/api/{path}", UriKind.Relative));
+        request.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
+        request.Content.Headers.TryAddWithoutValidation("Content-Type", type);
+        using var response = await browser.SendAsync(request);
 
         return response.StatusCode;
     }

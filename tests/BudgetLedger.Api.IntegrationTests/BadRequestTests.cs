@@ -1,11 +1,11 @@
 using System.Net;
-using System.Text;
 using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
 
 /// <summary>
 /// The web app never sends these, but a stranger can. None of them may look like a mistake in the server.
+/// These are the answers of today: a wrong method or content type counts as an address that isn't there.
 /// </summary>
 /// <param name="factory">The API under test.</param>
 public sealed class BadRequestTests(PostgresApiFactory factory) : HouseholdTestBase(factory)
@@ -30,7 +30,7 @@ public sealed class BadRequestTests(PostgresApiFactory factory) : HouseholdTestB
     [InlineData("DELETE", $"envelopes/{_groceries}/name", _json, """{"name":"Food"}""", HttpStatusCode.NotFound)]
     [InlineData("POST", "envelopes/", _json, """{"name":"Groceries"}""", HttpStatusCode.OK)]
     [InlineData("POST", "Envelopes", _json, """{"name":"Groceries","colour":"green"}""", HttpStatusCode.OK)]
-    public async Task Given_AnUnusualRequest_When_ItIsSent_Then_TheStatusSaysWhatIsWrong(string method, string path, string? type, string body, HttpStatusCode expected)
+    public async Task Given_AnUnusualRequest_When_ItIsSent_Then_TheStatusIsTheSameAsAlways(string method, string path, string? type, string body, HttpStatusCode expected)
     {
         // Given
         using var browser = await SignUpAsync();
@@ -49,7 +49,7 @@ public sealed class BadRequestTests(PostgresApiFactory factory) : HouseholdTestB
     [InlineData("spending/2026-01/groceries", HttpStatusCode.NotFound)]
     [InlineData("history/2026-1-1", HttpStatusCode.OK)]
     [InlineData("nowhere", HttpStatusCode.NotFound)]
-    public async Task Given_AnUnusualAddress_When_ItIsAsked_Then_TheStatusSaysWhatIsWrong(string path, HttpStatusCode expected)
+    public async Task Given_AnUnusualAddress_When_ItIsAsked_Then_TheStatusIsTheSameAsAlways(string path, HttpStatusCode expected)
     {
         // Given
         using var browser = await SignUpAsync();
@@ -59,15 +59,5 @@ public sealed class BadRequestTests(PostgresApiFactory factory) : HouseholdTestB
 
         // Then
         status.Should().Be(expected);
-    }
-
-    private static async Task<HttpStatusCode> SendTextAsync(HttpClient browser, string method, string path, string? type, string body)
-    {
-        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri($"/api/{path}", UriKind.Relative));
-        request.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
-        request.Content.Headers.TryAddWithoutValidation("Content-Type", type);
-        using var response = await browser.SendAsync(request);
-
-        return response.StatusCode;
     }
 }

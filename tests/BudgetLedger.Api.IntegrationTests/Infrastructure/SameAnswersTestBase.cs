@@ -55,17 +55,20 @@ public abstract partial class SameAnswersTestBase(PostgresApiFactory factory) : 
 
     /// <summary>Every address of the API, except those that are about the server and who uses it, such as "POST accounts/{id:guid}/close".</summary>
     protected IReadOnlyList<string> ListAddresses() =>
+        [.. ListEveryAddress().Where(address => !address.Contains(" auth/", StringComparison.Ordinal) && !address.Contains(" household/", StringComparison.Ordinal) && !address.Equals("GET info", StringComparison.Ordinal))];
+
+    private IReadOnlyList<string> ListEveryAddress() =>
         [.. _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             // An address without a method only says that nothing is there.
             .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("/api/", StringComparison.Ordinal) && endpoint.Metadata.GetMetadata<HttpMethodMetadata>() is not null)
-            .Select(endpoint => $"{endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]} {endpoint.RoutePattern.RawText!["/api/".Length..].TrimEnd('/')}")
-            .Where(address => !address.Contains(" auth/", StringComparison.Ordinal) && !address.Contains(" household/", StringComparison.Ordinal) && !address.Equals("GET info", StringComparison.Ordinal))];
+            .Select(endpoint => $"{endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]} {endpoint.RoutePattern.RawText!["/api/".Length..].TrimEnd('/')}")];
 
     /// <summary>Asks for every address once, with something in each gap. Returns the statuses.</summary>
     /// <param name="browser">Who asks.</param>
-    protected Task<HttpStatusCode[]> AskEveryAddressAsync(HttpClient browser) =>
-        Task.WhenAll(ListAddresses().Select(async address =>
+    /// <param name="except">The addresses to leave out.</param>
+    protected Task<HttpStatusCode[]> AskEveryAddressAsync(HttpClient browser, IReadOnlyList<string> except) =>
+        Task.WhenAll(ListEveryAddress().Except(except, StringComparer.Ordinal).Select(async address =>
         {
             var parts = address.Split(' ');
             using var request = new HttpRequestMessage(new HttpMethod(parts[0]), new Uri($"/api/{Gap().Replace(parts[1], Guid.Empty.ToString())}", UriKind.Relative));

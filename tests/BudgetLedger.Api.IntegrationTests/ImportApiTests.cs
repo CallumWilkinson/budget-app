@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using BudgetLedger.Api.IntegrationTests.Infrastructure;
 
 namespace BudgetLedger.Api.IntegrationTests;
@@ -203,7 +202,7 @@ public sealed class ImportApiTests(PostgresApiFactory factory) : HouseholdTestBa
         await DoAsync(browser, "bank-file", new { csv = _shops });
 
         // When
-        using var response = await browser.PutAsJsonAsync(new Uri("/api/shops", UriKind.Relative), new { shop = "ZYXW", category = "Pets" });
+        await MoveShopAsync(browser, shop: "ZYXW", category: "Pets");
 
         // Then
         (await GetAsync<ShopRows>(browser, "shops")).Shops.Should().Equal(

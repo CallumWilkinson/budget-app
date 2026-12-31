@@ -49,13 +49,13 @@ public sealed class SameAnswersTests(PostgresApiFactory factory) : SameAnswersTe
     }
 
     [Fact]
-    public async Task Given_NobodySignedIn_When_EveryAddressIsAsked_Then_NoneAnswers()
+    public async Task Given_NobodySignedIn_When_EveryAddressButSigningInIsAsked_Then_NoneAnswers()
     {
         // Given
         using var stranger = NewBrowser();
 
         // When
-        var statuses = await AskEveryAddressAsync(stranger);
+        var statuses = await AskEveryAddressAsync(stranger, except: ["GET info", "POST auth/register", "POST auth/login"]);
 
         // Then
         statuses.Distinct().Should().Equal(HttpStatusCode.Unauthorized);
