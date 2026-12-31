@@ -126,6 +126,12 @@ test('Given a bank file was added, When the app is closed and opened again, Then
   // When
   const later = await app.open();
   await showActivity(later);
+  // The list has only this month, and the bank file is from December 2026.
+  await later
+    .getByRole('link', { name: 'Find an entry from any month' })
+    .click();
+  await later.getByRole('searchbox').fill('CINEMA');
+  await later.getByRole('button', { name: 'Find', exact: true }).click();
 
   // Then
   await expect(
