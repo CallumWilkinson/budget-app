@@ -1,5 +1,6 @@
 # Quality gates: frozen after Milestone 0. Do not weaken without Callum's approval.
-# Every job except codeql calls scripts/check.sh so CI and local runs are identical.
+# Every check except codeql runs scripts/check.sh, so CI and local runs are identical. After a merge, main leaves out
+# the mutation tests that already passed on the same files (see already-tested).
 # PRs merge only when the final "quality-gate" job, frozen-gates and commit-messages pass (see CLAUDE.md).
 name: CI
 
@@ -23,6 +24,27 @@ env:
   DOTNET_NOLOGO: "1"
 
 jobs:
+  # A merge puts exactly the files on main that its pull request's checks passed. Then the two mutation tests, by far
+  # the slowest checks, aren't repeated. If this can't confirm that, they run.
+  already-tested:
+    timeout-minutes: 5
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # whether the checks had passed
+      pull-requests: read # which pull request the commit came from
+    outputs:
+      passed: ${{ steps.compare.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: compare
+        run: if scripts/check_merge.sh "$GITHUB_SHA"; then echo "passed=true" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   conventions-and-secrets:
     timeout-minutes: 10
     runs-on: ubuntu-latest
@@ -46,6 +68,8 @@ jobs:
       - run: scripts/check.sh backend
 
   mutation:
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.passed != 'true' }}
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
@@ -80,12 +104,14 @@ jobs:
   # The slowest check, so its files are shared out between machines. The part comes from the job's own place in the
   # matrix, so the parts always add up to every file, however many are listed here.
   web-mutation:
+    needs: already-tested
+    if: ${{ !cancelled() && needs.already-tested.outputs.passed != 'true' }}
     timeout-minutes: 30
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -168,22 +194,28 @@ jobs:
   quality-gate:
     timeout-minutes: 5
     if: always()
-    needs: [conventions-and-secrets, backend, mutation, frontend, web-mutation, e2e, codeql]
+    needs: [already-tested, conventions-and-secrets, backend, mutation, frontend, web-mutation, e2e, codeql]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to pass
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          GATES: ${{ toJSON(needs) }}
+        # Only the mutation tests may be skipped, and only when already-tested confirmed a merge. Its own result doesn't
+        # matter, because without that confirmation the mutation tests have to pass.
         run: |
-          echo "Gate results: $RESULTS"
-          for result in $RESULTS; do
-            [ "$result" = "success" ] || { echo "A quality gate did not pass."; exit 1; }
-          done
+          jq --raw-output 'to_entries[] | "\(.key): \(.value.result)"' <<<"$GATES"
+          jq --exit-status '
+            (if .["already-tested"].outputs.passed == "true" then ["mutation", "web-mutation"] else [] end) as $may_skip
+            | del(.["already-tested"])
+            | to_entries
+            | all(.value.result == "success" or (.value.result == "skipped" and (.key | IN($may_skip[]))))
+          ' <<<"$GATES" || { echo "A quality gate did not pass."; exit 1; }
 
   # Puts the browser edition online: exactly the files that the e2e job tested, and only when every gate passed.
+  # !cancelled() is there because GitHub would otherwise skip this too whenever the mutation tests were skipped.
   publish:
     timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.quality-gate.result == 'success' }}
     needs: quality-gate
     runs-on: ubuntu-latest
     permissions:
