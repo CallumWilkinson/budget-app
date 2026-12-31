@@ -781,8 +781,8 @@ h3 {
 
 .happened,
 .steps {
-  /* The number needs no more than this, so that large text gets the room. */
-  padding-left: min(2.25rem, 40px);
+  /* Room for the number, but on a narrow phone large text needs most of it. */
+  padding-left: min(2.25rem, max(40px, 15%));
   overflow-wrap: anywhere;
 }
 
