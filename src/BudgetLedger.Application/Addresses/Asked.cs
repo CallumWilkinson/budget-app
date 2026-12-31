@@ -11,12 +11,21 @@ namespace BudgetLedger.Application.Addresses;
 /// <param name="Cancellation">Stops the work when the request is abandoned.</param>
 public sealed record Asked(Guid HouseholdId, Func<string, string> InPath, Func<string, string?> InQuery, CancellationToken Cancellation)
 {
+    private const int _firstYear = 2000;
+    private const int _lastYear = 2999;
+
     internal Guid Id(string name = "id") => Guid.Parse(InPath(name));
 
-    /// <summary>The first day of a month in the path.</summary>
+    /// <summary>The first day of a month in the path, such as 2026-12.</summary>
     /// <param name="name">What the month is called there.</param>
     /// <exception cref="FormatException">It isn't a month.</exception>
-    internal DateOnly Month(string name = "month") => Application.Month.FirstDayOf(InPath(name));
+    internal DateOnly Month(string name = "month")
+    {
+        var firstDay = DateOnly.ParseExact(InPath(name), "yyyy-MM", CultureInfo.InvariantCulture);
+
+        // The limits leave room to count months forwards and backwards without running out of calendar.
+        return firstDay.Year is >= _firstYear and <= _lastYear ? firstDay : throw new FormatException("That month is too far away.");
+    }
 
     /// <summary>A day in the path.</summary>
     /// <param name="name">What the day is called there.</param>

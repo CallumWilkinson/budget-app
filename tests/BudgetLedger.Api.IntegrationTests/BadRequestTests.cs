@@ -21,6 +21,8 @@ public sealed class BadRequestTests(PostgresApiFactory factory) : HouseholdTestB
     [InlineData("POST", "envelopes", _json, "", HttpStatusCode.BadRequest)]
     [InlineData("POST", "envelopes", "text/plain", """{"name":"Groceries"}""", HttpStatusCode.NotFound)]
     [InlineData("POST", "envelopes", null, """{"name":"Groceries"}""", HttpStatusCode.NotFound)]
+    [InlineData("POST", "envelopes", "application/json,text/plain", """{"name":"Groceries"}""", HttpStatusCode.UnsupportedMediaType)]
+    [InlineData("POST", "envelopes", "application/json,text/plain", "", HttpStatusCode.BadRequest)]
     [InlineData("POST", "budget/2026-13/assign", _json, $$"""{"envelopeId":"{{_groceries}}","amount":500}""", HttpStatusCode.BadRequest)]
     [InlineData("POST", "budget/2026-01/assign", _json, $$"""{"envelopeId":"{{_groceries}}","amount":5.5}""", HttpStatusCode.BadRequest)]
     [InlineData("POST", "budget/2026-01/assign", _json, """{"envelopeId":"groceries","amount":500}""", HttpStatusCode.BadRequest)]

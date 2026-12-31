@@ -1,6 +1,7 @@
 using BudgetLedger.Api;
 using BudgetLedger.Api.Endpoints;
 using BudgetLedger.Application.About;
+using BudgetLedger.Application.Addresses;
 using BudgetLedger.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,13 +33,7 @@ var api = app.MapGroup("/api");
 api.MapGet("/info", GetAppInfo.Execute).AllowAnonymous();
 api.MapAuthEndpoints();
 api.MapHouseholdEndpoints();
-api.MapAccountEndpoints();
-api.MapEnvelopeEndpoints();
-api.MapBillEndpoints();
-api.MapEntryEndpoints();
-api.MapBudgetEndpoints();
-api.MapImportEndpoints();
-api.MapReportEndpoints();
+api.MapAppEndpoints(app.Services.GetRequiredService<AppAddresses>());
 api.MapFallback(() => TypedResults.NotFound());
 
 app.MapWebPages();

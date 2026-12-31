@@ -18,7 +18,7 @@ Callum wants to show the app to anybody, and let them use it with their own bank
 
 **The claim is tested.** One test reads a bank file, saves spending, makes a backup and expects that no request leaves the browser. The page's security policy also forbids it to send requests to any other site, and an architecture test keeps networking out of `BudgetLedger.Local`, Application and Domain.
 
-**The two editions can't drift apart.** One test sends the same requests to the API and to `BudgetLedger.Local`, compares every answer, and fails when the API has an address that the test doesn't use.
+**The two editions can't drift apart.** Both answer from one list of addresses in Application (`AppAddresses`), so a new request is added in one place. Until January 2027 each had its own copy. One test sends the same requests to the API and to `BudgetLedger.Local`, compares every answer, and fails when the API has an address that the test doesn't use.
 
 Things we tried or considered instead:
 

@@ -1,14 +1,5 @@
 using BudgetLedger.Application;
-using BudgetLedger.Application.Accounts;
-using BudgetLedger.Application.BankImports;
-using BudgetLedger.Application.Bills;
-using BudgetLedger.Application.Budgets;
-using BudgetLedger.Application.Entries;
-using BudgetLedger.Application.Envelopes;
-using BudgetLedger.Application.Examples;
-using BudgetLedger.Application.LookingBack;
-using BudgetLedger.Application.PutAway;
-using BudgetLedger.Application.Reports;
+using BudgetLedger.Application.Addresses;
 using BudgetLedger.Infrastructure.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -19,7 +10,8 @@ public static class ApiServices
 {
     public static IServiceCollection AddApi(this IServiceCollection services)
     {
-        services.AddCommandsAndQueries();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<AppAddresses>();
         services.AddProblemDetails();
         services.AddExceptionHandler<RefusalHandler>();
 
@@ -51,34 +43,6 @@ public static class ApiServices
 
         return services;
     }
-
-    private static void AddCommandsAndQueries(this IServiceCollection services) =>
-        services
-            .AddSingleton(TimeProvider.System)
-            .AddSingleton<AccountCommands>()
-            .AddSingleton<ListAccounts>()
-            .AddSingleton<EnvelopeCommands>()
-            .AddSingleton<EntryCommands>()
-            .AddSingleton<ListEntries>()
-            .AddSingleton<ExportEntries>()
-            .AddSingleton<BillCalendar>()
-            .AddSingleton<FindEntries>()
-            .AddSingleton<BudgetCommands>()
-            .AddSingleton<GetMonthBudget>()
-            .AddSingleton<PreviewImport>()
-            .AddSingleton<ImportCommand>()
-            .AddSingleton<SortBankFile>()
-            .AddSingleton<ListShops>()
-            .AddSingleton<MoveShop>()
-            .AddSingleton<LookBack>()
-            .AddSingleton<ListChanges>()
-            .AddSingleton<ExampleCommands>()
-            .AddSingleton<GetSpendingReport>()
-            .AddSingleton<BillCommands>()
-            .AddSingleton<ListBills>()
-            .AddSingleton<LookAhead>()
-            .AddSingleton<FindRegularPayments>()
-            .AddSingleton<ListPutAway>();
 
     private static Task Answer(HttpResponse response, int statusCode)
     {

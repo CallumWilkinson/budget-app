@@ -47,7 +47,7 @@ The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_g
 - Event-sourced with Marten on PostgreSQL; CQRS.
 - Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`, and for the edition without a server `Browser -> Local -> Application -> Domain`. Architecture tests enforce this.
 - A person's transactions never leave their computer in the browser edition (ADR 0011). `Local`, Application and Domain never use the network, and `web/e2e/browser` proves that nothing is sent. `BudgetLedger.Windows` is only a window around the same pages (ADR 0012).
-- A new API address needs the same one in `BudgetLedger.Local` and a line in `SameAnswersTestBase`; a test fails without them.
+- A new address about a budget goes in one place, `BudgetLedger.Application/Addresses`, which the server and `BudgetLedger.Local` both answer from. It needs a line in `SameAnswersTestBase`; a test fails without it.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
 - Domain never reads the clock or the machine's time zone, makes random values or IDs, touches files or uses floating point (`double`, `float`, `Half`), because replaying the same events must always give the same result. Pass the time and new IDs in from Application. `DeterministicDomainTests` enforces this on the compiled code. `DateTimeOffset.AddDays` takes a `double`, so use `DateOnly` or a `TimeSpan` built from whole numbers; give `new DateTimeOffset` an explicit offset, or it assumes the machine's.
 - `scripts/check_project_files.py` fails if the analyzer packages are removed from `Directory.Packages.props`, and `scripts/check_gate_wiring.sh` if the web gate scripts are removed from `web/package.json`.
