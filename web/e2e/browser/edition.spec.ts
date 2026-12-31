@@ -516,3 +516,19 @@ test('Given the app is open, When an entry as long as a bank writes them is save
     page.viewportSize()?.width,
   );
 });
+
+test('Given a narrow phone with text twice as large, When the page on how the app works opens, Then its model fits in its card', async ({
+  page,
+}) => {
+  // Given
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/#/how');
+  await page.evaluate(`document.documentElement.style.fontSize = '200%'`);
+
+  // When
+  const card = page.locator('.card').filter({ hasText: 'Look back' });
+
+  // Then
+  // The phone's 320 pixels without the page's margins and the card's border.
+  await expect(card).toHaveJSProperty('scrollWidth', 254);
+});

@@ -172,6 +172,7 @@ ul + details {
 
 .card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -727,9 +728,10 @@ h3 {
   margin: 0;
 }
 
+/* Side by side, or under each other where large text needs the room. */
 .pots {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
   gap: 0.75rem;
   padding: 0;
   list-style: none;
@@ -737,11 +739,26 @@ h3 {
 
 .pots li {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
 
 .pots svg {
   width: 100%;
+  max-width: 130px;
+}
+
+/* Two beside each other, or one where large text needs the room. */
+.pots + .kinds {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(7.5rem, 40%)), 1fr)
+  );
+}
+
+/* In pixels, so that large text gets the room. */
+.pots + .kinds button {
+  padding-inline: 16px;
 }
 
 .pots strong {
@@ -766,6 +783,7 @@ h3 {
 .happened,
 .steps {
   padding-left: 2.25rem;
+  overflow-wrap: anywhere;
 }
 
 input[type='range'] {
@@ -781,7 +799,8 @@ input[type='range'] {
 .layers text {
   fill: var(--ink);
   stroke: none;
-  font-size: 0.875rem;
+  /* A size in the drawing, where larger text would run over its boxes. */
+  font-size: 14px;
   text-anchor: middle;
 }
 
