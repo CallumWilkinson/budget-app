@@ -1,6 +1,7 @@
 import type { Budget } from './api';
 import { Back } from './Back';
 import { thisMonth } from './dates';
+import { isWindowsApp } from './edition';
 import { Load } from './Load';
 import { PrivacyPicture } from './PrivacyPicture';
 
@@ -51,15 +52,25 @@ function Proof() {
             Anybody can <a href={code}>read the code</a>, or see{' '}
             <a href="#/how">how the app works</a>.
           </li>
+          {isWindowsApp() ? (
+            <li>
+              Windows shows these pages with a part of Microsoft Edge, which{' '}
+              <a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy">
+                sends Microsoft some technical data
+              </a>
+              , such as whether it works well.
+            </li>
+          ) : (
+            <li>
+              GitHub hosts this page, and{' '}
+              <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">
+                logs the internet address of everyone who opens it
+              </a>
+              . It never gets your transactions.
+            </li>
+          )}
           <li>
-            GitHub hosts this page, and{' '}
-            <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages">
-              logs the internet address of everyone who opens it
-            </a>
-            . It never gets your transactions.
-          </li>
-          <li>
-            Your budget is only in this browser, so nobody can get it back for
+            Your budget is only on this device, so nobody can get it back for
             you. <a href="#/backup">Keep a copy</a>.
           </li>
         </ul>

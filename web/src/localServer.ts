@@ -1,10 +1,5 @@
-import {
-  add,
-  lastLine,
-  readAll,
-  replaceAll,
-  withSavedEvents,
-} from './browserStorage';
+import { withSavedEvents } from './browserStorage';
+import type { SavedEvents } from './savedEvents';
 
 /**
  * Stands in for the server in the browser edition. The same C# that the server runs answers here instead, and what
@@ -48,9 +43,9 @@ export async function answer(
 ): Promise<Response> {
   const engine = await start();
 
-  return withSavedEvents(async (database) => {
-    await catchUp(engine, database);
-    const given = await ask(engine, database, method, address, body);
+  return withSavedEvents(async (saved) => {
+    await catchUp(engine, saved);
+    const given = await ask(engine, saved, method, address, body);
 
     if (given.saved.length > 0) {
       keepForGood();
@@ -65,8 +60,8 @@ export async function answer(
 
 /** Everything that was ever saved, as the text of a backup file. */
 export function backUp(): Promise<string> {
-  return withSavedEvents(async (database) => {
-    const lines = await readAll(database);
+  return withSavedEvents(async (saved) => {
+    const lines = await saved.readAll();
 
     return [heading(lines), ...lines].join('\n');
   });
@@ -99,10 +94,10 @@ function heading(lines: string[]): string {
 async function replaceWith(lines: string[]): Promise<void> {
   const engine = await start();
 
-  await withSavedEvents(async (database) => {
+  await withSavedEvents(async (saved) => {
     known = undefined;
     open(engine, lines);
-    await replaceAll(database, lines);
+    await saved.replaceAll(lines);
   });
 }
 
@@ -138,24 +133,24 @@ function open(engine: Engine, lines: string[]): void {
 }
 
 /** Tells the engine what another tab saved since. The first time ever, it starts with example money. */
-async function catchUp(engine: Engine, database: IDBDatabase): Promise<void> {
-  const newest = await lastLine(database);
+async function catchUp(engine: Engine, saved: SavedEvents): Promise<void> {
+  const newest = await saved.lastLine();
 
   if (newest === known && newest !== null) {
     return;
   }
 
-  open(engine, await readAll(database));
+  open(engine, await saved.readAll());
   known = newest;
 
   if (newest === null) {
-    await ask(engine, database, 'POST', 'examples');
+    await ask(engine, saved, 'POST', 'examples');
   }
 }
 
 async function ask(
   engine: Engine,
-  database: IDBDatabase,
+  saved: SavedEvents,
   method: string,
   address: string,
   body?: BodyInit | null,
@@ -168,8 +163,8 @@ async function ask(
   if (given.saved.length > 0) {
     // If saving fails, the engine is ahead of what is saved, so it has to start again.
     known = undefined;
-    await add(database, given.saved);
-    known = await lastLine(database);
+    await saved.add(given.saved);
+    known = await saved.lastLine();
   }
 
   return given;

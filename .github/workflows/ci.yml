@@ -152,6 +152,35 @@ jobs:
           path: web/playwright-report/
           if-no-files-found: ignore
 
+  windows:
+    timeout-minutes: 20
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # The tests look inside the app's window through this port. The runner is an administrator, for whom WebView2
+      # ignores the environment variable that would do the same.
+      - run: reg add 'HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v BudgetLedger.Windows.exe /d '--remote-debugging-port=9222' /f
+        shell: pwsh
+      - run: scripts/check.sh windows
+        shell: bash
+      # What goes to the Microsoft Store: exactly the files that were tested.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: windows-app
+          path: artifacts/BudgetLedger.msix
+          if-no-files-found: error
+
   # GitHub's security scanner. It follows data through the code, for example from a request into a database query.
   codeql:
     timeout-minutes: 20
@@ -194,7 +223,7 @@ jobs:
   quality-gate:
     timeout-minutes: 5
     if: always()
-    needs: [already-tested, conventions-and-secrets, backend, mutation, frontend, web-mutation, e2e, codeql]
+    needs: [already-tested, conventions-and-secrets, backend, mutation, frontend, web-mutation, e2e, windows, codeql]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to pass

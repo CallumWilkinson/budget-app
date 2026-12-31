@@ -34,7 +34,7 @@ Use these to decide whether something belongs in the app and how it should behav
 
 - .NET LTS (currently .NET 10), ASP.NET Core
 - Marten event store on PostgreSQL
-- CQRS layers: Domain, Application, Infrastructure, Api, plus Local and Browser for the browser edition
+- CQRS layers: Domain, Application, Infrastructure, Api, plus Local and Browser for the browser edition. The Windows app is a window around the same pages (ADR 0012)
 - React + TypeScript + Vite + React Query
 - ASP.NET Core Identity
 - Docker Compose, GitHub Actions

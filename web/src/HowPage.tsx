@@ -20,7 +20,7 @@ export function HowPage() {
       <h2>What happens when you tap</h2>
       <p>
         The money rules are written in C#. The same code runs on a server, or
-        inside your browser as WebAssembly.
+        inside this page as WebAssembly.
       </p>
       <Layers />
       <ol className="card steps">
@@ -37,8 +37,8 @@ export function HowPage() {
           answers with a new event, or refuses with a reason.
         </li>
         <li>
-          <strong>The outside layer</strong> saves the event: in the browser’s
-          own storage, or in PostgreSQL on a server.
+          <strong>The outside layer</strong> saves the event: on your device, or
+          in PostgreSQL on a server.
         </li>
         <li>
           <strong>The page</strong> asks again for everything it shows.
@@ -106,7 +106,7 @@ function Layers() {
       className="layers"
       viewBox="0 0 340 250"
       role="img"
-      aria-label="The page talks to one of two outside layers: a server with PostgreSQL, or this browser with its own storage. Both use the same Application layer, which uses the same Domain layer with every money rule."
+      aria-label="The page talks to one of two outside layers: a server with PostgreSQL, or your device with its own storage. Both use the same Application layer, which uses the same Domain layer with every money rule."
     >
       <path d="M130 44L95 72M210 44L245 72M95 120L130 146M245 120L210 146M170 184V202" />
       <rect x="90" y="6" width="160" height="38" rx="8" />
@@ -124,7 +124,7 @@ function Layers() {
         PostgreSQL
       </text>
       <text x="255" y="94">
-        This browser
+        Your device
       </text>
       <text x="255" y="111">
         its own storage

@@ -1,3 +1,7 @@
+import { isWindowsApp } from './edition';
+import type { SavedEvents } from './savedEvents';
+import { windowsFile } from './windowsFile';
+
 /** Keeps the budget's saved events, one line of text each, in this browser's own database. */
 
 const events = 'events';
@@ -6,21 +10,29 @@ const name = 'budget-ledger';
 
 /** Lets one piece of work at a time use what is saved, also between two tabs. */
 export function withSavedEvents<T>(
-  work: (database: IDBDatabase) => Promise<T>,
+  work: (saved: SavedEvents) => Promise<T>,
 ): Promise<T> {
   return navigator.locks.request(name, async () => {
+    if (isWindowsApp()) {
+      return work(windowsFile());
+    }
+
     const database = await open();
 
     try {
-      return await work(database);
+      return await work({
+        lastLine: () => lastLine(database),
+        readAll: () => readAll(database),
+        add: (lines) => add(database, lines),
+        replaceAll: (lines) => replaceAll(database, lines),
+      });
     } finally {
       database.close();
     }
   });
 }
 
-/** The newest line, or null when nothing was ever saved. */
-export async function lastLine(database: IDBDatabase): Promise<string | null> {
+async function lastLine(database: IDBDatabase): Promise<string | null> {
   const cursor = await finished(
     database.transaction(events).objectStore(events).openCursor(null, 'prev'),
   );
@@ -28,22 +40,19 @@ export async function lastLine(database: IDBDatabase): Promise<string | null> {
   return (cursor?.value as string | undefined) ?? null;
 }
 
-export function readAll(database: IDBDatabase): Promise<string[]> {
+function readAll(database: IDBDatabase): Promise<string[]> {
   return finished(
     database.transaction(events).objectStore(events).getAll(),
   ) as Promise<string[]>;
 }
 
-export function add(database: IDBDatabase, lines: string[]): Promise<void> {
+function add(database: IDBDatabase, lines: string[]): Promise<void> {
   return change(database, (saved) => {
     lines.forEach((line) => saved.add(line));
   });
 }
 
-export function replaceAll(
-  database: IDBDatabase,
-  lines: string[],
-): Promise<void> {
+function replaceAll(database: IDBDatabase, lines: string[]): Promise<void> {
   return change(database, (saved) => {
     saved.clear();
     lines.forEach((line) => saved.add(line));
