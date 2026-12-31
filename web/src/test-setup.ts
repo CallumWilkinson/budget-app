@@ -27,7 +27,13 @@ vi.mock('./localServer', () => ({
   deleteAll: vi.fn(),
 }));
 
+// A slow machine can take more than half a second to draw the first screen, and that must not look like a caught mutant.
+// Mutation testing makes tests fail hundreds of times, so there failing has to be quick. Stryker says that it is running
+// with this variable.
+const isMutationTest = '__stryker__' in globalThis;
+
 configure({
+  asyncUtilTimeout: isMutationTest ? 1000 : 3000,
   getElementError: (message) => new Error(message ?? 'Not found.'),
 });
 
@@ -46,12 +52,6 @@ interface Sent {
 }
 
 beforeEach(() => {
-  // A slow machine can take more than half a second to draw the first screen. Mutation testing makes tests fail
-  // hundreds of times, so there failing has to be quick. Its first run has no mutant yet, and every test has to pass.
-  const hasMutant = (globalThis as { __stryker__?: { activeMutant?: string } })
-    .__stryker__?.activeMutant;
-  configure({ asyncUtilTimeout: hasMutant ? 500 : 3000 });
-
   // 11 AM on 24 December in Melbourne, when it is still 23 December in most of the world.
   vi.useFakeTimers({
     toFake: ['Date'],
