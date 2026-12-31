@@ -131,7 +131,7 @@ export function BuiltPage() {
           <li className="change">
             <strong>The checks got slow</strong>
             <span>
-              The slowest one nearly ran out of time. Now five machines share
+              The slowest one nearly ran out of time. Now eight machines share
               it.
             </span>
           </li>

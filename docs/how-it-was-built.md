@@ -68,7 +68,7 @@ The code is in layers that only depend inwards. [The decision records](adr) expl
 ## What didn't go smoothly
 
 - **The first commits were rewritten.** The first milestone landed as one big change. The same day, it was rebuilt as 61 small commits ([#10](https://github.com/callumwilkinson/budget-app/pull/10) to [#21](https://github.com/callumwilkinson/budget-app/pull/21)), so that the history explains each step. The files stayed identical.
-- **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time. Later, five machines shared the work.
+- **The checks got slow.** Mutation testing the web app came within a minute of its time limit. Part of the fix was better tests and simpler code, because every mistake that no test noticed cost the most time. Later, several machines shared the work.
 - **The automatic review comment is unreliable.** It sometimes finishes without saying anything, so a fresh agent's review stands in for it.
 - **GitHub couldn't lock the main branch at first.** That needs a paid plan while a repository is private, so a merge script and an alarm stood in for it. The lock and GitHub's CodeQL security scan came when the repository went public.
 - **Gates can't judge taste.** They can't tell whether a screen is pleasant or a feature is worth having. That is still a person's job. The code to host the app on a server had passed every gate when Callum chose to run it in each visitor's browser instead, so that no server holds their transactions ([ADR 11](adr/0011-a-browser-edition-without-a-server.md)).
