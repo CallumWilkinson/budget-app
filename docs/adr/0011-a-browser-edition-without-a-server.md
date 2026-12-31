@@ -10,7 +10,7 @@ Callum wants to show the app to anybody, and let them use it with their own bank
 
 ## Decision
 
-**The same C# runs inside the browser.** `BudgetLedger.Local` answers the same addresses as the API, using the same Application and Domain code. `BudgetLedger.Browser` compiles it to WebAssembly with .NET's own SDK. The React app asks it instead of a server, so there is one set of screens and one set of money rules. The Windows app will use `BudgetLedger.Local` too.
+**The same C# runs inside the browser.** `BudgetLedger.Local` answers the same addresses as the API, using the same Application and Domain code. `BudgetLedger.Browser` compiles it to WebAssembly with .NET's own SDK. The React app asks it instead of a server, so there is one set of screens and one set of money rules. The Windows app shows these same pages (ADR 0012).
 
 **The budget stays in the browser's own database.** It is saved as events, one line of text each, exactly as they happened. A backup is those lines in a file, after a first line that says how many there are. On a first visit the app starts with example money, so the same page is also the demo.
 

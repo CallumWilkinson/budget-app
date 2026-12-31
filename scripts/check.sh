@@ -2,7 +2,8 @@
 # The single source of truth for quality gates. CI runs exactly these steps, plus CodeQL.
 # Quality gates are frozen after Milestone 0: never weaken them without Callum's approval.
 #
-# Usage: scripts/check.sh [all|conventions|secrets|workflows|backend|mutation|frontend|web-mutation|e2e]...
+# Usage: scripts/check.sh [all|conventions|secrets|workflows|backend|mutation|frontend|web-mutation|e2e|windows]...
+# "all" leaves out windows, which only runs on Windows (in Git Bash). CI runs it there.
 # Needs: .NET SDK (see global.json), Node 22, Python 3, Docker (integration and e2e tests).
 set -euo pipefail
 
@@ -125,12 +126,27 @@ e2e() {
   fi
 }
 
+windows() {
+  step "Install web dependencies"
+  (cd web && npm ci)
+
+  step "Build the Windows app"
+  scripts/build_browser.sh
+  scripts/build_windows.sh
+
+  step "End-to-end: Playwright uses the real Windows app"
+  (cd web && npx playwright test --project windows)
+
+  step "Package it for the Microsoft Store"
+  scripts/pack_windows.sh
+}
+
 suites=("$@")
 [[ ${#suites[@]} -eq 0 || ${suites[0]} == all ]] && suites=(conventions secrets workflows backend mutation frontend web-mutation e2e)
 
 for suite in "${suites[@]}"; do
   case "$suite" in
-    conventions | secrets | workflows | backend | mutation | frontend | web-mutation | e2e) "${suite//-/_}" ;;
+    conventions | secrets | workflows | backend | mutation | frontend | web-mutation | e2e | windows) "${suite//-/_}" ;;
     *) echo "Unknown suite: $suite" >&2; exit 2 ;;
   esac
 done

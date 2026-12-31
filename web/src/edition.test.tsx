@@ -176,7 +176,7 @@ describe('the edition without a server', () => {
 
     // Then
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This browser couldn’t open or save your budget. Reload the page and try again.',
+      'Your budget couldn’t be opened or saved. Reload the page and try again.',
     );
   });
 });
@@ -264,5 +264,42 @@ describe('backups', () => {
 
     // Then
     expect(deleteAll).toHaveBeenCalledOnce();
+  });
+
+  for (const { place, address, warning } of [
+    {
+      place: 'a browser',
+      address: 'https://callumwilkinson.github.io/budget-app/',
+      warning: /Clearing the browser’s data deletes it/,
+    },
+    {
+      place: 'the Windows app',
+      address: 'https://budget-ledger.example/',
+      warning: /removing the app deletes it/,
+    },
+  ]) {
+    it(`Given ${place}, When the backup page opens, Then it says what would delete the budget`, async () => {
+      // Given
+      vi.stubGlobal('location', new URL(address));
+
+      // When
+      openBrowserEdition('backup');
+
+      // Then
+      expect(await screen.findByText(warning)).toBeVisible();
+    });
+  }
+
+  it('Given the Windows app, When the backup page opens, Then it offers to delete the budget from the computer', async () => {
+    // Given
+    vi.stubGlobal('location', new URL('https://budget-ledger.example/'));
+
+    // When
+    openBrowserEdition('backup');
+
+    // Then
+    expect(
+      await screen.findByText('Delete this budget from this computer'),
+    ).toBeVisible();
   });
 });

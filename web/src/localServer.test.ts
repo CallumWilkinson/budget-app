@@ -70,6 +70,36 @@ async function openTab(starts = 0) {
   };
 }
 
+/** Stands in for the C# that keeps the budget in one file, in the Windows app. */
+class PretendFile {
+  text = '';
+
+  Read = () => Promise.resolve(this.text);
+
+  LastLine = () => Promise.resolve(this.text.split('\n').at(-2) ?? '');
+
+  Add = (lines: string) => {
+    this.text += lines;
+
+    return Promise.resolve();
+  };
+
+  Replace = (lines: string) => {
+    this.text = lines;
+
+    return Promise.resolve();
+  };
+}
+
+/** Makes the browser edition run as if it is inside the Windows app. */
+function useWindowsApp(): PretendFile {
+  const budgetFile = new PretendFile();
+  vi.stubGlobal('location', new URL('https://budget-ledger.example/'));
+  vi.stubGlobal('chrome', { webview: { hostObjects: { budgetFile } } });
+
+  return budgetFile;
+}
+
 const persist = vi.fn(() => Promise.resolve(true));
 
 beforeEach(() => {
@@ -303,5 +333,46 @@ describe('backups', () => {
 
     // Then
     expect(await look()).toBe('GET entries: example');
+  });
+});
+
+describe('the server in the Windows app', () => {
+  it('Given no budget yet, When something is saved, Then the file has it after the example money, one line each', async () => {
+    // Given
+    const file = useWindowsApp();
+    const { save } = await openTab();
+
+    // When
+    await save('lamp');
+
+    // Then
+    expect(file.text).toBe('example\nlamp\n');
+  });
+
+  it('Given something saved, When the app opens again, Then it is still there, in order', async () => {
+    // Given
+    useWindowsApp();
+    const { save } = await openTab();
+    await save('lamp');
+    await save('chair');
+
+    // When
+    const { look } = await openTab();
+
+    // Then
+    expect(await look()).toBe('GET entries: example, lamp, chair');
+  });
+
+  it('Given a budget, When a copy is restored, Then the file has only what the copy has', async () => {
+    // Given
+    const file = useWindowsApp();
+    const { restore, save } = await openTab();
+    await save('lamp');
+
+    // When
+    await restore('Budget Ledger backup, 2 lines\nbed\nchair');
+
+    // Then
+    expect(file.text).toBe('bed\nchair\n');
   });
 });

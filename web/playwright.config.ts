@@ -21,12 +21,28 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'phone', testDir: './e2e', testIgnore: 'browser/**', use: phone },
+    {
+      name: 'phone',
+      testDir: './e2e',
+      testIgnore: ['browser/**', 'windows/**'],
+      use: phone,
+    },
     {
       name: 'browser',
       testDir: './e2e/browser',
       use: { ...phone, baseURL: browserEdition },
     },
+    // Needs Windows, and what scripts/build_windows.sh makes. One window at a time can be open.
+    ...(process.platform === 'win32'
+      ? [
+          {
+            name: 'windows',
+            testDir: './e2e/windows',
+            workers: 1,
+            use: { ...phone, baseURL: browserEdition, channel: 'msedge' },
+          },
+        ]
+      : []),
   ],
   webServer: {
     command:

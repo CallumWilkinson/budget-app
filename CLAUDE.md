@@ -17,7 +17,7 @@ Wherever his background comes up (files, commits, pull requests, public pages), 
 
 ## Before you open a PR
 
-1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs, apart from the `frozen-gates` and `commit-messages` checks, which need the PR itself, and the CodeQL security scan.
+1. Run `scripts/check.sh` (all suites) and make it pass. It is exactly what CI runs, apart from the `frozen-gates` and `commit-messages` checks, which need the PR itself, the `windows` suite, which needs Windows, and the CodeQL security scan.
 2. For a bug fix, write the test first and put its failure without the fix in the PR description.
 3. When a change alters what the app does or shows, use the `verify` skill (`.claude/skills/verify/`): start the app, use the change at phone size and try to break it. Put what you tried and saw in the PR description under "Tried in the app".
 4. Ask a fresh subagent to review the diff for correctness, security and simplicity. Give it the requirement, not your explanation, and have it write down the results it expects before it reads the diff. Ask it too whether the change makes anything written in this file, a skill, the README or `docs/` untrue. Fix what it finds.
@@ -46,7 +46,7 @@ The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_g
 
 - Event-sourced with Marten on PostgreSQL; CQRS.
 - Layers depend inwards only: `Api -> Infrastructure -> Application -> Domain`, and for the edition without a server `Browser -> Local -> Application -> Domain`. Architecture tests enforce this.
-- A person's transactions never leave their computer in the browser edition (ADR 0011). `Local`, Application and Domain never use the network, and `web/e2e/browser` proves that nothing is sent.
+- A person's transactions never leave their computer in the browser edition (ADR 0011). `Local`, Application and Domain never use the network, and `web/e2e/browser` proves that nothing is sent. `BudgetLedger.Windows` is only a window around the same pages (ADR 0012).
 - A new API address needs the same one in `BudgetLedger.Local` and a line in `SameAnswersTestBase`; a test fails without them.
 - Domain has no framework dependencies. Money is `Money` (whole cents, AUD); never use floating point for money.
 - Domain never reads the clock or the machine's time zone, makes random values or IDs, touches files or uses floating point (`double`, `float`, `Half`), because replaying the same events must always give the same result. Pass the time and new IDs in from Application. `DeterministicDomainTests` enforces this on the compiled code. `DateTimeOffset.AddDays` takes a `double`, so use `DateOnly` or a `TimeSpan` built from whole numbers; give `new DateTimeOffset` an explicit offset, or it assumes the machine's.
@@ -66,7 +66,7 @@ The quality gates were frozen at the end of Milestone 0. `scripts/check_frozen_g
 ## TypeScript tests
 
 - Vitest unit tests and Playwright e2e titles read `Given ..., When ..., Then ...`, with `// Given`, `// When`, `// Then` comments and one `expect()` each.
-- e2e tests run at a phone viewport: `web/e2e` against the Docker Compose stack, `web/e2e/browser` against the browser edition.
+- e2e tests run at a phone viewport: `web/e2e` against the Docker Compose stack, `web/e2e/browser` against the browser edition. `web/e2e/windows` uses the real Windows app.
 
 ## Secrets
 
@@ -76,8 +76,8 @@ Never commit secrets, tokens, connection strings for real environments, or `.env
 
 | What | Command |
 | --- | --- |
-| Everything CI runs, except CodeQL | `scripts/check.sh` |
-| One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `workflows`, `mutation`, `frontend`, `web-mutation`, `e2e`) |
+| Everything CI runs, except CodeQL and `windows` | `scripts/check.sh` |
+| One suite | `scripts/check.sh backend` (or `conventions`, `secrets`, `workflows`, `mutation`, `frontend`, `web-mutation`, `e2e`, and on Windows `windows`) |
 | Run the browser edition | `scripts/build_browser.sh && cd web && npx vite preview --outDir ../artifacts/browser` |
 | Run the full stack | `docker compose up --build` then open http://localhost:8080 |
 | API only (needs Postgres) | `docker compose up db -d && dotnet run --project src/BudgetLedger.Api` |

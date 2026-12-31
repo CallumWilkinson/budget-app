@@ -4,11 +4,13 @@ import { ActionForm } from './ActionForm';
 import { backUp, deleteAll, Problem, restore } from './api';
 import { today } from './dates';
 import { download } from './download';
+import { isWindowsApp } from './edition';
 import { Field } from './Field';
 
 /** Only for the browser edition, where nobody else has a copy. */
 export function BackupPage() {
   const [copy, setCopy] = useState<File>();
+  const here = isWindowsApp() ? 'computer' : 'browser';
 
   return (
     <main>
@@ -16,8 +18,9 @@ export function BackupPage() {
       <Back />
       <h1>Backup</h1>
       <p>
-        Your budget is only in this browser. Clearing the browser’s data deletes
-        it, and some browsers delete it when you haven’t opened it for a while.
+        {isWindowsApp()
+          ? 'Your budget is only on this computer, and removing the app deletes it.'
+          : 'Your budget is only in this browser. Clearing the browser’s data deletes it, and some browsers delete it when you haven’t opened it for a while.'}{' '}
         Nobody else has a copy, so keep one yourself.
       </p>
       <ActionForm
@@ -28,7 +31,7 @@ export function BackupPage() {
         }}
       />
       <h2>Use a copy</h2>
-      <p>This replaces everything in this browser.</p>
+      <p>This replaces your whole budget here.</p>
       <ActionForm
         button="Replace with this copy"
         done="Done. This is the budget from your copy."
@@ -53,7 +56,7 @@ export function BackupPage() {
       </ActionForm>
       <h2>Delete everything</h2>
       <details>
-        <summary>Delete this budget from this browser</summary>
+        <summary>Delete this budget from this {here}</summary>
         <p>This can’t be undone. You get the example money back.</p>
         <ActionForm
           button="Delete everything"
