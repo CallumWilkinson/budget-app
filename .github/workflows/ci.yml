@@ -209,9 +209,10 @@ jobs:
           ' <<<"$GATES" || { echo "A quality gate did not pass."; exit 1; }
 
   # Puts the browser edition online: exactly the files that the e2e job tested, and only when every gate passed.
+  # !cancelled() is there because GitHub would otherwise skip this too whenever the mutation tests were skipped.
   publish:
     timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.quality-gate.result == 'success' }}
     needs: quality-gate
     runs-on: ubuntu-latest
     permissions:

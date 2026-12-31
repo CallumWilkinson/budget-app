@@ -6,6 +6,8 @@ import { globSync, statSync } from 'node:fs';
 const [part, parts] = (process.env.WEB_MUTATION_PART ?? '0/1')
   .split('/')
   .map(Number);
+if (!(Number.isInteger(part) && part >= 0 && part < parts))
+  throw new Error('WEB_MUTATION_PART must look like "0/8".');
 // Nearly every test runs this file, so its mutants take as long as a whole part and get the first one to themselves.
 const slowest = 'src/route.ts';
 // The rest are dealt out from the largest file to the smallest, so that the parts take about as long as each other.
