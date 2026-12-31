@@ -520,10 +520,10 @@ test('Given the app is open, When an entry as long as a bank writes them is save
 async function openHowWithLargeText(page: Page): Promise<void> {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/#/how');
-  await page.evaluate(`document.documentElement.style.fontSize = '200%'`);
+  await page.evaluate(`document.documentElement.style.fontSize = '250%'`);
 }
 
-test('Given a narrow phone with text twice as large, When the page on how the app works opens, Then its model fits in its card', async ({
+test('Given a narrow phone with text at 250%, When the page on how the app works opens, Then its model fits in its card', async ({
   page,
 }) => {
   // Given
@@ -534,10 +534,10 @@ test('Given a narrow phone with text twice as large, When the page on how the ap
 
   // Then
   // The phone's 320 pixels without the page's margins and the card's border.
-  await expect(card).toHaveJSProperty('scrollWidth', 254);
+  await expect(card).toHaveJSProperty('scrollWidth', 238);
 });
 
-test('Given a narrow phone with text twice as large, When the page on how the app works opens, Then the words in its drawing fit in their box', async ({
+test('Given a narrow phone with text at 250%, When the page on how the app works opens, Then the words in its drawing fit in their box', async ({
   page,
 }) => {
   // Given
