@@ -17,7 +17,9 @@ public sealed class BudgetFile(string path)
     /// <returns>The newest line, or nothing when there is no budget yet.</returns>
     public string LastLine() => File.Exists(path) ? File.ReadLines(path).LastOrDefault("") : "";
 
-    public void Add(string lines) => Replace(Read() + lines);
+    /// <summary>Saves new events. Only they are written, so that saving stays fast.</summary>
+    /// <param name="lines">The new events.</param>
+    public void Add(string lines) => Replace(lines);
 
     /// <summary>Writes a new file next to the old one and then swaps them, so that a power cut leaves one of the two whole.</summary>
     /// <param name="lines">What the file should hold.</param>
