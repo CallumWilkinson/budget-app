@@ -90,16 +90,21 @@ namespace BudgetLedger.Local;
 internal sealed partial class LocalJson : JsonSerializerContext
 {
     private static readonly JsonSerializerOptions Web = CreateOptions();
+    private static readonly JsonSerializerOptions Saved = CreateSavedOptions();
 
-    /// <summary>Reads something that was sent or saved.</summary>
+    /// <summary>Reads something that was sent, or a saved line.</summary>
     /// <typeparam name="T">What it should be.</typeparam>
     /// <param name="json">The text to read.</param>
     /// <exception cref="JsonException">It isn't that.</exception>
     public static T Read<T>(string json) =>
         JsonSerializer.Deserialize(json, (JsonTypeInfo<T>)Web.GetTypeInfo(typeof(T))) ?? throw new JsonException("There is nothing there.");
 
-    public static object Read(JsonElement json, Type type) =>
-        json.Deserialize(Web.GetTypeInfo(type)) ?? throw new JsonException("There is nothing there.");
+    /// <summary>Reads what happened from a saved line.</summary>
+    /// <param name="json">What was saved.</param>
+    /// <param name="type">The event it should be.</param>
+    /// <exception cref="JsonException">It isn't that, or it has something that this version doesn't know.</exception>
+    public static object ReadSaved(JsonElement json, Type type) =>
+        json.Deserialize(Saved.GetTypeInfo(type)) ?? throw new JsonException("There is nothing there.");
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, (JsonTypeInfo<T>)Web.GetTypeInfo(typeof(T)));
 
@@ -114,6 +119,16 @@ internal sealed partial class LocalJson : JsonSerializerContext
             TypeInfoResolver = new LocalJson(),
         };
         WebJson.Configure(options);
+
+        return options;
+    }
+
+    /// <summary>Leaving out what a newer version saved could change what the money means, so these refuse it.</summary>
+    private static JsonSerializerOptions CreateSavedOptions()
+    {
+        var options = new JsonSerializerOptions(Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+        // Before the usual one, which also takes a number that means nothing.
+        options.Converters.Insert(0, new JsonStringEnumConverter(allowIntegerValues: false));
 
         return options;
     }

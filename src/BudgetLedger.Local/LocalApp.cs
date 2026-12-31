@@ -42,7 +42,7 @@ public sealed class LocalApp
     /// Starts from what was saved before, instead of an empty budget.
     /// </summary>
     /// <param name="saved">The saved events, oldest first, one a line.</param>
-    /// <exception cref="RefusedException">The lines weren't written by this app, or are damaged. Nothing changes.</exception>
+    /// <exception cref="RefusedException">The lines are from a newer version, weren't written by this app, or are damaged. Nothing changes.</exception>
     public void Open(IEnumerable<string> saved)
     {
         try
@@ -53,7 +53,7 @@ public sealed class LocalApp
         }
         catch (Exception broken) when (broken is JsonException or KeyNotFoundException or ArgumentException)
         {
-            throw new RefusedException("That isn't a budget that this app can read.");
+            throw new RefusedException("This budget has something this version doesn't know. Update Budget Ledger and try again. If that doesn't help, the file may be damaged.");
         }
     }
 
