@@ -21,11 +21,19 @@ internal static class Program
         }
 
         var folder = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")!, "Budget Ledger");
-        Directory.CreateDirectory(folder);
         var app = new Application();
-        // Otherwise the window would just disappear.
         app.DispatcherUnhandledException += (_, problem) =>
+        {
+            // Otherwise the window would just disappear, and Windows could send Microsoft part of the app's memory.
             MessageBox.Show($"Something went wrong, so Budget Ledger has to close. What you saved is still on this computer.\n\n{problem.Exception.Message}", "Budget Ledger");
-        app.Run(new AppWindow(folder));
+            problem.Handled = true;
+            app.Shutdown();
+        };
+        app.Startup += (_, _) =>
+        {
+            Directory.CreateDirectory(folder);
+            new AppWindow(folder).Show();
+        };
+        app.Run();
     }
 }

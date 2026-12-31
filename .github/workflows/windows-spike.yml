@@ -24,7 +24,7 @@ jobs:
       # ignores the environment variable that would do the same.
       - run: reg add 'HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v BudgetLedger.Windows.exe /d '--remote-debugging-port=9222' /f
         shell: pwsh
-      - run: scripts/check.sh windows
+      - run: cd web && npm ci && cd .. && scripts/build_browser.sh && scripts/build_windows.sh
         shell: bash
       - if: always()
         shell: bash
