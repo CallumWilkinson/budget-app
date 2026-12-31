@@ -39,6 +39,7 @@ async function findPage(chromium: BrowserType): Promise<Page> {
       return page;
     }
 
+    await browser?.close();
     await setTimeout(500);
   }
 
@@ -52,6 +53,7 @@ const test = base.extend<{ app: WindowsApp }>({
   app: async ({ playwright }, provide) => {
     const folder = await mkdtemp(join(tmpdir(), 'budget-'));
     let running: ChildProcess | undefined;
+    let page: Page | undefined;
 
     const start = () => {
       running = spawn(program, {
@@ -65,6 +67,8 @@ const test = base.extend<{ app: WindowsApp }>({
 
     const close = async () => {
       if (running) {
+        // Playwright lets go of the window first, or it fails when the window disappears.
+        await page?.context().browser()?.close();
         const closed = once(running, 'exit');
         // Asks it to close, as the cross in the corner of its window does.
         execFileSync('taskkill', ['/pid', String(running.pid)]);
@@ -76,7 +80,7 @@ const test = base.extend<{ app: WindowsApp }>({
     await provide({
       open: async () => {
         start();
-        const page = await findPage(playwright.chromium);
+        page = await findPage(playwright.chromium);
         await page
           .getByRole('link', { name: /^(Go to the app|Spending)$/ })
           .click();

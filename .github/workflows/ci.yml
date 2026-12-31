@@ -223,18 +223,7 @@ jobs:
   quality-gate:
     timeout-minutes: 5
     if: always()
-    needs:
-      [
-        already-tested,
-        conventions-and-secrets,
-        backend,
-        mutation,
-        frontend,
-        web-mutation,
-        e2e,
-        windows,
-        codeql,
-      ]
+    needs: [already-tested, conventions-and-secrets, backend, mutation, frontend, web-mutation, e2e, windows, codeql]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate to pass

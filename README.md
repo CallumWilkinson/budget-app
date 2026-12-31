@@ -106,6 +106,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | Extra C# analyzers | Meziantou.Analyzer, Roslynator |
 | AI review comment on the first ready version of each PR; it skips some, such as Dependabot PRs (advisory) | Claude Code GitHub Action with the built-in `/code-review` |
 | End-to-end test at a phone viewport on the full Docker stack | Playwright |
+| End-to-end test of the real Windows app, on Windows (in CI only) | Playwright |
 | No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` (run from main's copy as the separate `frozen-gates` check) |
 | PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), in the separate `commit-messages` check | `scripts/check_commit_messages.sh` |
 | Every commit on main is exactly what a PR's checks passed (reported after the merge) | `scripts/check_merge.sh` in the `merge-alarm` workflow |
@@ -137,7 +138,7 @@ docker compose up --build
 
 Then open http://localhost:8080, create an account with any email, and choose "Try it with example money" to look around. The API is at http://localhost:5080 and http://localhost:5080/health reports database connectivity.
 
-To run every quality gate locally (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
+To run every quality gate locally, except the Windows app's (needs the .NET 10 SDK, Node 22, Python 3 and Docker):
 
 ```bash
 scripts/check.sh
