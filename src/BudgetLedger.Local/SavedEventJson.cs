@@ -47,9 +47,9 @@ internal static class SavedEventJson
 
     public static SavedEvent Read(string text)
     {
-        var line = LocalJson.Read<SavedLine>(text);
+        var line = (SavedLine)LocalJson.ReadSaved(text, typeof(SavedLine));
         var type = Types.GetValueOrDefault(line.Type) ?? throw new JsonException($"There is no event called {line.Type}.");
 
-        return new SavedEvent(line.SavedAt, (LedgerEvent)LocalJson.Read(line.Event, type), By: null);
+        return new SavedEvent(line.SavedAt, (LedgerEvent)LocalJson.ReadSaved(line.Event.GetRawText(), type), By: null);
     }
 }
