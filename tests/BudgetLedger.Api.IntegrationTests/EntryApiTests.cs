@@ -96,6 +96,56 @@ public sealed class EntryApiTests(PostgresApiFactory factory) : HouseholdTestBas
         found.Should().Equal(new EntryRow("Income", new DateOnly(2026, 1, 15), 50_00, "Tea & cake", "Everyday", null, null));
     }
 
+    [Theory]
+    [InlineData("entries/find?page=2&text=tea")]
+    [InlineData("entries/find?Text=tea")]
+    public async Task Given_AnUnusualSearch_When_ItIsAsked_Then_TheEntryIsStillFound(string path)
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 50_00, date = "2026-01-15", description = "Tea" });
+        await AddAsync(browser, "entries/income", new { accountId = everyday, amount = 1_00, date = "2026-01-16", description = "Pay 2" });
+
+        // When
+        var found = await GetAsync<EntryRow[]>(browser, path);
+
+        // Then
+        found.Should().Equal(new EntryRow("Income", new DateOnly(2026, 1, 15), 50_00, "Tea", "Everyday", null, null));
+    }
+
+    [Fact]
+    public async Task Given_ARefundWithTheWrongAmount_When_ItIsFixed_Then_OnlyTheNewOneIsThere()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var food = await CreateEnvelopeAsync(browser, "Food");
+        var mistake = await AddAsync(browser, "entries/refund", new { accountId = everyday, envelopeId = food, amount = 3_00, date = "2026-01-15", description = "Milk" });
+
+        // When
+        await AddAsync(browser, "entries/refund", new { accountId = everyday, envelopeId = food, amount = 4_00, date = "2026-01-15", description = "Milk", replaces = mistake });
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, "entries/2026-01")).Should().Equal(new EntryRow("Refund", new DateOnly(2026, 1, 15), 4_00, "Milk", "Everyday", null, "Food"));
+    }
+
+    [Fact]
+    public async Task Given_ATransferWithTheWrongAmount_When_ItIsFixed_Then_OnlyTheNewOneIsThere()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var everyday = await OpenAccountAsync(browser, "Everyday", 100_00);
+        var savings = await OpenAccountAsync(browser, "Savings", 0);
+        var mistake = await AddAsync(browser, "entries/transfer", new { fromAccountId = everyday, toAccountId = savings, amount = 10_00, date = "2026-01-15", description = "Save" });
+
+        // When
+        await AddAsync(browser, "entries/transfer", new { fromAccountId = everyday, toAccountId = savings, amount = 20_00, date = "2026-01-15", description = "Save", replaces = mistake });
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, "entries/2026-01")).Should().Equal(new EntryRow("Transfer", new DateOnly(2026, 1, 15), 20_00, "Save", "Everyday", "Savings", null));
+    }
+
     [Fact]
     public async Task Given_AnEntry_When_Undone_Then_ItLeavesTheList()
     {

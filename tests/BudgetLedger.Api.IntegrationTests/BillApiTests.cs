@@ -23,6 +23,21 @@ public sealed class BillApiTests(PostgresApiFactory factory) : HouseholdTestBase
     }
 
     [Fact]
+    public async Task Given_ABillDueToday_When_ItWasPaidYesterday_Then_TheActivityShowsYesterday()
+    {
+        // Given
+        using var browser = await SignUpAsync();
+        var id = await AddInternetAsync(browser, "Weekly");
+        var yesterday = Due.AddDays(-1);
+
+        // When
+        await DoAsync(browser, $"bills/{id}/pay", new { due = Due, amount = 80_00, paidOn = yesterday });
+
+        // Then
+        (await GetAsync<EntryRow[]>(browser, $"entries/{yesterday:yyyy-MM}")).Should().Equal(new EntryRow("Spending", yesterday, 80_00, "Internet", "Everyday", null, "Home"));
+    }
+
+    [Fact]
     public async Task Given_ABill_When_ItIsSkippedAndReadAgain_Then_ItsNextDateIsSaved()
     {
         // Given
