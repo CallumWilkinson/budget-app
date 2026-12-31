@@ -1,9 +1,8 @@
 import { expect, test as base, type Page } from '@playwright/test';
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import {
   bankFile,
   chooseBankFile,
@@ -25,25 +24,30 @@ interface WindowsApp {
 const test = base.extend<{ app: WindowsApp }>({
   app: async ({ playwright }, provide) => {
     const folder = await mkdtemp(join(tmpdir(), 'budget-'));
-    let running: ChildProcess | undefined;
+    let isOpen = false;
 
     const start = () => {
-      running = spawn(program, {
+      // Without an administrator's rights, because WebView2 lets nobody look inside a program that has them.
+      execFileSync('runas', ['/trustlevel:0x20000', resolve(program)], {
         env: {
           ...process.env,
           LOCALAPPDATA: folder,
           WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
         },
       });
+      isOpen = true;
     };
 
     const close = async () => {
-      if (running) {
-        const closed = once(running, 'exit');
+      if (isOpen) {
         // Asks it to close, as the cross in the corner of its window does.
-        execFileSync('taskkill', ['/pid', String(running.pid)]);
-        await closed;
-        running = undefined;
+        execFileSync('taskkill', ['/im', basename(program)]);
+        await expect(() => {
+          expect(execFileSync('tasklist').toString()).not.toContain(
+            basename(program),
+          );
+        }).toPass({ timeout: 10_000 });
+        isOpen = false;
       }
     };
 

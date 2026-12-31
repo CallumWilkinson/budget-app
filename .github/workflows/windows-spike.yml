@@ -31,11 +31,10 @@ jobs:
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\app"
           mkdir $env:LOCALAPPDATA | Out-Null
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          $p = Start-Process artifacts/windows/BudgetLedger.Windows.exe -PassThru
+          runas /trustlevel:0x20000 (Resolve-Path artifacts/windows/BudgetLedger.Windows.exe).Path
           Start-Sleep 12
-          $p.HasExited; $p.MainWindowTitle
-          Get-CimInstance Win32_Process -Filter "name like '%webview%'" | % { $_.CommandLine.Substring(0, [Math]::Min(900, $_.CommandLine.Length)) }
-          Get-ChildItem $env:LOCALAPPDATA -Recurse -Depth 3 | % FullName
+          $p = Get-Process BudgetLedger.Windows
+          Get-ChildItem $env:LOCALAPPDATA -Recurse -Depth 1 | % FullName
           try { (Invoke-WebRequest http://127.0.0.1:9222/json).Content } catch { "$_" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -45,7 +44,7 @@ jobs:
           Get-EventLog -LogName Application -EntryType Error -Newest 3 | % Message
           Stop-Process $p.Id
       - run: base64 -w0 screen.png | fold -w 4000
-      - run: cd web && timeout 200 npx playwright test --project windows --trace off -x
+      - run: cd web && timeout 200 npx playwright test --project windows --trace off
       - if: always()
         run: |
           [[ -f web/playwright-report/app.png ]] && base64 -w0 web/playwright-report/app.png | fold -w 4000
