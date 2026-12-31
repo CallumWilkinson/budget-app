@@ -27,6 +27,8 @@ export default defineConfig({
       testDir: './e2e/browser',
       use: { ...phone, baseURL: browserEdition },
     },
+    // Needs Windows, and what scripts/build_windows.sh makes.
+    { name: 'windows', testDir: './e2e/windows', workers: 1 },
   ],
   webServer: {
     command:

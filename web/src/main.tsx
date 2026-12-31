@@ -5,6 +5,7 @@ import { App } from './App';
 import { isBrowserEdition } from './edition';
 import './index.css';
 import { createQueries } from './queries';
+import { isWindowsApp } from './windowsFile';
 
 const root = document.getElementById('root');
 
@@ -20,7 +21,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-if (isBrowserEdition()) {
+if (isBrowserEdition() && !isWindowsApp()) {
   // Keeps a copy of the app itself, so that it opens without the internet.
   void navigator.serviceWorker.register('offline.js', {
     // The browser could otherwise remember an old list of files for a while.

@@ -1,0 +1,34 @@
+name: windows-spike
+on:
+  push:
+    branches: [claude/project-thread-yzfjil]
+permissions:
+  contents: read
+jobs:
+  windows:
+    timeout-minutes: 20
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: cd web && npm ci
+      - run: scripts/build_browser.sh
+      - run: scripts/build_windows.sh && ls artifacts/windows | head -400 | wc -l && du -sh artifacts/windows
+      - run: cd web && npx playwright test --project windows
+      - run: ls "/c/Program Files (x86)/Windows Kits/10/bin/"*/x64/makeappx.exe
+        if: always()
+      - run: |
+          [[ -f web/playwright-report/app.png ]] && base64 -w0 web/playwright-report/app.png | fold -w 4000
+        if: always()
