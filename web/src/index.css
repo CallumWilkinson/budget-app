@@ -172,7 +172,6 @@ ul + details {
 
 .card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -782,7 +781,8 @@ h3 {
 
 .happened,
 .steps {
-  padding-left: 2.25rem;
+  /* The number needs no more than this, so that large text gets the room. */
+  padding-left: min(2.25rem, 40px);
   overflow-wrap: anywhere;
 }
 
