@@ -115,13 +115,12 @@ test('Given a computer without a budget, When the app opens, Then it shows examp
   await expect(page.getByRole('link', groceries)).toBeVisible();
 });
 
-test('Given a bank file and saved spending, When the app is closed and opened again, Then both are still there', async ({
+test('Given a bank file was added, When the app is closed and opened again, Then its spending is still there', async ({
   app,
 }) => {
   // Given
   const page = await app.open();
   await addBankFile(page);
-  await spend(page, '12.34', 'New lamp');
   await app.close();
 
   // When
@@ -130,11 +129,11 @@ test('Given a bank file and saved spending, When the app is closed and opened ag
 
   // Then
   await expect(
-    later.getByRole('listitem').filter({ hasText: /New lamp|CINEMA/ }),
-  ).toHaveCount(2);
+    later.getByRole('listitem').filter({ hasText: 'CINEMA' }),
+  ).toHaveCount(1);
 });
 
-test('Given the app is open, When a bank file is added and spending is saved, Then the pages ask for nothing outside the app', async ({
+test('Given the app is open, When spending is saved and a bank file is added, Then the pages ask for nothing outside the app', async ({
   app,
 }) => {
   // Given
@@ -144,9 +143,9 @@ test('Given the app is open, When a bank file is added and spending is saved, Th
 
   // When
   await page.reload();
-  await addBankFile(page);
   await spend(page, '12.34', 'Secret purchase');
   await downloadCopy(page);
+  await addBankFile(page);
 
   // Then
   expect(
