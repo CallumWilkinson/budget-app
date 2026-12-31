@@ -265,4 +265,41 @@ describe('backups', () => {
     // Then
     expect(deleteAll).toHaveBeenCalledOnce();
   });
+
+  for (const { place, app, warning } of [
+    {
+      place: 'a browser',
+      app: {},
+      warning: /Clearing the browser’s data deletes it/,
+    },
+    {
+      place: 'the Windows app',
+      app: { webview: {} },
+      warning: /removing the app deletes it/,
+    },
+  ]) {
+    it(`Given ${place}, When the backup page opens, Then it says what would delete the budget`, async () => {
+      // Given
+      vi.stubGlobal('chrome', app);
+
+      // When
+      openBrowserEdition('backup');
+
+      // Then
+      expect(await screen.findByText(warning)).toBeVisible();
+    });
+  }
+
+  it('Given the Windows app, When the backup page opens, Then it offers to delete the budget from the computer', async () => {
+    // Given
+    vi.stubGlobal('chrome', { webview: {} });
+
+    // When
+    openBrowserEdition('backup');
+
+    // Then
+    expect(
+      await screen.findByText('Delete this budget from this computer'),
+    ).toBeVisible();
+  });
 });

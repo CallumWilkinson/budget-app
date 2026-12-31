@@ -10,5 +10,6 @@ rm -rf "$app"
 
 # Self-contained, so that nobody has to install .NET.
 dotnet publish src/BudgetLedger.Windows --configuration Release --runtime win-x64 --self-contained --output "$app"
+cp src/BudgetLedger.Windows/Package/* "$app"
 cp -r artifacts/browser "$app/pages"
 rm "$app/pages/offline.js" "$app/pages/files.js" # the app's files are already on the computer

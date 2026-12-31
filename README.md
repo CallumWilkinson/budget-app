@@ -6,6 +6,14 @@
 
 ![Somebody opens the app, looks around the example money with the menu, adds a made-up bank file, sees their spending by category and moves a shop to Health, while a counter says "Sent to the internet: 0"](docs/demo.png)
 
+## Three ways to use it
+
+| | Where your budget is | What you need |
+| --- | --- | --- |
+| **[In your browser](https://callumwilkinson.github.io/budget-app/)** | in that browser | nothing |
+| **Windows app** (on its way to the Microsoft Store) | in one file on your computer | Windows 10 or 11 |
+| **[On your own computer with Docker](#run-it)**, for developers and for sharing a budget at home | in PostgreSQL on that computer | Docker |
+
 ## Why I built this
 
 There are plenty of budgeting apps, and many want you to link your bank account. I never felt comfortable giving a company I don't know a view of everything I spend.
@@ -43,11 +51,11 @@ What you need every week is under three tabs: Spending, Budget and Activity. Mor
 - **Bank:** import your bank's CSV file. The app suggests envelopes, ticks off the bills it paid, spots what is already there (even when the bank dates it a few days later), asks what was in the account so that the budget starts from the right amount, and lets you correct an account that doesn't match the bank.
 - **Look back:** see where the money went over six months and how this month compares with the last one by the same day, what you spent the most on, what came in and went out, a whole year (such as a financial year) at once, the whole budget as it stood on any day, or every change, step by step, with who made it.
 - **Share (server edition only):** invite the rest of the household with a link. Changes made at the same moment never spend the same dollar twice.
-- **Keep:** download every entry as a spreadsheet, back up and restore the whole budget (browser edition), and add the app to your phone's home screen.
+- **Keep:** download every entry as a spreadsheet, back up and restore the whole budget (browser edition and Windows app), and add the app to your phone's home screen.
 
 ## Architecture
 
-There are two editions with the same screens and the same money rules. In the **browser edition** everything runs and stays in the browser:
+There are three editions with the same screens and the same money rules. In the **browser edition** everything runs and stays in the browser:
 
 ```mermaid
 flowchart LR
@@ -58,6 +66,8 @@ flowchart LR
         screens --> saved[("The browser's database<br/>events, one line each")]
     end
 ```
+
+The **Windows app** is a small C# window around those same pages. It keeps the events in one file instead of the browser's database, so clearing the browser's data can't delete them ([why](docs/adr/0012-a-windows-app-around-the-same-pages.md)).
 
 The **server edition** is for a household that wants to share a budget on its own computer:
 
@@ -76,7 +86,7 @@ flowchart LR
     infra --> db[("PostgreSQL<br/>event store")]
 ```
 
-Dependencies point inwards only; architecture tests fail the build otherwise. One test sends the same requests to both editions and compares every answer, so they can't drift apart. Decisions are recorded in [docs/adr](docs/adr).
+Dependencies point inwards only; architecture tests fail the build otherwise. One test sends the same requests to the server and the browser edition and compares every answer, so they can't drift apart. Decisions are recorded in [docs/adr](docs/adr).
 
 ## Quality gates
 
@@ -113,6 +123,12 @@ The browser edition needs nothing: [open it](https://callumwilkinson.github.io/b
 (cd web && npx vite preview --outDir ../artifacts/browser)
 ```
 
+The Windows app is the same pages in a window of its own. After `scripts/build_browser.sh`, on Windows (in Git Bash):
+
+```bash
+scripts/build_windows.sh && artifacts/windows/BudgetLedger.Windows.exe
+```
+
 The server edition needs Docker.
 
 ```bash
@@ -130,7 +146,7 @@ scripts/check.sh
 ## Project layout
 
 ```text
-src/       BudgetLedger.Domain, .Application, then .Infrastructure and .Api (server) or .Local and .Browser
+src/       BudgetLedger.Domain, .Application, then .Infrastructure and .Api (server) or .Local and .Browser, and .Windows
 tests/     unit, architecture and integration test projects
 web/       React app, Vitest unit tests, Playwright e2e tests
 scripts/   check.sh (all gates) and the test-convention checker

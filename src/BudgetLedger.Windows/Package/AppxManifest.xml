@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Windows and the Microsoft Store need to know about the app. The Store gives the real Name and Publisher. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="BudgetLedger" Publisher="CN=BudgetLedger" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Budget Ledger</DisplayName>
+    <PublisherDisplayName>Callum Wilkinson</PublisherDisplayName>
+    <Logo>icon-50.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-au" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <!-- An ordinary Windows program, which isn't kept in the Store's sandbox. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <Application Id="BudgetLedger" Executable="BudgetLedger.Windows.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Budget Ledger" Description="See where your money goes. Your transactions never leave your computer." BackgroundColor="transparent" Square150x150Logo="icon-150.png" Square44x44Logo="icon-44.png" />
+    </Application>
+  </Applications>
+</Package>

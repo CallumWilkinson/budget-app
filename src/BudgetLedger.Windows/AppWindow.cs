@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -19,6 +20,7 @@ internal sealed class AppWindow : Window
     public AppWindow(string folder)
     {
         Title = "Budget Ledger";
+        Icon = BitmapFrame.Create(new Uri(Path.Combine(AppContext.BaseDirectory, "icon-150.png")));
         Width = 480;
         Height = Math.Min(900, SystemParameters.WorkArea.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
