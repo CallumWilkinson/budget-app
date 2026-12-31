@@ -1,4 +1,5 @@
 using BudgetLedger.Domain.Events;
+using static BudgetLedger.Domain.Rules;
 
 namespace BudgetLedger.Domain;
 
@@ -18,12 +19,13 @@ public sealed class Ledger
 
     private readonly Dictionary<Guid, Account> _accounts = [];
     private readonly Dictionary<Guid, Envelope> _envelopes = [];
-    private readonly Dictionary<Guid, Bill> _bills = [];
-    private readonly List<Bill> _stoppedBills = [];
+    private readonly BillList _bills;
     private readonly Dictionary<Guid, Guid?> _splits = [];
     private readonly Dictionary<Guid, (Guid AccountId, bool IsStart)> _corrections = [];
     private readonly List<Posting> _postings = [];
     private readonly List<LedgerEvent> _newEvents = [];
+
+    public Ledger() => _bills = new BillList(id => OpenAccountWith(id), id => ActiveEnvelopeWith(id));
 
     /// <summary>Whether it was filled with a made-up household's money, for looking around.</summary>
     public bool IsExample { get; private set; }
@@ -36,10 +38,10 @@ public sealed class Ledger
     public IEnumerable<Envelope> Envelopes => _envelopes.Values.OrderBy(envelope => envelope.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Bills that somebody stopped, as they were then.</summary>
-    public IReadOnlyList<Bill> StoppedBills => _stoppedBills;
+    public IReadOnlyList<Bill> StoppedBills => _bills.Stopped;
 
     /// <summary>The household's regular bills, with the one due next first.</summary>
-    public IEnumerable<Bill> Bills => _bills.Values.OrderBy(bill => bill.Due).ThenBy(bill => bill.Name, StringComparer.OrdinalIgnoreCase);
+    public IEnumerable<Bill> Bills => _bills.All;
 
     public static Ledger Replay(IEnumerable<LedgerEvent> history)
     {
@@ -453,31 +455,13 @@ public sealed class Ledger
         Record(new MoneyMoved(fromEnvelopeId, toEnvelopeId, FirstDayOf(month), amount));
     }
 
-    public void AddBill(Bill bill, DateOnly today)
-    {
-        CheckDueSoon(bill.FirstDue, today);
-        var name = CheckBill(bill);
-
-        Record(new BillAdded(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, bill.ToAccountId));
-    }
+    public void AddBill(Bill bill, DateOnly today) => Record(_bills.Add(bill, today));
 
     /// <summary>Changes a bill from its next date on. Its earlier payments stay as they are.</summary>
     /// <param name="bill">What the bill should be, first due on its next date.</param>
     /// <param name="due">The date that was due, so that somebody who just paid it isn't asked to pay it again.</param>
     /// <param name="today">Today's date for the household.</param>
-    public void ChangeBill(Bill bill, DateOnly due, DateOnly today)
-    {
-        BillDue(bill.Id, due);
-
-        if (bill.FirstDue != due)
-        {
-            CheckDueSoon(bill.FirstDue, today);
-        }
-
-        var name = CheckBill(bill);
-
-        Record(new BillChanged(bill.Id, name, bill.AccountId, bill.EnvelopeId, bill.Amount, bill.FirstDue, bill.Every, bill.ToAccountId));
-    }
+    public void ChangeBill(Bill bill, DateOnly due, DateOnly today) => Record(_bills.Change(bill, due, today));
 
     /// <summary>Records the spending for a bill, or the income or transfer that it is instead, and moves the bill on to its next date. The next one is expected to be the same.</summary>
     /// <param name="entryId">Identifies the new entry.</param>
@@ -488,8 +472,7 @@ public sealed class Ledger
     /// <param name="today">Today's date for the household.</param>
     public void PayBill(Guid entryId, Guid id, DateOnly due, Money amount, DateOnly paidOn, DateOnly today)
     {
-        var bill = BillDue(id, due);
-        CheckNotTooEarly(due, today);
+        var bill = _bills.ToSettle(id, due, today);
 
         if (bill.EnvelopeId is { } envelopeId)
         {
@@ -507,69 +490,22 @@ public sealed class Ledger
         Record(new BillPaid(id, entryId, amount));
     }
 
-    public void SkipBill(Guid id, DateOnly due, DateOnly today)
-    {
-        BillDue(id, due);
-        CheckNotTooEarly(due, today);
+    public void SkipBill(Guid id, DateOnly due, DateOnly today) => Record(new BillSkipped(_bills.ToSettle(id, due, today).Id));
 
-        Record(new BillSkipped(id));
-    }
-
-    public void StopBill(Guid id)
-    {
-        RefuseWhen(!_bills.ContainsKey(id), "That one was already stopped.");
-
-        Record(new BillStopped(id));
-    }
+    public void StopBill(Guid id) => Record(_bills.Stop(id));
 
     private static DateOnly FirstDayOf(DateOnly date) => new(date.Year, date.Month, 1);
 
     private static Money Total(IEnumerable<Posting> postings) =>
         postings.Aggregate(Money.Zero, (total, posting) => total + posting.Amount);
 
-    private static void RefuseWhen(bool broken, string reason)
-    {
-        if (broken)
-        {
-            throw new RefusedException(reason);
-        }
-    }
-
-    private static void CheckAmount(Money amount)
-    {
-        RefuseWhen(amount.Cents <= 0, "The amount must be more than $0.");
-        RefuseWhen(amount.Cents > LargestAmount.Cents, "That amount is too large.");
-    }
-
     private static void CheckBalance(Money balance) =>
         RefuseWhen(balance.Cents > LargestAmount.Cents || balance.Cents < -LargestAmount.Cents, "That amount is too large.");
-
-    private static void CheckDueSoon(DateOnly due, DateOnly today) =>
-        RefuseWhen(due < today.AddYears(-1) || due > today.AddYears(1), "The date must be within a year from today.");
-
-    private static void CheckNotTooEarly(DateOnly due, DateOnly today) =>
-        RefuseWhen(due > today.AddYears(1), "That one isn't due for more than a year.");
-
-    private static void CheckText(string what, string text, int longest)
-    {
-        RefuseWhen(text.Length > longest, $"The {what} can't be longer than {longest} characters.");
-        RefuseWhen(text.Any(char.IsControl), $"The {what} can't contain line breaks or control characters.");
-    }
 
     private static string Description(string description)
     {
         var trimmed = description.Trim();
         CheckText("description", trimmed, LongestDescription);
-
-        return trimmed;
-    }
-
-    private static string NewName(string name, IEnumerable<string> takenNames)
-    {
-        var trimmed = name.Trim();
-        RefuseWhen(trimmed.Length == 0, "The name can't be blank.");
-        CheckText("name", trimmed, LongestName);
-        RefuseWhen(takenNames.Contains(trimmed, StringComparer.OrdinalIgnoreCase), $"There is already one called {trimmed}.");
 
         return trimmed;
     }
@@ -595,38 +531,6 @@ public sealed class Ledger
         _envelopes.TryGetValue(id, out var envelope) && !envelope.IsArchived
             ? envelope
             : throw new RefusedException("That envelope doesn't exist or is archived.");
-
-    private Bill BillDue(Guid id, DateOnly due)
-    {
-        var bill = _bills.GetValueOrDefault(id) ?? throw new RefusedException("That one was already stopped.");
-        RefuseWhen(bill.Due != due, "That one was already recorded, skipped or changed.");
-
-        return bill;
-    }
-
-    /// <summary>Refuses a bill that can't be kept, and tidies its name.</summary>
-    /// <param name="bill">The new or changed bill.</param>
-    private string CheckBill(Bill bill)
-    {
-        CheckAmount(bill.Amount);
-        OpenAccountWith(bill.AccountId);
-
-        if (bill.EnvelopeId is { } envelopeId)
-        {
-            ActiveEnvelopeWith(envelopeId);
-            RefuseWhen(bill.ToAccountId is not null, "A transfer between your accounts doesn't use an envelope.");
-        }
-
-        if (bill.ToAccountId is { } toAccountId)
-        {
-            OpenAccountWith(toAccountId);
-            RefuseWhen(toAccountId == bill.AccountId, "Choose two different accounts.");
-        }
-
-        RefuseWhen(!Enum.IsDefined(bill.Every), "Choose how often the bill comes.");
-
-        return NewName(bill.Name, _bills.Values.Where(other => other.Id != bill.Id).Select(other => other.Name));
-    }
 
     private void AssignEach(IEnumerable<(Guid EnvelopeId, Money Amount)> amounts, DateOnly month, DateOnly today)
     {
@@ -695,7 +599,6 @@ public sealed class Ledger
                 _accounts.Clear();
                 _envelopes.Clear();
                 _bills.Clear();
-                _stoppedBills.Clear();
                 _postings.Clear();
                 _corrections.Clear();
                 break;
@@ -782,38 +685,8 @@ public sealed class Ledger
                 PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
                 break;
             default:
-                ApplyToBills(happened);
+                _bills.Apply(happened);
                 break;
-        }
-    }
-
-    private void ApplyToBills(LedgerEvent happened)
-    {
-        switch (happened)
-        {
-            case BillAdded e:
-                _bills.Add(e.BillId, new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every, ToAccountId: e.ToAccountId));
-                break;
-            case BillChanged e:
-                var before = _bills[e.BillId];
-                var after = new Bill(e.BillId, e.Name, e.AccountId, e.EnvelopeId, e.Amount, e.FirstDue, e.Every, ToAccountId: e.ToAccountId);
-                // With the same dates it keeps counting from the first one, so that a bill for the 31st stays one after February.
-                _bills[e.BillId] = before.Due == after.Due && before.Every == after.Every
-                    ? after with { FirstDue = before.FirstDue, Settled = before.Settled }
-                    : after;
-                break;
-            case BillPaid e:
-                _bills[e.BillId] = _bills[e.BillId] with { Amount = e.Amount, Settled = _bills[e.BillId].Settled + 1 };
-                break;
-            case BillSkipped e:
-                _bills[e.BillId] = _bills[e.BillId] with { Settled = _bills[e.BillId].Settled + 1 };
-                break;
-            case BillStopped e:
-                _stoppedBills.Add(_bills[e.BillId]);
-                _bills.Remove(e.BillId);
-                break;
-            default:
-                throw new NotSupportedException($"Unknown event {happened.GetType().Name}.");
         }
     }
 
