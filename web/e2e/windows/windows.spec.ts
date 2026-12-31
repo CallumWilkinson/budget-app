@@ -1,8 +1,15 @@
-import { expect, test as base, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
+import {
+  expect,
+  test as base,
+  type BrowserType,
+  type Page,
+} from '@playwright/test';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import {
   bankFile,
   chooseBankFile,
@@ -20,54 +27,56 @@ interface WindowsApp {
   close: () => Promise<void>;
 }
 
+/** It takes a moment before the window can be asked for its page, so this tries for up to 25 seconds. */
+async function findPage(chromium: BrowserType): Promise<Page> {
+  for (let tries = 0; tries < 50; tries++) {
+    const browser = await chromium
+      .connectOverCDP(debugging)
+      .catch(() => undefined);
+    const page = browser?.contexts()[0]?.pages()[0];
+
+    if (page) {
+      return page;
+    }
+
+    await setTimeout(500);
+  }
+
+  throw new Error(
+    `The window has no page at ${debugging}. Windows ignores the setting that opens it for administrators (see the windows job in ci.yml).`,
+  );
+}
+
 /** The real program, which keeps its files in a new folder for each test. */
 const test = base.extend<{ app: WindowsApp }>({
   app: async ({ playwright }, provide) => {
     const folder = await mkdtemp(join(tmpdir(), 'budget-'));
-    let isOpen = false;
+    let running: ChildProcess | undefined;
 
     const start = () => {
-      // Without an administrator's rights, because WebView2 lets nobody look inside a program that has them.
-      execFileSync('runas', ['/trustlevel:0x20000', resolve(program)], {
+      running = spawn(program, {
         env: {
           ...process.env,
           LOCALAPPDATA: folder,
           WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
         },
       });
-      isOpen = true;
     };
 
     const close = async () => {
-      if (isOpen) {
+      if (running) {
+        const closed = once(running, 'exit');
         // Asks it to close, as the cross in the corner of its window does.
-        execFileSync('taskkill', ['/im', basename(program)]);
-        await expect(() => {
-          expect(execFileSync('tasklist').toString()).not.toContain(
-            basename(program),
-          );
-        }).toPass({ timeout: 10_000 });
-        isOpen = false;
+        execFileSync('taskkill', ['/pid', String(running.pid)]);
+        await closed;
+        running = undefined;
       }
-    };
-
-    const findPage = async () => {
-      const browser = await playwright.chromium.connectOverCDP(debugging);
-      const page = browser.contexts()[0]?.pages()[0];
-
-      if (!page) {
-        throw new Error('The window has no page yet.');
-      }
-
-      return page;
     };
 
     await provide({
       open: async () => {
         start();
-        // It takes a moment before the window can be asked for its page.
-        await expect(findPage).toPass({ timeout: 25_000 });
-        const page = await findPage();
+        const page = await findPage(playwright.chromium);
         await page
           .getByRole('link', { name: /^(Go to the app|Spending)$/ })
           .click();
@@ -97,7 +106,6 @@ test('Given a computer without a budget, When the app opens, Then it shows examp
 
   // When
   const page = await app.open();
-  await page.screenshot({ path: 'playwright-report/app.png' });
 
   // Then
   await expect(page.getByRole('link', groceries)).toBeVisible();

@@ -21,6 +21,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SDKS = {"Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web"}
 # Only this project may be compiled to WebAssembly. Its calls between C# and the page need unsafe code, which .NET writes.
 WEBASSEMBLY_PROJECT = "src/BudgetLedger.Browser/BudgetLedger.Browser.csproj"
+# Only this project is a Windows program. The last setting lets the other checks build it on Linux.
+WINDOWS_PROJECT = "src/BudgetLedger.Windows/BudgetLedger.Windows.csproj"
+WINDOWS_PROPERTIES = {"OutputType", "TargetFramework", "UseWPF", "EnableWindowsTargeting"}
 # Include, Threshold and ThresholdType are the coverage settings in the frozen test projects.
 CSPROJ_PROPERTIES = {"OutputType", "UserSecretsId", "Include", "Threshold", "ThresholdType"}
 CSPROJ_ITEMS = {
@@ -87,6 +90,8 @@ def main() -> int:
         path = ROOT / name
         if name == WEBASSEMBLY_PROJECT:
             problems += check(path, {"Sdk"}, {"AllowUnsafeBlocks"}, CSPROJ_ITEMS, {"Microsoft.NET.Sdk.WebAssembly"})
+        elif name == WINDOWS_PROJECT:
+            problems += check(path, {"Sdk"}, WINDOWS_PROPERTIES, CSPROJ_ITEMS)
         elif name.endswith(".csproj"):
             problems += check(path, {"Sdk"}, CSPROJ_PROPERTIES, CSPROJ_ITEMS)
     packages = ROOT / "Directory.Packages.props"

@@ -8,9 +8,6 @@ jobs:
   windows:
     timeout-minutes: 20
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,42 +20,17 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: cd web && npm ci
-      - run: scripts/build_browser.sh
-      - run: scripts/build_windows.sh && ls artifacts/windows | head -400 | wc -l && du -sh artifacts/windows
-      - shell: pwsh
-        run: |
-          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\app"
-          mkdir $env:LOCALAPPDATA | Out-Null
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          runas /trustlevel:0x20000 (Resolve-Path artifacts/windows/BudgetLedger.Windows.exe).Path
-          Start-Sleep 12
-          $p = Get-Process BudgetLedger.Windows
-          Get-ChildItem $env:LOCALAPPDATA -Recurse -Depth 1 | % FullName
-          try { (Invoke-WebRequest http://127.0.0.1:9222/json).Content } catch { "$_" }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
-          $img.Save("$pwd\screen.png")
-          Get-EventLog -LogName Application -EntryType Error -Newest 3 | % Message
-          Stop-Process $p.Id
-      - run: base64 -w0 screen.png | fold -w 4000
-      - run: cd web && timeout 200 npx playwright test --project windows --trace off
-      - if: always()
-        run: |
-          [[ -f web/playwright-report/app.png ]] && base64 -w0 web/playwright-report/app.png | fold -w 4000
-      - if: always()
+      # The tests look inside the app's window through this port. The runner is an administrator, for whom WebView2
+      # ignores the environment variable that would do the same.
+      - run: reg add 'HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v BudgetLedger.Windows.exe /d '--remote-debugging-port=9222' /f
         shell: pwsh
-        run: |
-          $kit = (Get-ChildItem "C:/Program Files (x86)/Windows Kits/10/bin/*/x64/makeappx.exe")[-1].FullName
-          & $kit pack /d artifacts/windows /p artifacts/BudgetLedger.msix /o | Select-Object -Last 5
-          (Get-Item artifacts/BudgetLedger.msix).Length
-          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
-          Add-AppxPackage -Register artifacts/windows/AppxManifest.xml
-          $app = Get-AppxPackage BudgetLedger; $app | Format-List
-          Start-Process "shell:AppsFolder\$($app.PackageFamilyName)!BudgetLedger"
-          Start-Sleep 12
-          Get-Process BudgetLedger.Windows | Format-List Id, MainWindowTitle, Path
-          Get-ChildItem "$env:USERPROFILE\AppData\Local\Packages\$($app.PackageFamilyName)" -Recurse -Depth 4 | % FullName
-          Get-ChildItem "$env:USERPROFILE\AppData\Local\Budget Ledger" | % FullName
+      - run: scripts/check.sh windows
+        shell: bash
+      # What goes to the Microsoft Store: exactly the files that were tested.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-app
+          path: artifacts/BudgetLedger.msix
+          if-no-files-found: warn
+
