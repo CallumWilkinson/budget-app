@@ -22,6 +22,10 @@ internal static class Program
 
         var folder = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")!, "Budget Ledger");
         Directory.CreateDirectory(folder);
-        new Application().Run(new AppWindow(folder));
+        var app = new Application();
+        // Otherwise the window would just disappear.
+        app.DispatcherUnhandledException += (_, problem) =>
+            MessageBox.Show($"Something went wrong, so Budget Ledger has to close. What you saved is still on this computer.\n\n{problem.Exception.Message}", "Budget Ledger");
+        app.Run(new AppWindow(folder));
     }
 }

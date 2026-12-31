@@ -197,7 +197,7 @@ test('Given a copy from the Windows app, When the browser edition uses it, Then 
   await expect(browserPage.getByText('New lamp')).toBeVisible();
 });
 
-test('Given the app is open, When a link to a website is followed, Then the window still shows the app', async ({
+test('Given the app is open, When a link to a website is followed, Then the window stays in the app', async ({
   app,
 }) => {
   // Given
@@ -206,10 +206,11 @@ test('Given the app is open, When a link to a website is followed, Then the wind
   await page.getByText('More ways to check').click();
 
   // When
+  const website = page
+    .waitForURL('https://github.com/**', { waitUntil: 'commit', timeout: 5000 })
+    .catch(() => 'never came');
   await page.getByRole('link', { name: 'read the code' }).click();
 
   // Then
-  await expect(
-    page.getByRole('heading', { name: 'How your data stays private' }),
-  ).toBeVisible();
+  expect(await website).toBe('never came');
 });

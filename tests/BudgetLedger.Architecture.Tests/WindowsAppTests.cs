@@ -21,7 +21,7 @@ public sealed class WindowsAppTests
             type.StartsWith("System.Net", StringComparison.Ordinal) || type.StartsWith("BudgetLedger.", StringComparison.Ordinal));
     }
 
-    /// <summary>These tests can't refer to a program that only runs on Windows, so this finds the one that was built with them.</summary>
+    /// <summary>These tests can't refer to a program that only runs on Windows, so this finds the one that was built with them. Build the whole solution first, as scripts/check.sh does.</summary>
     private static string FindCompiledApp()
     {
         var output = new DirectoryInfo(AppContext.BaseDirectory);

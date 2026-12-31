@@ -39,7 +39,7 @@ export default defineConfig({
             name: 'windows',
             testDir: './e2e/windows',
             workers: 1,
-            use: { baseURL: browserEdition, channel: 'msedge' },
+            use: { ...phone, baseURL: browserEdition, channel: 'msedge' },
           },
         ]
       : []),

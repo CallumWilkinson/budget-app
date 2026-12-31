@@ -11,7 +11,7 @@
 | | Where your budget is | What you need |
 | --- | --- | --- |
 | **[In your browser](https://callumwilkinson.github.io/budget-app/)** | in that browser | nothing |
-| **Windows app** (on its way to the Microsoft Store) | in one file on your computer | Windows 10 or 11 |
+| **Windows app** (on its way to the Microsoft Store) | in one file on your computer | Windows 11, or Windows 10 from version 2004 |
 | **[On your own computer with Docker](#run-it)**, for developers and for sharing a budget at home | in PostgreSQL on that computer | Docker |
 
 ## Why I built this

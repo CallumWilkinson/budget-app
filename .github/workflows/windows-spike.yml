@@ -1,0 +1,40 @@
+name: windows-spike
+on:
+  push:
+    branches: [claude/project-thread-yzfjil]
+permissions:
+  contents: read
+jobs:
+  windows:
+    timeout-minutes: 20
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      # The tests look inside the app's window through this port. The runner is an administrator, for whom WebView2
+      # ignores the environment variable that would do the same.
+      - run: reg add 'HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v BudgetLedger.Windows.exe /d '--remote-debugging-port=9222' /f
+        shell: pwsh
+      - run: scripts/check.sh windows
+        shell: bash
+      - if: always()
+        shell: bash
+        run: cd web && timeout 240 node verify.mjs
+      - if: always()
+        shell: bash
+        run: cd web/shots && for f in *.png; do echo "SHOT $f"; base64 -w0 "$f" | fold -w 4000; echo; done
+      - if: always()
+        shell: bash
+        run: |
+          sed -i '/NavigationStarting/d' src/BudgetLedger.Windows/AppWindow.cs
+          scripts/build_windows.sh > /dev/null
+          cd web && npx playwright test --project windows -g "a link to a website"

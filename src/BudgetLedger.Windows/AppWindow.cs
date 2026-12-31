@@ -19,7 +19,11 @@ internal sealed class AppWindow : Window
     public AppWindow(string folder)
     {
         Title = "Budget Ledger";
-        Icon = BitmapFrame.Create(new Uri(Path.Combine(AppContext.BaseDirectory, "icon-150.png")));
+        using (var icon = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "icon-150.png")))
+        {
+            Icon = BitmapFrame.Create(icon, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        }
+
         Width = 480;
         Height = Math.Min(900, SystemParameters.WorkArea.Height);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;

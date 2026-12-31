@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 
 kits=("/c/Program Files (x86)/Windows Kits/10/bin/"*/x64/makeappx.exe)
 # Git Bash would otherwise change /d and /p into folders.
-MSYS_NO_PATHCONV=1 "${kits[-1]}" pack /o /q /d artifacts/windows /p artifacts/BudgetLedger.msix
+MSYS_NO_PATHCONV=1 "${kits[-1]}" pack /o /d artifacts/windows /p artifacts/BudgetLedger.msix
