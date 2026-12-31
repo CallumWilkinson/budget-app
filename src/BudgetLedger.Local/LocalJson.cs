@@ -90,28 +90,25 @@ namespace BudgetLedger.Local;
 internal sealed partial class LocalJson : JsonSerializerContext
 {
     private static readonly JsonSerializerOptions Web = CreateOptions();
+    private static readonly JsonSerializerOptions Saved = CreateSavedOptions();
 
-    /// <summary>Refuses a field that it doesn't know, because leaving out what a newer version saved could change what the money means.</summary>
-    private static readonly JsonSerializerOptions Saved = new(Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
-
-    /// <summary>Reads something that was sent.</summary>
+    /// <summary>Reads something that was sent, or a saved line.</summary>
     /// <typeparam name="T">What it should be.</typeparam>
     /// <param name="json">The text to read.</param>
     /// <exception cref="JsonException">It isn't that.</exception>
-    public static T Read<T>(string json) => (T)Read(json, Web.GetTypeInfo(typeof(T)));
+    public static T Read<T>(string json) =>
+        JsonSerializer.Deserialize(json, (JsonTypeInfo<T>)Web.GetTypeInfo(typeof(T))) ?? throw new JsonException("There is nothing there.");
 
-    /// <summary>Reads something that was saved.</summary>
-    /// <param name="json">The text to read.</param>
-    /// <param name="type">What it should be.</param>
-    /// <exception cref="JsonException">It isn't that, or it has a field that this version doesn't know.</exception>
-    public static object ReadSaved(string json, Type type) => Read(json, Saved.GetTypeInfo(type));
+    /// <summary>Reads what happened from a saved line.</summary>
+    /// <param name="json">What was saved.</param>
+    /// <param name="type">The event it should be.</param>
+    /// <exception cref="JsonException">It isn't that, or it has something that this version doesn't know.</exception>
+    public static object ReadSaved(JsonElement json, Type type) =>
+        json.Deserialize(Saved.GetTypeInfo(type)) ?? throw new JsonException("There is nothing there.");
 
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, (JsonTypeInfo<T>)Web.GetTypeInfo(typeof(T)));
 
     public static JsonElement WriteElement(object value) => JsonSerializer.SerializeToElement(value, Web.GetTypeInfo(value.GetType()));
-
-    private static object Read(string json, JsonTypeInfo type) =>
-        JsonSerializer.Deserialize(json, type) ?? throw new JsonException("There is nothing there.");
 
     private static JsonSerializerOptions CreateOptions()
     {
@@ -122,6 +119,16 @@ internal sealed partial class LocalJson : JsonSerializerContext
             TypeInfoResolver = new LocalJson(),
         };
         WebJson.Configure(options);
+
+        return options;
+    }
+
+    /// <summary>Leaving out what a newer version saved could change what the money means, so these refuse it.</summary>
+    private static JsonSerializerOptions CreateSavedOptions()
+    {
+        var options = new JsonSerializerOptions(Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
+        // Before the usual one, which also takes a number that means nothing.
+        options.Converters.Insert(0, new JsonStringEnumConverter(allowIntegerValues: false));
 
         return options;
     }

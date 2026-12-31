@@ -69,6 +69,7 @@ public sealed class SavingTests : LocalTestBase
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"SomethingElse","event":{}}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"AccountOpened","event":{"accountId":"b0d9e700-0000-7000-8000-000000000002","name":"Everyday","openingBalance":10000,"openedOn":"2026-01-01","currency":"USD"}}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"ExampleStarted","event":{},"undone":true}""")]
+    [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"BillAdded","event":{"billId":"b0d9e700-0000-7000-8000-000000000003","name":"Rent","accountId":"b0d9e700-0000-7000-8000-000000000002","envelopeId":null,"amount":100,"firstDue":"2026-03-10","every":9}}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"EnvelopeCreated","event":{}}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"EnvelopeCreated","event":null}""")]
     [InlineData("""{"savedAt":"2026-03-10T01:00:00+00:00","type":"AccountClosed","event":{"accountId":"b0d9e700-0000-7000-8000-000000000002"}}""")]
