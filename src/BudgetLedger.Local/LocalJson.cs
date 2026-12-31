@@ -1,7 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using BudgetLedger.Application;
 using BudgetLedger.Application.Accounts;
 using BudgetLedger.Application.BankImports;
@@ -93,11 +92,11 @@ internal sealed partial class LocalJson : JsonSerializerContext
     private static readonly JsonSerializerOptions Saved = CreateSavedOptions();
 
     /// <summary>Reads something that was sent, or a saved line.</summary>
-    /// <typeparam name="T">What it should be.</typeparam>
     /// <param name="json">The text to read.</param>
+    /// <param name="type">What it should be.</param>
     /// <exception cref="JsonException">It isn't that.</exception>
-    public static T Read<T>(string json) =>
-        JsonSerializer.Deserialize(json, (JsonTypeInfo<T>)Web.GetTypeInfo(typeof(T))) ?? throw new JsonException("There is nothing there.");
+    public static object Read(string json, Type type) =>
+        JsonSerializer.Deserialize(json, Web.GetTypeInfo(type)) ?? throw new JsonException("There is nothing there.");
 
     /// <summary>Reads what happened from a saved line.</summary>
     /// <param name="json">What was saved.</param>
@@ -106,7 +105,7 @@ internal sealed partial class LocalJson : JsonSerializerContext
     public static object ReadSaved(JsonElement json, Type type) =>
         json.Deserialize(Saved.GetTypeInfo(type)) ?? throw new JsonException("There is nothing there.");
 
-    public static string Write<T>(T value) => JsonSerializer.Serialize(value, (JsonTypeInfo<T>)Web.GetTypeInfo(typeof(T)));
+    public static string Write(object value, Type type) => JsonSerializer.Serialize(value, Web.GetTypeInfo(type));
 
     public static JsonElement WriteElement(object value) => JsonSerializer.SerializeToElement(value, Web.GetTypeInfo(value.GetType()));
 

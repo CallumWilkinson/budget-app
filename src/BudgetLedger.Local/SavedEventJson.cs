@@ -43,11 +43,11 @@ internal static class SavedEventJson
     }.ToDictionary(type => type.Name, StringComparer.Ordinal);
 
     public static string Write(SavedEvent saved) =>
-        LocalJson.Write(new SavedLine(saved.SavedAt, saved.Event.GetType().Name, LocalJson.WriteElement(saved.Event)));
+        LocalJson.Write(new SavedLine(saved.SavedAt, saved.Event.GetType().Name, LocalJson.WriteElement(saved.Event)), typeof(SavedLine));
 
     public static SavedEvent Read(string text)
     {
-        var line = LocalJson.Read<SavedLine>(text);
+        var line = (SavedLine)LocalJson.Read(text, typeof(SavedLine));
         var type = Types.GetValueOrDefault(line.Type) ?? throw new JsonException($"There is no event called {line.Type}.");
 
         return new SavedEvent(line.SavedAt, (LedgerEvent)LocalJson.ReadSaved(line.Event, type), By: null);
