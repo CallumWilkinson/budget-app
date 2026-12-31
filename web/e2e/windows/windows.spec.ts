@@ -1,76 +1,198 @@
-import { chromium, expect, test as base, type Page } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { expect, test as base, type Page } from '@playwright/test';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  bankFile,
+  chooseBankFile,
+  downloadCopy,
+  restoreCopy,
+  showActivity,
+  spend,
+} from '../without-server.ts';
 
 const program = '../artifacts/windows/BudgetLedger.Windows.exe';
-const port = '9222';
+const debugging = 'http://127.0.0.1:9222';
 
 interface WindowsApp {
   open: () => Promise<Page>;
   close: () => Promise<void>;
-  /** What the app wrote to its file. */
-  readBudget: () => Promise<string>;
 }
 
-/** The real program, with a folder of its own so that every test starts with nothing saved. */
+/** The real program, which keeps its files in a new folder for each test. */
 const test = base.extend<{ app: WindowsApp }>({
-  // eslint-disable-next-line no-empty-pattern
-  app: async ({}, use) => {
+  app: async ({ playwright }, provide) => {
     const folder = await mkdtemp(join(tmpdir(), 'budget-'));
     let running: ChildProcess | undefined;
 
-    const close = async () => {
-      const closed = new Promise((resolve) => running?.once('exit', resolve));
-      running?.kill();
-      await closed;
-      running = undefined;
+    const start = () => {
+      running = spawn(program, {
+        env: {
+          ...process.env,
+          LOCALAPPDATA: folder,
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
+        },
+      });
     };
 
-    await use({
+    const close = async () => {
+      if (running) {
+        const closed = once(running, 'exit');
+        // Asks it to close, as the cross in the corner of its window does.
+        execFileSync('taskkill', ['/pid', String(running.pid)]);
+        await closed;
+        running = undefined;
+      }
+    };
+
+    const findPage = async () => {
+      const browser = await playwright.chromium.connectOverCDP(debugging);
+      const page = browser.contexts()[0]?.pages()[0];
+
+      if (!page) {
+        throw new Error('The window has no page yet.');
+      }
+
+      return page;
+    };
+
+    await provide({
       open: async () => {
-        running = spawn(program, {
-          env: {
-            ...process.env,
-            LOCALAPPDATA: folder,
-            WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-          },
-        });
-        running.on('exit', (code) => console.log('exit', code));
-        running.stderr?.on('data', (d) => console.log(String(d)));
-        let tries = 60;
-        for (;;) {
-          try {
-            const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
-            const page = browser.contexts()[0]?.pages()[0];
-            if (page) return page;
-          } catch (error) {
-            if (--tries === 0) throw error;
-          }
-          await new Promise((resolve) => setTimeout(resolve, 500));
-        }
+        start();
+        // It takes a moment before the window can be asked for its page.
+        await expect(findPage).toPass({ timeout: 25_000 });
+        const page = await findPage();
+        await page
+          .getByRole('link', { name: /^(Go to the app|Spending)$/ })
+          .click();
+        await page.getByText('Went out').waitFor();
+
+        return page;
       },
       close,
-      readBudget: () => readFile(join(folder, 'Budget Ledger', 'budget.txt'), 'utf8'),
     });
-
-    if (running) await close();
+    await close();
   },
 });
 
-test('Given a new computer, When the app opens, Then it shows example money', async ({ app }) => {
+async function addBankFile(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Spending', exact: true }).click();
+  await page
+    .getByRole('link', { name: 'Add my bank transaction history' })
+    .click();
+  await chooseBankFile(page, bankFile);
+}
+
+test('Given a computer without a budget, When the app opens, Then it shows example money', async ({
+  app,
+}) => {
   // Given
-  const page = await app.open();
-  page.on('console', (m) => console.log(m.text()));
-  page.on('request', (r) => console.log(r.url()));
+  const groceries = { name: 'Groceries' };
 
   // When
-  await page.getByRole('link', { name: 'Go to the app' }).click();
-  await page.getByText('Went out').waitFor();
+  const page = await app.open();
   await page.screenshot({ path: 'playwright-report/app.png' });
-  console.log((await app.readBudget()).split('\n').length, await page.evaluate(() => [location.href, innerWidth, innerHeight, navigator.userAgent]));
 
   // Then
-  await expect(page.getByRole('link', { name: 'Groceries' })).toBeVisible();
+  await expect(page.getByRole('link', groceries)).toBeVisible();
+});
+
+test('Given a bank file and saved spending, When the app is closed and opened again, Then both are still there', async ({
+  app,
+}) => {
+  // Given
+  const page = await app.open();
+  await addBankFile(page);
+  await spend(page, '12.34', 'New lamp');
+  await app.close();
+
+  // When
+  const later = await app.open();
+  await showActivity(later);
+
+  // Then
+  await expect(
+    later.getByRole('listitem').filter({ hasText: /New lamp|CINEMA/ }),
+  ).toHaveCount(2);
+});
+
+test('Given the app is open, When a bank file is added and spending is saved, Then the pages ask for nothing outside the app', async ({
+  app,
+}) => {
+  // Given
+  const page = await app.open();
+  const asked: string[] = [];
+  page.context().on('request', (request) => asked.push(request.url()));
+
+  // When
+  await page.reload();
+  await addBankFile(page);
+  await spend(page, '12.34', 'Secret purchase');
+  await downloadCopy(page);
+
+  // Then
+  expect(
+    asked.filter(
+      (address) => !address.startsWith(new URL('.', page.url()).href),
+    ),
+  ).toEqual([]);
+});
+
+test('Given a copy from the browser edition, When the Windows app uses it, Then it has the same spending', async ({
+  app,
+  page: browserPage,
+}) => {
+  // Given
+  await browserPage.goto('/');
+  await browserPage.getByRole('link', { name: 'Go to the app' }).click();
+  await spend(browserPage, '12.34', 'New lamp');
+  const copy = await downloadCopy(browserPage);
+
+  // When
+  const page = await app.open();
+  await restoreCopy(page, copy);
+  await page.getByText('This is the budget from your copy').waitFor();
+  await showActivity(page);
+
+  // Then
+  await expect(page.getByText('New lamp')).toBeVisible();
+});
+
+test('Given a copy from the Windows app, When the browser edition uses it, Then it has the same spending', async ({
+  app,
+  page: browserPage,
+}) => {
+  // Given
+  const page = await app.open();
+  await spend(page, '12.34', 'New lamp');
+  const copy = await downloadCopy(page);
+
+  // When
+  await browserPage.goto('/');
+  await browserPage.getByRole('link', { name: 'Go to the app' }).click();
+  await restoreCopy(browserPage, copy);
+  await browserPage.getByText('This is the budget from your copy').waitFor();
+  await showActivity(browserPage);
+
+  // Then
+  await expect(browserPage.getByText('New lamp')).toBeVisible();
+});
+
+test('Given the app is open, When a link to a website is followed, Then the window still shows the app', async ({
+  app,
+}) => {
+  // Given
+  const page = await app.open();
+  await page.getByRole('link', { name: /^Sent to the internet/ }).click();
+  await page.getByText('More ways to check').click();
+
+  // When
+  await page.getByRole('link', { name: 'read the code' }).click();
+
+  // Then
+  await expect(
+    page.getByRole('heading', { name: 'How your data stays private' }),
+  ).toBeVisible();
 });

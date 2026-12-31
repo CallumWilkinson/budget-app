@@ -2,3 +2,10 @@
 export function isBrowserEdition(): boolean {
   return import.meta.env.MODE === 'browser';
 }
+
+/** Whether the browser edition runs inside the Windows app, which keeps the budget in a file (see windowsFile.ts). */
+export function isWindowsApp(): boolean {
+  return (
+    (window as { chrome?: { webview?: unknown } }).chrome?.webview !== undefined
+  );
+}

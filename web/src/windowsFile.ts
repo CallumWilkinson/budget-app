@@ -8,25 +8,13 @@ interface BudgetFile {
 }
 
 interface WindowsApp {
-  chrome?: { webview?: { hostObjects: { budgetFile: BudgetFile } } };
+  chrome: { webview: { hostObjects: { budgetFile: BudgetFile } } };
 }
 
-function budgetFile(): BudgetFile | undefined {
-  return (window as WindowsApp).chrome?.webview?.hostObjects.budgetFile;
-}
-
-export function isWindowsApp(): boolean {
-  return budgetFile() !== undefined;
-}
-
-/** The file that the Windows app keeps the budget in, or undefined in a browser. */
-export function windowsFile(): SavedEvents | undefined {
-  const file = budgetFile();
-
-  if (!file) {
-    return undefined;
-  }
-
+/** Uses the Windows app's file in place of the browser's database. */
+export function windowsFile(): SavedEvents {
+  const file = (window as unknown as WindowsApp).chrome.webview.hostObjects
+    .budgetFile;
   const readAll = async () =>
     (await file.Read()).split('\n').filter((line) => line !== '');
 

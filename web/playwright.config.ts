@@ -28,7 +28,12 @@ export default defineConfig({
       use: { ...phone, baseURL: browserEdition },
     },
     // Needs Windows, and what scripts/build_windows.sh makes.
-    { name: 'windows', testDir: './e2e/windows', workers: 1 },
+    {
+      name: 'windows',
+      testDir: './e2e/windows',
+      workers: 1,
+      use: { baseURL: browserEdition, channel: 'msedge' },
+    },
   ],
   webServer: {
     command:

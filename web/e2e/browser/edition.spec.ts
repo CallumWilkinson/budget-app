@@ -1,13 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 import { openFromMore } from '../household.ts';
-
-const bankFile = [
-  'Date,Description,Amount',
-  '01/12/2026,BAKERY,-12.50',
-  '02/12/2026,CINEMA,-31.00',
-].join('\n');
+import {
+  bankFile,
+  chooseBankFile,
+  downloadCopy,
+  openBackups,
+  restoreCopy,
+  showActivity,
+  spend,
+} from '../without-server.ts';
 
 async function openApp(page: Page): Promise<void> {
   // Without a page in the address, because the browser wouldn't load the app again for one.
@@ -24,38 +26,6 @@ async function keepApp(page: Page): Promise<void> {
       (navigator as unknown as { serviceWorker: { controller: unknown } })
         .serviceWorker.controller,
   );
-}
-
-async function spend(page: Page, amount: string, on: string): Promise<void> {
-  await page.getByRole('link', { name: 'Activity', exact: true }).click();
-  await page.getByRole('link', { name: 'Add an entry' }).click();
-  await page.getByLabel('Amount', { exact: true }).fill(amount);
-  await page.getByLabel('Envelope').selectOption('Groceries');
-  await page.getByLabel('Description').fill(on);
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByText('Saved.').waitFor();
-}
-
-async function openBackups(page: Page): Promise<void> {
-  await openFromMore(page, 'Back up or restore');
-}
-
-async function downloadCopy(page: Page): Promise<string> {
-  await openBackups(page);
-  const waiting = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download a copy' }).click();
-
-  return readFile(await (await waiting).path(), 'utf8');
-}
-
-async function restoreCopy(page: Page, copy: string): Promise<void> {
-  await openBackups(page);
-  await page.getByLabel('Your copy').setInputFiles({
-    name: 'budget.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from(copy),
-  });
-  await page.getByRole('button', { name: 'Replace with this copy' }).click();
 }
 
 async function previewBankFile(page: Page): Promise<void> {
@@ -90,10 +60,6 @@ async function clearData(page: Page): Promise<void> {
       indexedDB.deleteDatabase('budget-ledger').onsuccess = done;
     }).then(() => null)`,
   );
-}
-
-async function showActivity(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Activity', exact: true }).click();
 }
 
 test('Given a first visit, When the app opens, Then it shows example money without signing in', async ({
@@ -343,13 +309,7 @@ test('Given a copy of a budget, When another browser uses it, Then it has the sa
 
 async function addBankFile(page: Page, ...lines: string[]): Promise<void> {
   await page.goto('/#/bank-file');
-  await page.getByLabel('CSV file').setInputFiles({
-    name: 'bank.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(lines.join('\n')),
-  });
-  await page.getByRole('button', { name: 'Show where my money went' }).click();
-  await page.getByText('Went out').waitFor();
+  await chooseBankFile(page, lines.join('\n'));
 }
 
 test('Given a first visit, When three months from a bank are dropped in, Then the last one shows spending by category', async ({

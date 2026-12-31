@@ -176,7 +176,7 @@ describe('the edition without a server', () => {
 
     // Then
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This browser couldn’t open or save your budget. Reload the page and try again.',
+      'Your budget couldn’t be opened or saved. Reload the page and try again.',
     );
   });
 });

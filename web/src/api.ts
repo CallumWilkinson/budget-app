@@ -251,7 +251,7 @@ export function deleteAll(): Promise<void> {
   return onThisDevice(localServer.deleteAll);
 }
 
-/** Says in plain English what went wrong in the browser itself, such as a full disk. */
+/** Says in plain English what went wrong on this device, such as a full disk. */
 async function onThisDevice<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
@@ -259,7 +259,7 @@ async function onThisDevice<T>(work: () => Promise<T>): Promise<T> {
     throw new Problem(
       error instanceof localServer.Unreadable
         ? error.message
-        : 'This browser couldn’t open or save your budget. Reload the page and try again.',
+        : 'Your budget couldn’t be opened or saved. Reload the page and try again.',
       deviceFailed,
     );
   }

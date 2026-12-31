@@ -1,3 +1,4 @@
+import { isWindowsApp } from './edition';
 import type { SavedEvents } from './savedEvents';
 import { windowsFile } from './windowsFile';
 
@@ -12,10 +13,8 @@ export function withSavedEvents<T>(
   work: (saved: SavedEvents) => Promise<T>,
 ): Promise<T> {
   return navigator.locks.request(name, async () => {
-    const file = windowsFile();
-
-    if (file) {
-      return work(file);
+    if (isWindowsApp()) {
+      return work(windowsFile());
     }
 
     const database = await open();
