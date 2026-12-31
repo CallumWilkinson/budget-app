@@ -95,7 +95,7 @@ Every pull request runs [`scripts/check.sh`](scripts/check.sh) in CI. The `quali
 | Frontend layer rules, unused code, 80% mutation score | dependency-cruiser, Knip, StrykerJS |
 | Extra C# analyzers | Meziantou.Analyzer, Roslynator |
 | AI review comment on the first ready version of each PR; it skips some, such as Dependabot PRs (advisory) | Claude Code GitHub Action with the built-in `/code-review` |
-| End-to-end test at a phone viewport on the full Docker stack | Playwright |
+| End-to-end tests at a phone viewport on the full Docker stack and the browser edition | Playwright |
 | No skipped tests; frozen gate files change only with the owner's `gates-approved` label | convention checker, `scripts/check_frozen_gates.sh` (run from main's copy as the separate `frozen-gates` check) |
 | PR titles and commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:` and so on), in the separate `commit-messages` check | `scripts/check_commit_messages.sh` |
 | Every commit on main is exactly what a PR's checks passed (reported after the merge) | `scripts/check_merge.sh` in the `merge-alarm` workflow |

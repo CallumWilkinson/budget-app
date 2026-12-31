@@ -34,7 +34,7 @@ Use these to decide whether something belongs in the app and how it should behav
 
 - .NET LTS (currently .NET 10), ASP.NET Core
 - Marten event store on PostgreSQL
-- CQRS layers: Domain, Application, Infrastructure, Api
+- CQRS layers: Domain, Application, Infrastructure, Api, plus Local and Browser for the browser edition
 - React + TypeScript + Vite + React Query
 - ASP.NET Core Identity
 - Docker Compose, GitHub Actions
@@ -76,7 +76,7 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 1. **Domain:** accounts, categories, monthly budgets as events and aggregates, fully tested.
 2. **API and persistence:** Marten, projections, CQRS endpoints, auth, integration tests.
 3. **Frontend:** sign in, accounts, quick add transaction, month budget view, move money.
-4. **Showcase and launch:** bank CSV import, "as of" date view rebuilt from events, spending report, Fly.io deploy, `docs/how-it-was-built.md`.
+4. **Showcase and launch:** bank CSV import, "as of" date view rebuilt from events, spending report, the app online (on GitHub Pages instead of Fly.io: ADR 0011), `docs/how-it-was-built.md`.
 
 ## Standing rules
 
@@ -85,7 +85,7 @@ Frozen after Milestone 0. Never weaken without Callum's approval.
 
 ## Known limits
 
-- Automated checks won't catch a feature that passes every test but behaves wrongly, so from Milestone 4 Callum tests the staging app on his phone.
+- Automated checks won't catch a feature that passes every test but behaves wrongly, so the agent also tries a change to what the app does in the running app before its PR (the `verify` skill).
 - If something needed is unreachable (a registry, secret or Docker), stop and say exactly what is missing. Don't mock or guess.
 
 ## Background research

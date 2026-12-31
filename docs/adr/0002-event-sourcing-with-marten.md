@@ -1,6 +1,6 @@
 # 2. Event sourcing with Marten on PostgreSQL
 
-- Status: Accepted
+- Status: Accepted, but changed in two places: accounts, categories and monthly budgets are now one aggregate ([ADR 0007](0007-one-ledger-and-the-money-rules.md)), and balances come from replaying the events instead of a projection ([ADR 0008](0008-saving-and-signing-in.md))
 - Date: 2026-12-19
 
 ## Context

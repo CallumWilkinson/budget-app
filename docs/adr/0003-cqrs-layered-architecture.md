@@ -16,6 +16,8 @@ Split the backend into four projects with dependencies pointing inwards only:
 - **Infrastructure:** PostgreSQL, Marten, health checks.
 - **Api:** ASP.NET Core minimal API endpoints and composition root.
 
+The edition without a server ([ADR 0011](0011-a-browser-edition-without-a-server.md)) later added two projects under the same rule. **Local** depends on Application and answers like the API, and **Browser** depends on Local and compiles it to WebAssembly.
+
 NetArchTest architecture tests fail the build if a layer depends on an outer layer or the Domain takes a framework dependency. A test on the compiled Domain also fails the build if it uses the clock, the machine's time zone, randomness, files or floating point, because replaying the same events must always give the same balances. The Application layer passes in times and new IDs.
 
 ## Consequences

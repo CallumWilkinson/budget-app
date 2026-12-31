@@ -12,7 +12,7 @@ The owner doesn't review changes line by line. Claude Code Project threads in th
 `scripts/check.sh` is the single definition of the gates, apart from CodeQL (ADR 0010); CI runs it in parallel jobs and a final `quality-gate` job passes only when all of them pass. PRs merge only when `quality-gate`, `frozen-gates` and `commit-messages` are green (see ADR 0010 for how that is enforced). The gates:
 
 - Build: warnings as errors, nullable, recommended .NET analyzers, code style enforced, `dotnet format`.
-- Tests: unit, architecture (NetArchTest), integration (Testcontainers PostgreSQL), Playwright e2e at a phone viewport against Docker Compose.
+- Tests: unit, architecture (NetArchTest), integration (Testcontainers PostgreSQL), Playwright e2e at a phone viewport against Docker Compose and the browser edition.
 - Deterministic Domain: an architecture test reads the compiled Domain and fails on the clock, the machine's time zone, randomness, files or floating point. Microsoft's BannedApiAnalyzers was tried first, but it missed `double` as a return type, `cents * 1.5` and `Math.Sqrt(cents)`.
 - Coverage: 90% line and branch on Domain and Application (coverlet thresholds).
 - Mutation: Stryker.NET on Domain, breaking below 80%.
@@ -33,4 +33,4 @@ Test framework choice: xUnit v2 on VSTest, because Stryker.NET 5.2 could not act
 
 ## Consequences
 
-The gates are frozen after Milestone 0 and change only with the owner's approval. CI takes several minutes per PR; that is the price of not needing a reviewer. Checks still can't prove a feature behaves as intended, so from Milestone 4 the owner tests staging on a phone.
+The gates are frozen after Milestone 0 and change only with the owner's approval. CI takes several minutes per PR; that is the price of not needing a reviewer. Checks still can't prove a feature behaves as intended, so the agent also tries a change to what the app does in the running app before its PR (the `verify` skill).
