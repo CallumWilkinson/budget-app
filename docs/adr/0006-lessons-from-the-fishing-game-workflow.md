@@ -27,4 +27,4 @@ Leave out:
 
 ## Consequences
 
-Changing a gate takes longer, because each push after approval needs the label again. Until GitHub can lock `main`, the merge rule still depends on agents using the script.
+Changing a gate takes longer, because each push after approval needs the label again. The merge rule still depends on agents using the script. Since the repository became public, GitHub also refuses a merge until the required checks pass, but that doesn't replace the script ([ADR 0010](0010-public-repository.md)).
