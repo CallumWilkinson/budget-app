@@ -223,21 +223,21 @@ describe('the front page', () => {
 });
 
 describe('the small print', () => {
-  for (const { place, app, link } of [
+  for (const { place, address, link } of [
     {
       place: 'a browser',
-      app: {},
+      address: 'https://callumwilkinson.github.io/budget-app/',
       link: 'logs the internet address of everyone who opens it',
     },
     {
       place: 'the Windows app',
-      app: { webview: {} },
+      address: 'https://budget-ledger.example/',
       link: 'sends Microsoft some technical data',
     },
   ]) {
     it(`Given ${place}, When somebody checks what is private, Then it says who learns what`, async () => {
       // Given
-      vi.stubGlobal('chrome', app);
+      vi.stubGlobal('location', new URL(address));
       serve({ 'GET budget/2026-12': { isExample: false } });
 
       // When

@@ -21,7 +21,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'phone', testDir: './e2e', testIgnore: 'browser/**', use: phone },
+    {
+      name: 'phone',
+      testDir: './e2e',
+      testIgnore: ['browser/**', 'windows/**'],
+      use: phone,
+    },
     {
       name: 'browser',
       testDir: './e2e/browser',

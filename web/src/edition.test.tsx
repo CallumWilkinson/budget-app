@@ -266,21 +266,21 @@ describe('backups', () => {
     expect(deleteAll).toHaveBeenCalledOnce();
   });
 
-  for (const { place, app, warning } of [
+  for (const { place, address, warning } of [
     {
       place: 'a browser',
-      app: {},
+      address: 'https://callumwilkinson.github.io/budget-app/',
       warning: /Clearing the browser’s data deletes it/,
     },
     {
       place: 'the Windows app',
-      app: { webview: {} },
+      address: 'https://budget-ledger.example/',
       warning: /removing the app deletes it/,
     },
   ]) {
     it(`Given ${place}, When the backup page opens, Then it says what would delete the budget`, async () => {
       // Given
-      vi.stubGlobal('chrome', app);
+      vi.stubGlobal('location', new URL(address));
 
       // When
       openBrowserEdition('backup');
@@ -292,7 +292,7 @@ describe('backups', () => {
 
   it('Given the Windows app, When the backup page opens, Then it offers to delete the budget from the computer', async () => {
     // Given
-    vi.stubGlobal('chrome', { webview: {} });
+    vi.stubGlobal('location', new URL('https://budget-ledger.example/'));
 
     // When
     openBrowserEdition('backup');

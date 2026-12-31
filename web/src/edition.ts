@@ -5,7 +5,6 @@ export function isBrowserEdition(): boolean {
 
 /** Whether the browser edition runs inside the Windows app, which keeps the budget in a file (see windowsFile.ts). */
 export function isWindowsApp(): boolean {
-  return (
-    (window as { chrome?: { webview?: unknown } }).chrome?.webview !== undefined
-  );
+  // The name that src/BudgetLedger.Windows/AppWindow.cs gives the pages. No website can have it.
+  return window.location.hostname === 'budget-ledger.example';
 }

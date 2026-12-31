@@ -23,7 +23,7 @@ SDKS = {"Microsoft.NET.Sdk", "Microsoft.NET.Sdk.Web"}
 WEBASSEMBLY_PROJECT = "src/BudgetLedger.Browser/BudgetLedger.Browser.csproj"
 # Only this project is a Windows program. The last setting lets the other checks build it on Linux.
 WINDOWS_PROJECT = "src/BudgetLedger.Windows/BudgetLedger.Windows.csproj"
-WINDOWS_PROPERTIES = {"OutputType", "TargetFramework", "UseWPF", "EnableWindowsTargeting"}
+WINDOWS_PROPERTIES = {"OutputType", "TargetFramework", "EnableWindowsTargeting"}
 # Include, Threshold and ThresholdType are the coverage settings in the frozen test projects.
 CSPROJ_PROPERTIES = {"OutputType", "UserSecretsId", "Include", "Threshold", "ThresholdType"}
 CSPROJ_ITEMS = {

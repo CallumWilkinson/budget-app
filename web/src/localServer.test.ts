@@ -92,6 +92,7 @@ class PretendFile {
 /** Makes the browser edition run as if it is inside the Windows app. */
 function useWindowsApp(): PretendFile {
   const budgetFile = new PretendFile();
+  vi.stubGlobal('location', new URL('https://budget-ledger.example/'));
   vi.stubGlobal('chrome', { webview: { hostObjects: { budgetFile } } });
 
   return budgetFile;

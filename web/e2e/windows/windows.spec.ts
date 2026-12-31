@@ -150,7 +150,9 @@ test('Given the app is open, When spending is saved and a bank file is added, Th
   // Then
   expect(
     asked.filter(
-      (address) => !address.startsWith(new URL('.', page.url()).href),
+      (address) =>
+        !address.startsWith(new URL('.', page.url()).href) &&
+        !address.startsWith('edge://'), // the small window that shows the download
     ),
   ).toEqual([]);
 });
