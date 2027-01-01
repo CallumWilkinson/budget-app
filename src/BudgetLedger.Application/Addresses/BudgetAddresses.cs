@@ -41,6 +41,6 @@ internal sealed class BudgetAddresses(ILedgerStore ledgers, TimeProvider clock)
             Reply.WithNothing(_commands.TakeBackAsync(asked.HouseholdId, money.EnvelopeId, asked.Month(), money.Amount, asked.Cancellation))),
 
         Address.Post<MoveAmount>("budget/{month}/move", (asked, money) =>
-            Reply.WithNothing(_commands.MoveAsync(asked.HouseholdId, money.FromEnvelopeId, money.ToEnvelopeId, asked.Month(), money.Amount, asked.Cancellation))),
+            Reply.WithNothing(_commands.MoveAsync(asked.HouseholdId, money.ToEnvelopeId, money.FromEnvelopeId, asked.Month(), money.Amount, asked.Cancellation))),
     ];
 }
