@@ -22,7 +22,7 @@ public sealed class Ledger
     private readonly BillList _bills;
     private readonly Dictionary<Guid, Guid?> _splits = [];
     private readonly Dictionary<Guid, (Guid AccountId, bool IsStart)> _corrections = [];
-    private readonly List<Posting> _postings = [];
+    private readonly PostingList _postings = new();
     private readonly List<LedgerEvent> _newEvents = [];
 
     public Ledger() => _bills = new BillList(id => OpenAccountWith(id), id => ActiveEnvelopeWith(id));
@@ -60,44 +60,35 @@ public sealed class Ledger
     public bool HasOpenAccounts(Bill bill) =>
         !_accounts.Values.Any(account => account.IsClosed && (account.Id == bill.AccountId || account.Id == bill.ToAccountId));
 
-    public Money AccountBalance(Guid accountId) => Total(_postings.Where(posting => posting.AccountId == accountId));
+    public Money AccountBalance(Guid accountId) => _postings.InAccount(accountId);
 
     /// <summary>What an envelope holds at the end of a month, with everything carried over from earlier months.</summary>
     /// <param name="envelopeId">The envelope to look at.</param>
     /// <param name="month">Any day in the month.</param>
-    public Money EnvelopeBalance(Guid envelopeId, DateOnly month) =>
-        Total(UpToEndOf(month).Where(posting => posting.EnvelopeId == envelopeId));
+    public Money EnvelopeBalance(Guid envelopeId, DateOnly month) => _postings.InEnvelope(envelopeId, month);
 
     /// <summary>What was assigned to an envelope in one month, less what was taken back or moved out.</summary>
     /// <param name="envelopeId">The envelope to look at.</param>
     /// <param name="month">Any day in the month.</param>
-    public Money Assigned(Guid envelopeId, DateOnly month) =>
-        Total(During(month).Where(posting => posting.EnvelopeId == envelopeId && posting.EntryId is null));
+    public Money Assigned(Guid envelopeId, DateOnly month) => _postings.Assigned(envelopeId, month);
 
     /// <summary>What was spent from an envelope in one month, less refunds.</summary>
     /// <param name="envelopeId">The envelope to look at.</param>
     /// <param name="month">Any day in the month.</param>
-    public Money Spent(Guid envelopeId, DateOnly month) =>
-        Money.Zero - Total(During(month).Where(posting => posting.EnvelopeId == envelopeId && posting.EntryId is not null));
-
-    /// <summary>Money in all accounts at the end of a month, less what is owed.</summary>
-    /// <param name="month">Any day in the month.</param>
-    private Money InAccounts(DateOnly month) => Total(UpToEndOf(month).Where(posting => posting.AccountId is not null));
+    public Money Spent(Guid envelopeId, DateOnly month) => _postings.Spent(envelopeId, month);
 
     /// <summary>Money in accounts at the end of a month that is in no envelope.</summary>
     /// <param name="month">Any day in the month.</param>
-    public Money Unassigned(DateOnly month) =>
-        InAccounts(month) - Total(UpToEndOf(month).Where(posting => posting.EnvelopeId is not null));
+    public Money Unassigned(DateOnly month) => _postings.Unassigned(month);
 
     /// <summary>What can still be assigned in a month without using money that a later month already relies on.</summary>
     /// <param name="month">Any day in the month.</param>
-    public Money CanAssign(DateOnly month) => LowestFrom(month, Unassigned);
+    public Money CanAssign(DateOnly month) => _postings.LowestUnassignedFrom(month);
 
     /// <summary>What can still leave an envelope in a month without using money that a later month already relies on.</summary>
     /// <param name="envelopeId">The envelope to look at.</param>
     /// <param name="month">Any day in the month.</param>
-    public Money CanTakeFrom(Guid envelopeId, DateOnly month) =>
-        LowestFrom(month, later => EnvelopeBalance(envelopeId, later));
+    public Money CanTakeFrom(Guid envelopeId, DateOnly month) => _postings.LowestInEnvelopeFrom(envelopeId, month);
 
     public void StartExample()
     {
@@ -162,14 +153,8 @@ public sealed class Ledger
     public void SetGoal(Guid id, Money goal, DateOnly? by, DateOnly today)
     {
         var envelope = ActiveEnvelopeWith(id);
-        RefuseWhen(goal.IsNegative, "A goal can't be less than $0.");
-        RefuseWhen(goal.Cents > LargestAmount.Cents, "That amount is too large.");
 
-        var byMonth = by is { } day ? FirstDayOf(day) : (DateOnly?)null;
-        RefuseWhen(byMonth < FirstDayOf(today), "A goal can't be for a month that has passed.");
-        RefuseWhen(byMonth > today.AddYears(LongestGoalInYears), $"A goal can be up to {LongestGoalInYears} years ahead.");
-
-        Record(new EnvelopeGoalSet(envelope.Id, goal, byMonth));
+        Record(Goals.Set(envelope, goal, by, today));
     }
 
     /// <summary>Puts an envelope in a group with others, such as "Home".</summary>
@@ -190,7 +175,7 @@ public sealed class Ledger
     {
         var envelope = ActiveEnvelopeWith(id);
         RefuseWhen(
-            MonthsFrom(today).Any(month => EnvelopeBalance(id, month) != Money.Zero),
+            _postings.MonthsFrom(today).Any(month => EnvelopeBalance(id, month) != Money.Zero),
             $"{envelope.Name} can only be archived when it holds $0.");
 
         Record(new EnvelopeArchived(id));
@@ -267,9 +252,7 @@ public sealed class Ledger
     /// <summary>The day of every entry in an account, except corrections, in no particular order.</summary>
     /// <param name="accountId">The account to look at.</param>
     public IEnumerable<DateOnly> EntryDays(Guid accountId) =>
-        _postings
-            .Where(posting => posting.AccountId == accountId && posting.EntryId is { } entryId && !_corrections.ContainsKey(entryId))
-            .Select(posting => posting.Date);
+        _postings.OfEntriesIn(accountId).Where(posting => !_corrections.ContainsKey(posting.EntryId!.Value)).Select(posting => posting.Date);
 
     /// <summary>
     /// Starts a budget from an account whose entries came from the bank without a balance. What was there before them is
@@ -299,7 +282,7 @@ public sealed class Ledger
         // Also when it is $0, because it shows that somebody gave the balance.
         Record(new BalanceCorrected(entryId, accountId, balance - AccountBalance(accountId), firstDay.AddDays(-1)));
 
-        foreach (var month in MonthsFrom(firstDay).Where(month => month <= today).Order().ToList())
+        foreach (var month in _postings.MonthsFrom(firstDay).Where(month => month <= today).Order().ToList())
         {
             CoverWhatItCan(month, today);
         }
@@ -313,12 +296,12 @@ public sealed class Ledger
     /// <param name="entryId">The entry to take back.</param>
     public void UndoEntry(Guid entryId)
     {
-        var postings = _postings.Where(posting => posting.EntryId == entryId).ToList();
+        var postings = _postings.Of(entryId);
         RefuseWhen(postings.Count == 0, "That entry doesn't exist or was already undone.");
 
         // Undoing changes balances, and closed accounts and archived envelopes must stay at $0.
         RefuseWhen(
-            postings.Exists(posting => posting.AccountId is { } accountId ? _accounts[accountId].IsClosed : _envelopes[posting.EnvelopeId!.Value].IsArchived),
+            postings.Any(posting => posting.AccountId is { } accountId ? _accounts[accountId].IsClosed : _envelopes[posting.EnvelopeId!.Value].IsArchived),
             "That entry can't change any more, because its account is closed or its envelope is archived.");
 
         Record(new EntryUndone(entryId));
@@ -366,32 +349,9 @@ public sealed class Ledger
     public IReadOnlyList<(Guid EnvelopeId, Money Amount)> NeededForGoals(DateOnly month) =>
         Envelopes
             .Where(envelope => !envelope.IsArchived && envelope.Goal != Money.Zero)
-            .Select(envelope => (envelope.Id, Amount: NeededForGoal(envelope, month)))
+            .Select(envelope => (envelope.Id, Amount: Goals.Needed(envelope, month, _postings)))
             .Where(needed => needed.Amount.Cents > 0)
             .ToList();
-
-    private Money NeededForGoal(Envelope envelope, DateOnly month)
-    {
-        var assigned = Assigned(envelope.Id, month);
-
-        if (envelope.GoalBy is not { } by)
-        {
-            return envelope.Goal - assigned;
-        }
-
-        var monthsLeft = ((by.Year - month.Year) * 12) + by.Month - month.Month + 1;
-        var missing = envelope.Goal - EnvelopeBalance(envelope.Id, FirstDayOf(month).AddMonths(-1));
-
-        // Once that month has passed, or it has enough, there is nothing to ask for.
-        if (monthsLeft < 1 || missing.Cents <= assigned.Cents)
-        {
-            return Money.Zero;
-        }
-
-        // An equal share for every month that is left, rounded up so that the last month never needs more.
-        // More than enough at the start isn't shared, because all of it makes up for money taken out this month.
-        return new Money(Math.Min(missing.Cents, (missing.Cents + monthsLeft - 1) / monthsLeft)) - assigned;
-    }
 
     public void AssignToGoals(DateOnly month, DateOnly today)
     {
@@ -425,7 +385,7 @@ public sealed class Ledger
         foreach (var envelope in Envelopes.Where(envelope => !envelope.IsArchived).ToList())
         {
             // Money that somebody put in since then may have covered it already.
-            var assignedSince = Total(UpToEndOf(today).Where(posting => posting.EnvelopeId == envelope.Id && posting.EntryId is null && FirstDayOf(posting.Date) > month));
+            var assignedSince = _postings.AssignedAfter(envelope.Id, month, last: today);
             var overspent = Money.Zero - EnvelopeBalance(envelope.Id, month) - assignedSince;
             var amount = new Money(Math.Min(overspent.Cents, ready.Cents));
 
@@ -494,11 +454,6 @@ public sealed class Ledger
 
     public void StopBill(Guid id) => Record(_bills.Stop(id));
 
-    private static DateOnly FirstDayOf(DateOnly date) => new(date.Year, date.Month, 1);
-
-    private static Money Total(IEnumerable<Posting> postings) =>
-        postings.Aggregate(Money.Zero, (total, posting) => total + posting.Amount);
-
     private static void CheckBalance(Money balance) =>
         RefuseWhen(balance.Cents > LargestAmount.Cents || balance.Cents < -LargestAmount.Cents, "That amount is too large.");
 
@@ -555,31 +510,13 @@ public sealed class Ledger
     }
 
     private void CheckNewEntry(Guid entryId) =>
-        RefuseWhen(_postings.Any(posting => posting.EntryId == entryId), "That was already saved.");
+        RefuseWhen(_postings.Of(entryId).Count > 0, "That was already saved.");
 
     private void CheckEnvelopeHolds(Guid envelopeId, DateOnly month, Money amount)
     {
         var envelope = ActiveEnvelopeWith(envelopeId);
         RefuseWhen(amount.Cents > CanTakeFrom(envelopeId, month).Cents, $"{envelope.Name} doesn't hold that much.");
     }
-
-    private IEnumerable<Posting> UpToEndOf(DateOnly month) =>
-        _postings.Where(posting => FirstDayOf(posting.Date) <= FirstDayOf(month));
-
-    private IEnumerable<Posting> During(DateOnly month) =>
-        _postings.Where(posting => FirstDayOf(posting.Date) == FirstDayOf(month));
-
-    private Money LowestFrom(DateOnly month, Func<DateOnly, Money> balanceAt) =>
-        // shortcut: adds everything up again for each month, fine for one household; keep running totals if it gets slow.
-        new(MonthsFrom(month).Min(each => balanceAt(each).Cents));
-
-    private IEnumerable<DateOnly> MonthsFrom(DateOnly month) =>
-        // Balances only change in months with postings, so the others don't need checking.
-        _postings
-            .Select(posting => FirstDayOf(posting.Date))
-            .Append(FirstDayOf(month))
-            .Where(each => each >= FirstDayOf(month))
-            .Distinct();
 
     private void Record(LedgerEvent happened)
     {
@@ -604,7 +541,7 @@ public sealed class Ledger
                 break;
             case AccountOpened e:
                 _accounts.Add(e.AccountId, new Account(e.AccountId, e.Name, e.OpenedOn));
-                PostToAccount(null, e.AccountId, e.OpenedOn, e.OpeningBalance);
+                _postings.ToAccount(null, e.AccountId, e.OpenedOn, e.OpeningBalance);
                 break;
             case AccountRenamed e:
                 _accounts[e.AccountId] = _accounts[e.AccountId] with { Name = e.Name };
@@ -616,27 +553,27 @@ public sealed class Ledger
                 _accounts[e.AccountId] = _accounts[e.AccountId] with { IsClosed = false };
                 break;
             case IncomeRecorded e:
-                PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
+                _postings.ToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
                 break;
             case SpendingRecorded e:
-                PostToAccount(e.EntryId, e.AccountId, e.Date, Money.Zero - e.Amount);
-                PostToEnvelope(e.EntryId, e.EnvelopeId, e.Date, Money.Zero - e.Amount);
+                _postings.ToAccount(e.EntryId, e.AccountId, e.Date, Money.Zero - e.Amount);
+                _postings.ToEnvelope(e.EntryId, e.EnvelopeId, e.Date, Money.Zero - e.Amount);
                 _splits[e.EntryId] = e.SplitId;
                 break;
             case RefundRecorded e:
-                PostToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
-                PostToEnvelope(e.EntryId, e.EnvelopeId, e.Date, e.Amount);
+                _postings.ToAccount(e.EntryId, e.AccountId, e.Date, e.Amount);
+                _postings.ToEnvelope(e.EntryId, e.EnvelopeId, e.Date, e.Amount);
                 break;
             case TransferRecorded e:
-                PostToAccount(e.EntryId, e.FromAccountId, e.Date, Money.Zero - e.Amount);
-                PostToAccount(e.EntryId, e.ToAccountId, e.Date, e.Amount);
+                _postings.ToAccount(e.EntryId, e.FromAccountId, e.Date, Money.Zero - e.Amount);
+                _postings.ToAccount(e.EntryId, e.ToAccountId, e.Date, e.Amount);
                 break;
             case BalanceCorrected e:
                 _corrections[e.EntryId] = (e.AccountId, EntryDays(e.AccountId).Any() && EntryDays(e.AccountId).Min() > e.Date);
-                PostToAccount(e.EntryId, e.AccountId, e.Date, e.Change);
+                _postings.ToAccount(e.EntryId, e.AccountId, e.Date, e.Change);
                 break;
             case EntryUndone e:
-                _postings.RemoveAll(posting => posting.EntryId == e.EntryId);
+                _postings.Remove(e.EntryId);
                 _corrections.Remove(e.EntryId);
                 break;
             default:
@@ -675,24 +612,18 @@ public sealed class Ledger
                 _envelopes[e.EnvelopeId] = _envelopes[e.EnvelopeId] with { IsArchived = false };
                 break;
             case MoneyAssigned e:
-                PostToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);
+                _postings.ToEnvelope(null, e.EnvelopeId, e.Month, e.Amount);
                 break;
             case MoneyTakenBack e:
-                PostToEnvelope(null, e.EnvelopeId, e.Month, Money.Zero - e.Amount);
+                _postings.ToEnvelope(null, e.EnvelopeId, e.Month, Money.Zero - e.Amount);
                 break;
             case MoneyMoved e:
-                PostToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
-                PostToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
+                _postings.ToEnvelope(null, e.FromEnvelopeId, e.Month, Money.Zero - e.Amount);
+                _postings.ToEnvelope(null, e.ToEnvelopeId, e.Month, e.Amount);
                 break;
             default:
                 _bills.Apply(happened);
                 break;
         }
     }
-
-    private void PostToAccount(Guid? entryId, Guid accountId, DateOnly date, Money amount) =>
-        _postings.Add(new Posting(entryId, accountId, null, date, amount));
-
-    private void PostToEnvelope(Guid? entryId, Guid envelopeId, DateOnly date, Money amount) =>
-        _postings.Add(new Posting(entryId, null, envelopeId, date, amount));
 }
